@@ -1,0 +1,276 @@
+#usda 1.0
+# F-SUBDIVISION: a mesh per case of geometry.md's Subdivision Surfaces and its subdivision tags in Mesh Cases: each
+# scheme, the fallback scheme and rules, creases per crease and per edge, sharpness of 10 and more, corners, a crease
+# between points no edge joins, tags USD rejects, each boundary and face-varying rule, the smooth triangle rule, and
+# varying and face-varying primvars on a subdivision surface. fixtures/geometry.py states each mesh's Subdivision
+# Surface modifier, face shading, creases, corners, and codes, and tests/bpy_free/test_subdivision_fixture.py checks
+# those against what this layer authors. Every mesh but Loop is the four quads of </_Grid>: points 0-8, row by row,
+# faces [0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], and [4, 5, 8, 7]; its boundary edges are those of the square.
+(
+    defaultPrim = "World"
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+
+class Mesh "_Grid"
+{
+    int[] faceVertexCounts = [4, 4, 4, 4]
+    int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4, 3, 4, 7, 6, 4, 5, 8, 7]
+    point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 1), (2, 1, 0), (0, 2, 0), (1, 2, 0), (2, 2, 0)]
+}
+
+def Xform "World"
+{
+    # --- Schemes ---
+
+    # No scheme, rules, or tags authored: catmullClark, edgeAndCorner, and cornersPlus1, USD's fallbacks. Its UV set
+    # follows the face-varying rule, so it's exact.
+    def Mesh "Fallbacks" (
+        inherits = </_Grid>
+    )
+    {
+        texCoord2f[] primvars:st = [(0, 0), (0.5, 0), (0.5, 0.5), (0, 0.5), (0.5, 0), (1, 0), (1, 0.5), (0.5, 0.5), (0, 0.5), (0.5, 0.5), (0.5, 1), (0, 1), (0.5, 0.5), (1, 0.5), (1, 1), (0.5, 1)] (
+            interpolation = "faceVarying"
+        )
+    }
+
+    # The Simple type, with flat faces.
+    def Mesh "Bilinear" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "bilinear"
+    }
+
+    # Two triangles: Catmull-Clark approximates Loop's surface (approximated-subdivision).
+    def Mesh "Loop"
+    {
+        uniform token subdivisionScheme = "loop"
+        int[] faceVertexCounts = [3, 3]
+        int[] faceVertexIndices = [0, 1, 2, 0, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 1), (0, 1, 0)]
+    }
+
+    # Unsubdivided: no modifier, and its creases and corners aren't read, since USD gives them no meaning here.
+    def Mesh "Unsubdivided" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "none"
+        int[] creaseIndices = [0, 1, 2]
+        int[] creaseLengths = [3]
+        float[] creaseSharpnesses = [2]
+        int[] cornerIndices = [8]
+        float[] cornerSharpnesses = [3]
+    }
+
+    # --- Creases and corners ---
+
+    # A sharpness per crease: the bottom edge at 2, and the left edge at 12, past OpenSubdiv's infinitely sharp 10.
+    # Corners 2 and 8 at 5 and 10.
+    def Mesh "CreasesPerCrease" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices = [0, 1, 2, 0, 3, 6]
+        int[] creaseLengths = [3, 3]
+        float[] creaseSharpnesses = [2, 12]
+        int[] cornerIndices = [2, 8]
+        float[] cornerSharpnesses = [5, 10]
+    }
+
+    # A sharpness per edge: the bottom edge's two at 1 and 3.
+    def Mesh "CreasesPerEdge" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices = [0, 1, 2]
+        int[] creaseLengths = [3]
+        float[] creaseSharpnesses = [1, 3]
+    }
+
+    # A crease from 0 to 4, across face 0's diagonal, which no edge joins: nothing is creased, without a diagnostic.
+    def Mesh "CreaseNoEdge" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices = [0, 4]
+        int[] creaseLengths = [2]
+        float[] creaseSharpnesses = [2]
+    }
+
+    # --- Tags USD rejects (invalid-mesh-tags): every tag of the kind is dropped, other kinds kept ---
+
+    # A negative sharpness beside a valid crease: no creases; the corner is kept.
+    def Mesh "NegativeSharpness" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices = [0, 1, 6, 7]
+        int[] creaseLengths = [2, 2]
+        float[] creaseSharpnesses = [2, -1]
+        int[] cornerIndices = [8]
+        float[] cornerSharpnesses = [3]
+    }
+
+    # A crease of one point: no creases.
+    def Mesh "ShortCrease" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices = [0, 1, 2, 5]
+        int[] creaseLengths = [3, 1]
+        float[] creaseSharpnesses = [2, 2]
+    }
+
+    # Three sharpnesses for one crease of two edges, neither per crease nor per edge: no creases.
+    def Mesh "SharpnessCount" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices = [0, 1, 2]
+        int[] creaseLengths = [3]
+        float[] creaseSharpnesses = [1, 2, 3]
+    }
+
+    # Corner 9 of nine points beside corner 8: no corners; the crease is kept.
+    def Mesh "CornerOutOfRange" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices = [0, 1]
+        int[] creaseLengths = [2]
+        float[] creaseSharpnesses = [2]
+        int[] cornerIndices = [8, 9]
+        float[] cornerSharpnesses = [3, 3]
+    }
+
+    # Unknown tokens take their fallbacks: catmullClark, rightHanded, edgeAndCorner, cornersPlus1, and catmullClark.
+    def Mesh "UnknownTokens" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "smoothest"
+        uniform token orientation = "sideways"
+        token interpolateBoundary = "everywhere"
+        token faceVaryingLinearInterpolation = "sometimes"
+        token triangleSubdivisionRule = "pointy"
+    }
+
+    # --- Boundary rules ---
+
+    def Mesh "EdgeOnly" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        token interpolateBoundary = "edgeOnly"
+    }
+
+    # No Blender equivalent: boundaries smooth all (approximated-subdivision).
+    def Mesh "BoundaryNone" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        token interpolateBoundary = "none"
+    }
+
+    # --- Face-varying rules: each with a UV set, which follows it, and a generic face-varying primvar, which only
+    # "all" keeps exact (approximated-subdivision otherwise) ---
+
+    def Mesh "FaceVaryingNone" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        token faceVaryingLinearInterpolation = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "faceVarying"
+        )
+        int[] primvars:st:indices = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]
+        float[] primvars:cornerWeight = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3] (
+            interpolation = "faceVarying"
+        )
+    }
+
+    def Mesh "FaceVaryingCornersOnly" (
+        inherits = </World/FaceVaryingNone>
+    )
+    {
+        token faceVaryingLinearInterpolation = "cornersOnly"
+    }
+
+    def Mesh "FaceVaryingCornersPlus2" (
+        inherits = </World/FaceVaryingNone>
+    )
+    {
+        token faceVaryingLinearInterpolation = "cornersPlus2"
+    }
+
+    def Mesh "FaceVaryingBoundaries" (
+        inherits = </World/FaceVaryingNone>
+    )
+    {
+        token faceVaryingLinearInterpolation = "boundaries"
+    }
+
+    def Mesh "FaceVaryingAll" (
+        inherits = </World/FaceVaryingNone>
+    )
+    {
+        token faceVaryingLinearInterpolation = "all"
+    }
+
+    # --- Other inexact mappings (approximated-subdivision) ---
+
+    # Smooth triangles have no Blender equivalent; Catmull-Clark's rule subdivides them.
+    def Mesh "SmoothTriangles"
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        token triangleSubdivisionRule = "smooth"
+        int[] faceVertexCounts = [3, 3]
+        int[] faceVertexIndices = [0, 1, 2, 0, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 1), (0, 1, 0)]
+    }
+
+    # A varying primvar is interpolated as a vertex one on a subdivision surface.
+    def Mesh "Varying" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        float[] primvars:weight = [0, 1, 2, 3, 4, 5, 6, 7, 8] (
+            interpolation = "varying"
+        )
+    }
+
+    # The same varying primvar unsubdivided is exact.
+    def Mesh "VaryingUnsubdivided" (
+        inherits = </World/Varying>
+    )
+    {
+        uniform token subdivisionScheme = "none"
+    }
+
+    # Every reason at once, reported in one diagnostic for the prim: Loop's surface, no boundary interpolation, and a
+    # generic face-varying primvar.
+    def Mesh "ManyReasons"
+    {
+        uniform token subdivisionScheme = "loop"
+        token interpolateBoundary = "none"
+        int[] faceVertexCounts = [3, 3]
+        int[] faceVertexIndices = [0, 1, 2, 0, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 1), (0, 1, 0)]
+        float[] primvars:cornerWeight = [0, 1, 2, 0, 2, 3] (
+            interpolation = "faceVarying"
+        )
+    }
+}

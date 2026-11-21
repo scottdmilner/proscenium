@@ -1676,6 +1676,7 @@ requirements:
         fixtures: [F-MESH-VALIDITY]
       - id: GEOM-02
         quote: "Authored normals and a documented generation fallback."
+        fixtures: [F-PRIMVAR-MATRIX]
       - id: GEOM-03
         quote: "Orientation/winding and documented double-sidedness behavior."
         fixtures: [F-MESH-VALIDITY]
@@ -1707,6 +1708,7 @@ requirements:
         fixtures: [F-GEOM-SUBSETS]
       - id: GEOM-09
         quote: "Approximate subdivision, edge creases, and corner sharpness."
+        fixtures: [F-SUBDIVISION]
       - id: GEOM-10
         quote: "Topology-changing snapshots, discarding obsolete topology-dependent data."
       - id: GEOM-11
@@ -1714,7 +1716,7 @@ requirements:
         fixtures: [F-MESH-VALIDITY]
       - id: GEOM-12
         quote: "Diagnose unsupported types, domains, lossy conversions, holes, and inexact subdivision mappings."
-        fixtures: [F-MESH-VALIDITY]
+        fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
 
   - section: spec/support/geometry.md#primvar-support-matrix
     kind: contract
@@ -1784,6 +1786,7 @@ requirements:
         fixtures: [F-PRIMVAR-MATRIX]
       - id: PVAR-13
         quote: "Varying values on a subdivision surface are interpolated as vertex values, an inexact subdivision mapping."
+        fixtures: [F-SUBDIVISION]
       - id: PVAR-14
         quote: "an indexed primvar is expanded to its domain"
         fixtures: [F-PRIMVAR-MATRIX]
@@ -1833,6 +1836,7 @@ requirements:
         fixtures: [F-PRIMVAR-MATRIX]
       - id: PVAR-30
         quote: "approximated-subdivision | approximation | info"
+        fixtures: [F-SUBDIVISION]
 
   - section: spec/support/geometry.md#primvar-categories
     delivery: M8
@@ -1960,12 +1964,13 @@ requirements:
         fixtures: [F-MESH-VALIDITY]
       - id: MCLS-20
         quote: "A tag USD rejects"
-        fixtures: [F-MESH-VALIDITY]
+        fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
       - id: MCLS-21
         quote: "every tag of that kind (holes, creases, or corners) is dropped, and a token takes its fallback"
-        fixtures: [F-MESH-VALIDITY]
+        fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
       - id: MCLS-22
         quote: "A crease between two points no edge joins | supported | that pair isn't creased"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-23
         quote: "displayOpacity | supported | the display color's alpha, as authored, values outside 0 to 1 included"
         fixtures: [F-PRIMVAR-MATRIX]
@@ -1983,7 +1988,7 @@ requirements:
         fixtures: [F-MESH-VALIDITY]
       - id: MCLS-28
         quote: "invalid-mesh-tags | invalid data | warning"
-        fixtures: [F-MESH-VALIDITY]
+        fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
       - id: MCLS-29
         quote: "overlapping-subsets | unsupported | warning"
         fixtures: [F-GEOM-SUBSETS]
@@ -2000,42 +2005,58 @@ requirements:
     rows:
       - id: MCLS-32
         quote: "A mesh's subdivisionScheme, whose fallback is catmullClark, makes it a subdivision surface unless it is none."
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-33
         quote: "none | the mesh as authored, without a modifier; of its subdivision tags only holes are read"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-34
         quote: "catmullClark | a Subdivision Surface modifier of type Catmull-Clark, with smooth faces"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-35
         quote: "bilinear | the modifier of type Simple, with flat faces"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-36
         quote: "loop | the modifier of type Catmull-Clark, approximating Loop's surface"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-37
         quote: "The modifier is on every object that shows the mesh, a batch's prototype included, with viewport levels 0 and render levels 2."
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-38
         quote: "The modifier's adaptive subdivision is on, at Blender's default dicing in screen space"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-57
         quote: "Other render engines use the render levels."
       - id: MCLS-58
         quote: "How finely a display subdivides is its choice, so neither the levels nor the dicing is diagnosed."
       - id: MCLS-39
         quote: "Creases become crease_edge on their edges, with one sharpness per crease or per edge, and corners crease_vert on their points."
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-40
         quote: "A sharpness becomes the crease value Blender's subdivision gives that sharpness"
       - id: MCLS-41
         quote: "one of 10 or more, which OpenSubdiv treats as infinitely sharp, becomes 1"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-42
         quote: "interpolateBoundary sets the modifier's boundary smoothing: edgeAndCorner, its fallback, keeps corners, and edgeOnly smooths all."
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-43
         quote: "none has no Blender equivalent, so it smooths all (approximated-subdivision)."
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-44
         quote: "faceVaryingLinearInterpolation sets the modifier's UV smoothing, whose options are OpenSubdiv's"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-45
         quote: "UV maps follow it."
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-46
         quote: "Any other faceVarying primvar on a subdivision surface is an inexact subdivision mapping unless the rule is all"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-47
         quote: "triangleSubdivisionRule smooth has no Blender equivalent, so triangles subdivide by Catmull-Clark's rule"
+        fixtures: [F-SUBDIVISION]
       - id: MCLS-48
         quote: "One approximated-subdivision per prim names each of its reasons."
+        fixtures: [F-SUBDIVISION]
 
   - section: spec/support/geometry.md#face-subsets
     delivery: M8

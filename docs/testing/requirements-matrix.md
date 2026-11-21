@@ -385,7 +385,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | ID | Requirement | Kind | Risk | Delivery | Phase / qualified by | Fixtures | Test or oracle |
 |---|---|---|---|---|---|---|---|
 | [GEOM-01](../spec/support/geometry.md#supported-geometry) | Validated polygon topology and point positions. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [GEOM-02](../spec/support/geometry.md#supported-geometry) | Authored normals and a documented generation fallback. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [GEOM-02](../spec/support/geometry.md#supported-geometry) | Authored normals and a documented generation fallback. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [GEOM-03](../spec/support/geometry.md#supported-geometry) | Orientation/winding and documented double-sidedness behavior. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [GEOM-04](../spec/support/geometry.md#supported-geometry) | Supported UV sets with their names and meaningful domains. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [GEOM-13](../spec/support/geometry.md#supported-geometry) | A binding's UV-set names, a list of globs, also make a UV set of a float2[] primvar with vertex, varying, or faceVarying interpolation whose whole name matches one of them, case-insensitively. | behavior |  | M8 | 1 / M12 | `F-APPEARANCE-CASES`, `F-PRIMVAR-MATRIX` | Set by M8. |
@@ -396,10 +396,10 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [GEOM-06](../spec/support/geometry.md#supported-geometry) | Supported arbitrary primvars converted into native float, color, and vector attributes. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [GEOM-07](../spec/support/geometry.md#supported-geometry) | Indexed and inherited primvars, and supported domain conversions. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [GEOM-08](../spec/support/geometry.md#supported-geometry) | Face-level material assignments. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
-| [GEOM-09](../spec/support/geometry.md#supported-geometry) | Approximate subdivision, edge creases, and corner sharpness. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [GEOM-09](../spec/support/geometry.md#supported-geometry) | Approximate subdivision, edge creases, and corner sharpness. | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
 | [GEOM-10](../spec/support/geometry.md#supported-geometry) | Topology-changing snapshots, discarding obsolete topology-dependent data. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-11](../spec/support/geometry.md#supported-geometry) | Validate topology and attribute sizes before passing data to Blender. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [GEOM-12](../spec/support/geometry.md#supported-geometry) | Diagnose unsupported types, domains, lossy conversions, holes, and inexact subdivision mappings. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
+| [GEOM-12](../spec/support/geometry.md#supported-geometry) | Diagnose unsupported types, domains, lossy conversions, holes, and inexact subdivision mappings. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY`, `F-SUBDIVISION` | Set by M8. |
 | [PVAR-01](../spec/support/geometry.md#primvar-support-matrix) | Settle the primvar support matrix before implementation. | contract |  | M8 | 1 / M8 | — | Set by M8. |
 | [PVAR-02](../spec/support/geometry.md#primvar-support-matrix) | Before choosing a display backend, M4 defines and freezes concrete cases | contract |  | M4 | 1 / M4 | — | The M4 decision record: Representation Feasibility Cases in geometry.md, the M4 plan's A3 log, and the DECISIONS.md row "Support cases for backend feasibility". F-APPEARANCE-CASES builds each case, and the chosen representation displays every one before M4 closes. |
 | [PVAR-03](../spec/support/geometry.md#primvar-support-matrix) | Additions or changes affecting backend feasibility, sharing, or partitioning require rerunning the relevant M4 prototypes | process |  | M4 | 1 / M12 | — | A change to a primvar feasibility case, or to the partition unit, lands with a rerun of the affected M4 prototypes and an updated decision record; M12 checks that no case changed without one. |
@@ -412,7 +412,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [PVAR-10](../spec/support/geometry.md#representation-feasibility-cases) | Each face shows its subset's bound material, and an unassigned face the mesh's own binding | behavior |  | M10 | 1 / M12 | `F-APPEARANCE-CASES` | Set by M10. |
 | [PVAR-11](../spec/support/geometry.md#rules-for-every-primvar) | Vertex and varying values are on points, uniform values on faces, and faceVarying values on corners. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-12](../spec/support/geometry.md#rules-for-every-primvar) | A constant value is per drawn copy: an ID property on the copy's object, or an attribute of its instance when it is batched. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
-| [PVAR-13](../spec/support/geometry.md#rules-for-every-primvar) | Varying values on a subdivision surface are interpolated as vertex values, an inexact subdivision mapping. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [PVAR-13](../spec/support/geometry.md#rules-for-every-primvar) | Varying values on a subdivision surface are interpolated as vertex values, an inexact subdivision mapping. | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
 | [PVAR-14](../spec/support/geometry.md#rules-for-every-primvar) | an indexed primvar is expanded to its domain | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-15](../spec/support/geometry.md#rules-for-every-primvar) | Only constant primvars inherit, as in USD. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-16](../spec/support/geometry.md#rules-for-every-primvar) | A non-constant primvar's value count, or its index count when indexed, matches its interpolation's element count, and every index is within its values. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
@@ -429,7 +429,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [PVAR-27](../spec/support/geometry.md#rules-for-every-primvar) | name-collision \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-28](../spec/support/geometry.md#rules-for-every-primvar) | narrowed-primvar \| lossy conversion \| warning | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-29](../spec/support/geometry.md#rules-for-every-primvar) | no-blender-equivalent \| unsupported \| info | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
-| [PVAR-30](../spec/support/geometry.md#rules-for-every-primvar) | approximated-subdivision \| approximation \| info | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [PVAR-30](../spec/support/geometry.md#rules-for-every-primvar) | approximated-subdivision \| approximation \| info | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
 | [PVAR-31](../spec/support/geometry.md#primvar-categories) | The first category that matches a primvar decides it. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-32](../spec/support/geometry.md#primvar-categories) | Points \| the points attribute, point3f[] \| vertex, not indexed \| position | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-33](../spec/support/geometry.md#primvar-categories) | Normals \| normals, or primvars:normals, which wins | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
@@ -466,37 +466,37 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCLS-17](../spec/support/geometry.md#mesh-cases) | doubleSided false, USD's fallback \| supported \| both sides shown | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-18](../spec/support/geometry.md#mesh-cases) | the plan holds doubleSided, so materials can cull them | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-19](../spec/support/geometry.md#mesh-cases) | Hole faces \| supported, holes drawn \| kept as ordinary faces, each marked by the boolean face attribute proscenium_hole | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [MCLS-20](../spec/support/geometry.md#mesh-cases) | A tag USD rejects | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [MCLS-21](../spec/support/geometry.md#mesh-cases) | every tag of that kind (holes, creases, or corners) is dropped, and a token takes its fallback | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [MCLS-22](../spec/support/geometry.md#mesh-cases) | A crease between two points no edge joins \| supported \| that pair isn't creased | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-20](../spec/support/geometry.md#mesh-cases) | A tag USD rejects | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY`, `F-SUBDIVISION` | Set by M8. |
+| [MCLS-21](../spec/support/geometry.md#mesh-cases) | every tag of that kind (holes, creases, or corners) is dropped, and a token takes its fallback | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY`, `F-SUBDIVISION` | Set by M8. |
+| [MCLS-22](../spec/support/geometry.md#mesh-cases) | A crease between two points no edge joins \| supported \| that pair isn't creased | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
 | [MCLS-23](../spec/support/geometry.md#mesh-cases) | displayOpacity \| supported \| the display color's alpha, as authored, values outside 0 to 1 included | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [MCLS-24](../spec/support/geometry.md#mesh-cases) | invalid-mesh \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-25](../spec/support/geometry.md#mesh-cases) | invalid-faces \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-26](../spec/support/geometry.md#mesh-cases) | faces-left-out \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-27](../spec/support/geometry.md#mesh-cases) | hole-faces \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [MCLS-28](../spec/support/geometry.md#mesh-cases) | invalid-mesh-tags \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
+| [MCLS-28](../spec/support/geometry.md#mesh-cases) | invalid-mesh-tags \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY`, `F-SUBDIVISION` | Set by M8. |
 | [MCLS-29](../spec/support/geometry.md#mesh-cases) | overlapping-subsets \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-30](../spec/support/geometry.md#mesh-cases) | unsupported-subset \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-31](../spec/support/geometry.md#mesh-cases) | invalid-subset \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
-| [MCLS-32](../spec/support/geometry.md#subdivision-surfaces) | A mesh's subdivisionScheme, whose fallback is catmullClark, makes it a subdivision surface unless it is none. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-33](../spec/support/geometry.md#subdivision-surfaces) | none \| the mesh as authored, without a modifier; of its subdivision tags only holes are read | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-34](../spec/support/geometry.md#subdivision-surfaces) | catmullClark \| a Subdivision Surface modifier of type Catmull-Clark, with smooth faces | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-35](../spec/support/geometry.md#subdivision-surfaces) | bilinear \| the modifier of type Simple, with flat faces | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-36](../spec/support/geometry.md#subdivision-surfaces) | loop \| the modifier of type Catmull-Clark, approximating Loop's surface | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-37](../spec/support/geometry.md#subdivision-surfaces) | The modifier is on every object that shows the mesh, a batch's prototype included, with viewport levels 0 and render levels 2. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-38](../spec/support/geometry.md#subdivision-surfaces) | The modifier's adaptive subdivision is on, at Blender's default dicing in screen space | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-32](../spec/support/geometry.md#subdivision-surfaces) | A mesh's subdivisionScheme, whose fallback is catmullClark, makes it a subdivision surface unless it is none. | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-33](../spec/support/geometry.md#subdivision-surfaces) | none \| the mesh as authored, without a modifier; of its subdivision tags only holes are read | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-34](../spec/support/geometry.md#subdivision-surfaces) | catmullClark \| a Subdivision Surface modifier of type Catmull-Clark, with smooth faces | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-35](../spec/support/geometry.md#subdivision-surfaces) | bilinear \| the modifier of type Simple, with flat faces | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-36](../spec/support/geometry.md#subdivision-surfaces) | loop \| the modifier of type Catmull-Clark, approximating Loop's surface | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-37](../spec/support/geometry.md#subdivision-surfaces) | The modifier is on every object that shows the mesh, a batch's prototype included, with viewport levels 0 and render levels 2. | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-38](../spec/support/geometry.md#subdivision-surfaces) | The modifier's adaptive subdivision is on, at Blender's default dicing in screen space | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
 | [MCLS-57](../spec/support/geometry.md#subdivision-surfaces) | Other render engines use the render levels. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCLS-58](../spec/support/geometry.md#subdivision-surfaces) | How finely a display subdivides is its choice, so neither the levels nor the dicing is diagnosed. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-39](../spec/support/geometry.md#subdivision-surfaces) | Creases become crease_edge on their edges, with one sharpness per crease or per edge, and corners crease_vert on their points. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-39](../spec/support/geometry.md#subdivision-surfaces) | Creases become crease_edge on their edges, with one sharpness per crease or per edge, and corners crease_vert on their points. | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
 | [MCLS-40](../spec/support/geometry.md#subdivision-surfaces) | A sharpness becomes the crease value Blender's subdivision gives that sharpness | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-41](../spec/support/geometry.md#subdivision-surfaces) | one of 10 or more, which OpenSubdiv treats as infinitely sharp, becomes 1 | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-42](../spec/support/geometry.md#subdivision-surfaces) | interpolateBoundary sets the modifier's boundary smoothing: edgeAndCorner, its fallback, keeps corners, and edgeOnly smooths all. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-43](../spec/support/geometry.md#subdivision-surfaces) | none has no Blender equivalent, so it smooths all (approximated-subdivision). | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-44](../spec/support/geometry.md#subdivision-surfaces) | faceVaryingLinearInterpolation sets the modifier's UV smoothing, whose options are OpenSubdiv's | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-45](../spec/support/geometry.md#subdivision-surfaces) | UV maps follow it. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-46](../spec/support/geometry.md#subdivision-surfaces) | Any other faceVarying primvar on a subdivision surface is an inexact subdivision mapping unless the rule is all | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-47](../spec/support/geometry.md#subdivision-surfaces) | triangleSubdivisionRule smooth has no Blender equivalent, so triangles subdivide by Catmull-Clark's rule | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-48](../spec/support/geometry.md#subdivision-surfaces) | One approximated-subdivision per prim names each of its reasons. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-41](../spec/support/geometry.md#subdivision-surfaces) | one of 10 or more, which OpenSubdiv treats as infinitely sharp, becomes 1 | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-42](../spec/support/geometry.md#subdivision-surfaces) | interpolateBoundary sets the modifier's boundary smoothing: edgeAndCorner, its fallback, keeps corners, and edgeOnly smooths all. | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-43](../spec/support/geometry.md#subdivision-surfaces) | none has no Blender equivalent, so it smooths all (approximated-subdivision). | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-44](../spec/support/geometry.md#subdivision-surfaces) | faceVaryingLinearInterpolation sets the modifier's UV smoothing, whose options are OpenSubdiv's | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-45](../spec/support/geometry.md#subdivision-surfaces) | UV maps follow it. | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-46](../spec/support/geometry.md#subdivision-surfaces) | Any other faceVarying primvar on a subdivision surface is an inexact subdivision mapping unless the rule is all | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-47](../spec/support/geometry.md#subdivision-surfaces) | triangleSubdivisionRule smooth has no Blender equivalent, so triangles subdivide by Catmull-Clark's rule | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
+| [MCLS-48](../spec/support/geometry.md#subdivision-surfaces) | One approximated-subdivision per prim names each of its reasons. | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
 | [MCLS-49](../spec/support/geometry.md#face-subsets) | A face takes its subset's slot, and a face in none the mesh's own binding | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-50](../spec/support/geometry.md#face-subsets) | Faces left out take their subsets' indices with them. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-51](../spec/support/geometry.md#face-subsets) | A face in several subsets takes the first's by name (overlapping-subsets). | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |

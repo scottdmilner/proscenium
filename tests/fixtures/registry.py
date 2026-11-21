@@ -871,7 +871,7 @@ FIXTURES: dict[str, Fixture] = {
                     "categories",
                     SYNC,
                     Outcome.COMPLETED_WITH_ISSUES,
-                    ("GEOM-06", "MCLS-02", *(f"PVAR-{n}" for n in range(31, 46)), "PVAR-47"),
+                    ("GEOM-02", "GEOM-06", "MCLS-02", *(f"PVAR-{n}" for n in range(31, 46)), "PVAR-47"),
                     1,
                 ),
                 # Each interpolation's domain, and indexed primvars expanded.
@@ -929,6 +929,35 @@ FIXTURES: dict[str, Fixture] = {
                 ),
                 # A partition authored only as time samples, assigned at each time code without a diagnostic.
                 Case("time-sampled", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-05", "MCLS-55"), 1),
+            ),
+        ),
+        Fixture(
+            "F-SUBDIVISION",
+            "Subdivision: schemes, creases and corners, rules, and their inexact mappings",
+            ("M8",),
+            geometry.subdivision,
+            (
+                # Each scheme's modifier and shading, at viewport level 0 and render level 2 with adaptive subdivision.
+                Case(
+                    "schemes",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("GEOM-09", "MCLS-32", "MCLS-33", "MCLS-34", "MCLS-35", "MCLS-36", "MCLS-37", "MCLS-38"),
+                    1,
+                ),
+                # Creases per crease and per edge, sharpness of 10 and more, corners, and a pair no edge joins.
+                Case("creases", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-22", "MCLS-39", "MCLS-41"), 1),
+                # Tags USD rejects drop their kind; unknown tokens take their fallbacks.
+                Case("invalid-tags", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-20", "MCLS-21", "MCLS-28"), 1),
+                # Boundary and face-varying rules, and the inexact mappings, named in one diagnostic per prim.
+                Case(
+                    "rules",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("GEOM-12", "MCLS-42", "MCLS-43", "MCLS-44", "MCLS-45", "MCLS-46", "MCLS-47", "MCLS-48")
+                    + ("PVAR-13", "PVAR-30"),
+                    1,
+                ),
             ),
         ),
     )
