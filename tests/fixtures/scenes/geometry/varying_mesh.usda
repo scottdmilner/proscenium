@@ -1,0 +1,173 @@
+#usda 1.0
+# F-VARYING-MESH: meshes whose points, topology, normals, and primvars vary over time, for synchronizing at one time
+# code and caching others (XFORM-07, GEOM-10). Topology changes at 10 and returns at 20, so the mesh cached at 20 is
+# the one at 0 again; a mesh valid at 0 is invalid from 10 to 20; and two meshes equal at every time code still don't
+# share, since a varying mesh shares only among its own prim's copies, while two equal still meshes do.
+# At the default time code, where an attribute authored only as time samples has no value, the meshes whose points
+# or indices are only sampled are placeholders.
+# fixtures/geometry.py states how each mesh varies, its form at each time code, and which meshes share, and
+# tests/bpy_free/test_varying_mesh_fixture.py checks those against what this layer authors.
+(
+    defaultPrim = "World"
+    startTimeCode = 0
+    endTimeCode = 20
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+
+def Xform "World"
+{
+    # Its third point rises at 10 and falls back at 20; its topology stays.
+    def Mesh "MovingPoints"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points (
+            interpolation = "faceVarying"
+        )
+        point3f[] points.timeSamples = {
+            0: [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)],
+            10: [(0, 0, 0), (1, 0, 0), (1, 1, 1), (0, 1, 0)],
+            20: [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)],
+        }
+    }
+
+    # One quad, then two triangles on the same points from 10, then the quad again from 20. Its corner and face
+    # values follow the topology, so the triangles' don't outlive them.
+    def Mesh "ChangingTopology"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts.timeSamples = {
+            0: [4],
+            10: [3, 3],
+            20: [4],
+        }
+        int[] faceVertexIndices.timeSamples = {
+            0: [0, 1, 2, 3],
+            10: [0, 1, 2, 0, 2, 3],
+            20: [0, 1, 2, 3],
+        }
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        float[] primvars:cornerValue.timeSamples = {
+            0: [0, 1, 2, 3],
+            10: [0, 1, 2, 0, 2, 3],
+            20: [0, 1, 2, 3],
+        }
+        float[] primvars:faceValue (
+            interpolation = "uniform"
+        )
+        float[] primvars:faceValue.timeSamples = {
+            0: [1],
+            10: [2, 3],
+            20: [1],
+        }
+    }
+
+    # A triangle, a quad of four points from 10, and the triangle again from 20.
+    def Mesh "GrowingPoints"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts (
+            interpolation = "vertex"
+        )
+        int[] faceVertexCounts.timeSamples = {
+            0: [3],
+            10: [4],
+            20: [3],
+        }
+        int[] faceVertexIndices.timeSamples = {
+            0: [0, 1, 2],
+            10: [0, 1, 2, 3],
+            20: [0, 1, 2],
+        }
+        point3f[] points.timeSamples = {
+            0: [(0, 0, 0), (1, 0, 0), (1, 1, 0)],
+            10: [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)],
+            20: [(0, 0, 0), (1, 0, 0), (1, 1, 0)],
+        }
+    }
+
+    def Mesh "VaryingNormals"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        normal3f[] normals.timeSamples = {
+            0: [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)],
+            10: [(0, 1, 1), (0, 1, 1), (0, 1, 1), (0, 1, 1)],
+            20: [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)],
+        }
+    }
+
+    def Mesh "VaryingPrimvar"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        float[] primvars:heat (
+            interpolation = "vertex"
+        )
+        float[] primvars:heat.timeSamples = {
+            0: [0, 0, 0, 0],
+            10: [1, 2, 3, 4],
+            20: [0, 0, 0, 0],
+        }
+    }
+
+    # Valid at 0, an index out of range from 10, valid again from 20: a box of its extent from 10 to 20.
+    def Mesh "InvalidAtTen"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices.timeSamples = {
+            0: [0, 1, 2, 3],
+            10: [0, 1, 2, 4],
+            20: [0, 1, 2, 3],
+        }
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    # Equal at every time code, but varying: each keys on its own source, so they don't share.
+    def Mesh "TwinA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points.timeSamples = {
+            0: [(0, 0, 0), (2, 0, 0), (2, 2, 0)],
+            10: [(0, 0, 0), (2, 0, 0), (2, 2, 2)],
+        }
+    }
+
+    def Mesh "TwinB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points.timeSamples = {
+            0: [(0, 0, 0), (2, 0, 0), (2, 2, 0)],
+            10: [(0, 0, 0), (2, 0, 0), (2, 2, 2)],
+        }
+    }
+
+    # Equal and still: one shared mesh.
+    def Mesh "StillA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (3, 0, 0), (3, 3, 0)]
+    }
+
+    def Mesh "StillB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (3, 0, 0), (3, 3, 0)]
+    }
+}

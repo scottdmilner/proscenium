@@ -1599,6 +1599,7 @@ requirements:
         risk: high
       - id: XFORM-07
         quote: "including topology changes."
+        fixtures: [F-VARYING-MESH]
         delivery: M8
       - id: XFORM-08
         quote: "the DECISIONS.md row \"Time-sampled data representation\" records the animation data used and why"
@@ -1711,6 +1712,7 @@ requirements:
         fixtures: [F-SUBDIVISION]
       - id: GEOM-10
         quote: "Topology-changing snapshots, discarding obsolete topology-dependent data."
+        fixtures: [F-VARYING-MESH]
       - id: GEOM-11
         quote: "Validate topology and attribute sizes before passing data to Blender."
         fixtures: [F-MESH-VALIDITY]
@@ -1913,7 +1915,7 @@ requirements:
         fixtures: [F-MESH-VALIDITY]
       - id: MCLS-05
         quote: "Each case is decided at each time code"
-        fixtures: [F-GEOM-SUBSETS]
+        fixtures: [F-GEOM-SUBSETS, F-VARYING-MESH]
       - id: MCLS-06
         quote: "Diagnostics are reported as for primvars, once per USD prim and code."
         fixtures: [F-MESH-VALIDITY]
@@ -1925,7 +1927,7 @@ requirements:
     rows:
       - id: MCLS-07
         quote: "Points missing, of a type other than point3f[], or empty while faces have corners | placeholder"
-        fixtures: [F-MESH-VALIDITY]
+        fixtures: [F-MESH-VALIDITY, F-VARYING-MESH]
       - id: MCLS-08
         quote: "A nonfinite point | placeholder | its usable bounds are its extent, when that is finite"
         fixtures: [F-MESH-VALIDITY]
@@ -2094,6 +2096,7 @@ requirements:
     rows:
       - id: MCON-01
         quote: "Drawn copies whose meshes have equal content share one mesh datablock"
+        fixtures: [F-VARYING-MESH]
       - id: MCON-02
         quote: "its points, faces, and corners, after faces are left out and left-handed faces reversed;"
       - id: MCON-03
@@ -2114,6 +2117,7 @@ requirements:
         quote: "So a constant primvar never splits a mesh."
       - id: MCON-11
         quote: "A mesh whose points, topology, or primvars vary over time also holds its source prim in its content, so it shares only among the copies of that prim."
+        fixtures: [F-VARYING-MESH]
 
   # --- spec/support/instancing.md -------------------------------------------------------------
 

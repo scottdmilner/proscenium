@@ -367,7 +367,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [XFORM-15](../spec/support/transforms.md#transforms-and-time-codes) | A copy whose world transform has a nonfinite element at a time code isn't drawn there | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [XFORM-16](../spec/support/transforms.md#transforms-and-time-codes) | invalid-transform, invalid data, warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [XFORM-06](../spec/support/transforms.md#transforms-and-time-codes) | Evaluate supported time-varying values at the time code synchronized and at each one cached, including topology changes. | behavior | **high** | M6 | 1 / M12 | `F-TRANSFORMS`, `F-VISIBILITY-PURPOSE` | At each sampled time code of F-TRANSFORMS and F-VISIBILITY-PURPOSE (ATIME-03), the plan a synchronization builds there and the one a cache call builds there hold Animated's world transform and Blinking's participation as the fixtures give them; relation 5 holds. Topology is M8's (XFORM-07). |
-| [XFORM-07](../spec/support/transforms.md#transforms-and-time-codes) | including topology changes. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [XFORM-07](../spec/support/transforms.md#transforms-and-time-codes) | including topology changes. | behavior |  | M8 | 1 / M12 | `F-VARYING-MESH` | Set by M8. |
 | [XFORM-08](../spec/support/transforms.md#transforms-and-time-codes) | the DECISIONS.md row "Time-sampled data representation" records the animation data used and why | contract |  | M4 | 1 / M4 | — | The M4 decision record: the DECISIONS.md row "Time-sampled data representation" states the representation adopted for cached time codes and the animation data it authors, and why, with the M4 plan's Phase E measurements of playback, construction, memory, and .blend size. |
 | [XFORM-09](../spec/support/transforms.md#transforms-and-time-codes) | Authored animation data and its caches are managed content | behavior |  | M7 | 1 / M12 | `F-TIME-VARIATIONS` | On F-TIME-VARIATIONS, the animation data and sample attributes a cache call makes are named in the binding's manifest, and synchronizing again retires them with the old generation's keys, so none is left that no manifest names. |
 | [XFORM-10](../spec/support/transforms.md#transforms-and-time-codes) | Do not change the target scene's frame rate or playback range. | behavior |  | M7 | 1 / M12 | `F-TIME-VARIATIONS` | Synchronizing and caching F-TIME-VARIATIONS leaves the target scene's frame rate, frame range, and current frame unchanged. |
@@ -397,7 +397,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [GEOM-07](../spec/support/geometry.md#supported-geometry) | Indexed and inherited primvars, and supported domain conversions. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [GEOM-08](../spec/support/geometry.md#supported-geometry) | Face-level material assignments. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [GEOM-09](../spec/support/geometry.md#supported-geometry) | Approximate subdivision, edge creases, and corner sharpness. | behavior |  | M8 | 1 / M12 | `F-SUBDIVISION` | Set by M8. |
-| [GEOM-10](../spec/support/geometry.md#supported-geometry) | Topology-changing snapshots, discarding obsolete topology-dependent data. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [GEOM-10](../spec/support/geometry.md#supported-geometry) | Topology-changing snapshots, discarding obsolete topology-dependent data. | behavior |  | M8 | 1 / M12 | `F-VARYING-MESH` | Set by M8. |
 | [GEOM-11](../spec/support/geometry.md#supported-geometry) | Validate topology and attribute sizes before passing data to Blender. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [GEOM-12](../spec/support/geometry.md#supported-geometry) | Diagnose unsupported types, domains, lossy conversions, holes, and inexact subdivision mappings. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY`, `F-SUBDIVISION` | Set by M8. |
 | [PVAR-01](../spec/support/geometry.md#primvar-support-matrix) | Settle the primvar support matrix before implementation. | contract |  | M8 | 1 / M8 | — | Set by M8. |
@@ -451,9 +451,9 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCLS-02](../spec/support/geometry.md#mesh-classification) | Geometric primvars such as velocities when unused. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [MCLS-03](../spec/support/geometry.md#mesh-classification) | No mesh fails a synchronization. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-04](../spec/support/geometry.md#mesh-classification) | A mesh that can't be drawn becomes a placeholder | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [MCLS-05](../spec/support/geometry.md#mesh-classification) | Each case is decided at each time code | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
+| [MCLS-05](../spec/support/geometry.md#mesh-classification) | Each case is decided at each time code | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS`, `F-VARYING-MESH` | Set by M8. |
 | [MCLS-06](../spec/support/geometry.md#mesh-classification) | Diagnostics are reported as for primvars, once per USD prim and code. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [MCLS-07](../spec/support/geometry.md#mesh-cases) | Points missing, of a type other than point3f[], or empty while faces have corners \| placeholder | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
+| [MCLS-07](../spec/support/geometry.md#mesh-cases) | Points missing, of a type other than point3f[], or empty while faces have corners \| placeholder | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY`, `F-VARYING-MESH` | Set by M8. |
 | [MCLS-08](../spec/support/geometry.md#mesh-cases) | A nonfinite point \| placeholder \| its usable bounds are its extent, when that is finite | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-09](../spec/support/geometry.md#mesh-cases) | Topology USD rejects: a negative corner count, corner counts not summing to the number of indices, or an index below zero or not below the point count \| placeholder | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-10](../spec/support/geometry.md#mesh-cases) | More points or corners than Blender's 32-bit indices hold \| placeholder | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
@@ -505,7 +505,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCLS-54](../spec/support/geometry.md#face-subsets) | The family's type doesn't change the assignment. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-55](../spec/support/geometry.md#face-subsets) | A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (invalid-subset) and assigned as its subsets give. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-56](../spec/support/geometry.md#face-subsets) | Other families aren't read for slots. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
-| [MCON-01](../spec/support/geometry.md#mesh-content) | Drawn copies whose meshes have equal content share one mesh datablock | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-01](../spec/support/geometry.md#mesh-content) | Drawn copies whose meshes have equal content share one mesh datablock | behavior |  | M8 | 1 / M12 | `F-VARYING-MESH` | Set by M8. |
 | [MCON-02](../spec/support/geometry.md#mesh-content) | its points, faces, and corners, after faces are left out and left-handed faces reversed; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCON-03](../spec/support/geometry.md#mesh-content) | each face's material slot, from its subsets; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCON-04](../spec/support/geometry.md#mesh-content) | every transferred attribute, by name, Blender type, domain, and values | behavior |  | M8 | 1 / M12 | — | Set by M8. |
@@ -515,7 +515,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCON-08](../spec/support/geometry.md#mesh-content) | Content is compared by a hash and then value by value, so meshes whose hashes collide never share. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCON-09](../spec/support/geometry.md#mesh-content) | A mesh's content leaves out what differs per drawn copy | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCON-10](../spec/support/geometry.md#mesh-content) | So a constant primvar never splits a mesh. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCON-11](../spec/support/geometry.md#mesh-content) | A mesh whose points, topology, or primvars vary over time also holds its source prim in its content, so it shares only among the copies of that prim. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-11](../spec/support/geometry.md#mesh-content) | A mesh whose points, topology, or primvars vary over time also holds its source prim in its content, so it shares only among the copies of that prim. | behavior |  | M8 | 1 / M12 | `F-VARYING-MESH` | Set by M8. |
 ## spec/support/instancing.md
 
 | ID | Requirement | Kind | Risk | Delivery | Phase / qualified by | Fixtures | Test or oracle |

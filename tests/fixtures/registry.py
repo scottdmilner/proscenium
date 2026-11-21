@@ -960,5 +960,21 @@ FIXTURES: dict[str, Fixture] = {
                 ),
             ),
         ),
+        Fixture(
+            "F-VARYING-MESH",
+            "Varying meshes: points, topology, normals, and primvars over time",
+            ("M8",),
+            geometry.varying_mesh,
+            (
+                # Synchronized at 0 and cached at the others: points, normals, and primvars at each time code, and
+                # topology that changes at 10 and returns at 20, its corner and face values replaced with it.
+                Case("varying-content", Operation.CACHE, Outcome.COMPLETED_WITH_ISSUES, ("XFORM-07", "GEOM-10"), 1),
+                # A mesh invalid from 10 to 20 is a box there and a mesh elsewhere, and at the default time code meshes
+                # whose points or indices are only sampled are placeholders.
+                Case("forms-over-time", Operation.CACHE, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-05", "MCLS-07"), 1),
+                # Equal still meshes share; equal varying ones don't.
+                Case("sharing", SYNC, SUCCESS, ("MCON-01", "MCON-11"), 1),
+            ),
+        ),
     )
 }
