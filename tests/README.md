@@ -60,6 +60,7 @@ tests/
 ├── tools/                    scripts for inspecting fixtures; not tests
 └── fixtures/                 bespoke USD fixtures
     ├── registry.py           the named contract fixtures
+    ├── declarations.py       the types a registry entry declares: Fixture, Case, Operation, Outcome
     ├── source_access.py      generators for F-DIRTY-LAYER, F-PRIVATE-STAGE, F-CACHED-STAGE, F-REATTACH, F-MULTI-BINDING
     ├── interaction.py        generators for F-KIND-HIERARCHY, F-NESTED-SELECTION, F-UNIVERSE-MEMBERSHIP
     ├── appearance.py         generators for F-APPEARANCE-CASES, F-NESTED-STRESS, and point instancers
@@ -71,8 +72,14 @@ tests/
     ├── incremental.py        generators for F-NO-OP-REFRESH, F-SAME-VALUES, F-UNMANAGED-USER
     ├── edit_sequence.py      the generator for F-EDIT-SEQUENCE
     ├── time_variations.py    the generator for F-TIME-VARIATIONS
-    ├── geometry.py           generators for M8's mesh fixtures: F-MESH-VALIDITY, F-PRIMVAR-MATRIX, F-GEOM-SUBSETS,
-    │                         F-SUBDIVISION, F-VARYING-MESH
+    ├── geometry/             M8's mesh fixtures, a module per generator, and their registry entries
+    │   ├── common.py         the stage's root, a mesh's form, and sets of diagnostic codes
+    │   ├── validity.py       F-MESH-VALIDITY
+    │   ├── primvars.py       F-PRIMVAR-MATRIX
+    │   ├── subsets.py        F-GEOM-SUBSETS
+    │   ├── subdivision_surfaces.py  F-SUBDIVISION
+    │   ├── varying.py        F-VARYING-MESH
+    │   └── registry_entries.py      their entries in the registry
     ├── production_like.py    the smaller generated CI fixture
     └── scenes/               static layers the generators copy
         ├── __init__.py       the Scene index and copy_scene

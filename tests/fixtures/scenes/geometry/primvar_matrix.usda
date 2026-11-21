@@ -2,9 +2,9 @@
 # F-PRIMVAR-MATRIX: a case per row of geometry.md's Rules for Every Primvar and Primvar Categories: each category's
 # types, interpolations, and indexing, the rules' invalid sizes, element sizes, reserved and translated names, and
 # narrowed integers, constant primvars and their inheritance, and UV sets under the binding's UV-set names.
-# fixtures/geometry.py states each primvar's Blender form, values, and code, and
-# tests/bpy_free/test_primvar_matrix_fixture.py checks those against what this layer authors. Every mesh is the two quads of </_Grid>: points 0-5, faces
-# [0, 1, 4, 3] and [1, 2, 5, 4], so corners 0-3 are face 0's and 4-7 face 1's.
+# fixtures/geometry/primvars.py states each primvar's Blender form, values, and code, and
+# tests/bpy_free/test_primvar_matrix_fixture.py checks those against what this layer authors. Every mesh is the two
+# quads of </_Grid>: points 0-5, faces [0, 1, 4, 3] and [1, 2, 5, 4], so corners 0-3 are face 0's and 4-7 face 1's.
 (
     defaultPrim = "World"
     upAxis = "Z"

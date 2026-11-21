@@ -1,12 +1,11 @@
 #usda 1.0
 # F-VARYING-MESH: meshes whose points, topology, normals, and primvars vary over time, for synchronizing at one time
-# code and caching others (XFORM-07, GEOM-10). Topology changes at 10 and returns at 20, so the mesh cached at 20 is
-# the one at 0 again; a mesh valid at 0 is invalid from 10 to 20; and two meshes equal at every time code still don't
-# share, since a varying mesh shares only among its own prim's copies, while two equal still meshes do.
-# At the default time code, where an attribute authored only as time samples has no value, the meshes whose points
-# or indices are only sampled are placeholders.
-# fixtures/geometry.py states how each mesh varies, its form at each time code, and which meshes share, and
-# tests/bpy_free/test_varying_mesh_fixture.py checks those against what this layer authors.
+# code and caching others (XFORM-07, GEOM-10). Topology changes at 10 and returns at 20, so the mesh cached at 20 is the
+# one at 0 again; a mesh valid at 0 is invalid from 10 to 20; and two meshes equal at every time code still don't share,
+# since a varying mesh shares only among its own prim's copies, while two equal still meshes do. At the default time
+# code, where an attribute authored only as time samples has no value, the meshes whose points or indices are only
+# sampled are placeholders. fixtures/geometry/varying.py states how each mesh varies, its form at each time code, and
+# which meshes share, and tests/bpy_free/test_varying_mesh_fixture.py checks those against what this layer authors.
 (
     defaultPrim = "World"
     startTimeCode = 0

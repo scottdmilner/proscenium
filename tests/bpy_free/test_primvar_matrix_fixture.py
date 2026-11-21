@@ -188,7 +188,7 @@ def _blender_value(value: object) -> geometry.Value:
     if isinstance(value, (Gf.Matrix2d, Gf.Matrix3d, Gf.Matrix4d)):
         size = int(len(_components(value)) ** 0.5)
         flat = _components(value)
-        return geometry._widened(tuple(flat[i * size : (i + 1) * size] for i in range(size)))  # noqa: SLF001
+        return geometry.widened(tuple(flat[i * size : (i + 1) * size] for i in range(size)))
     if isinstance(value, bool):
         return value
     if isinstance(value, int):

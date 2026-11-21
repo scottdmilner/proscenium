@@ -2,10 +2,11 @@
 # F-SUBDIVISION: a mesh per case of geometry.md's Subdivision Surfaces and its subdivision tags in Mesh Cases: each
 # scheme, the fallback scheme and rules, creases per crease and per edge, sharpness of 10 and more, corners, a crease
 # between points no edge joins, tags USD rejects, each boundary and face-varying rule, the smooth triangle rule, and
-# varying and face-varying primvars on a subdivision surface. fixtures/geometry.py states each mesh's Subdivision
-# Surface modifier, face shading, creases, corners, and codes, and tests/bpy_free/test_subdivision_fixture.py checks
-# those against what this layer authors. Every mesh but Loop is the four quads of </_Grid>: points 0-8, row by row,
-# faces [0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], and [4, 5, 8, 7]; its boundary edges are those of the square.
+# varying and face-varying primvars on a subdivision surface. fixtures/geometry/subdivision_surfaces.py states each
+# mesh's Subdivision Surface modifier, face shading, creases, corners, and codes, and
+# tests/bpy_free/test_subdivision_fixture.py checks those against what this layer authors. Every mesh but Loop is the
+# four quads of </_Grid>: points 0-8, row by row, faces [0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], and [4, 5, 8, 7]; its
+# boundary edges are those of the square.
 (
     defaultPrim = "World"
     upAxis = "Z"
