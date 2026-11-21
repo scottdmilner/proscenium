@@ -7,7 +7,7 @@ of the milestone that settles them; **process** rows by tooling or CI. A row wit
 is filled in by its delivering milestone before implementation. **High** risk marks the rows M4's
 [risk matrix](../plans/M04-prototypes.md#risk-matrix) names.
 
-539 rows: 462 behavior, 17 contract, 60 process; 37 high risk; milestones started: M1, M1b, M2, M3, M4, M5, M6, M7.
+550 rows: 473 behavior, 17 contract, 60 process; 37 high risk; milestones started: M1, M1b, M2, M3, M4, M5, M6, M7.
 
 ## PROJECT.md
 
@@ -491,6 +491,17 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCLS-54](../spec/support/geometry.md#face-subsets) | The family's type doesn't change the assignment. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCLS-55](../spec/support/geometry.md#face-subsets) | A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (invalid-subset) and assigned as its subsets give. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCLS-56](../spec/support/geometry.md#face-subsets) | Other families aren't read for slots. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-01](../spec/support/geometry.md#mesh-content) | Drawn copies whose meshes have equal content share one mesh datablock | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-02](../spec/support/geometry.md#mesh-content) | its points, faces, and corners, after faces are left out and left-handed faces reversed; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-03](../spec/support/geometry.md#mesh-content) | each face's material slot, from its subsets; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-04](../spec/support/geometry.md#mesh-content) | every transferred attribute, by name, Blender type, domain, and values | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-05](../spec/support/geometry.md#mesh-content) | its held display color; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-06](../spec/support/geometry.md#mesh-content) | its Subdivision Surface modifier's settings, which the objects showing it take, and its doubleSided. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-07](../spec/support/geometry.md#mesh-content) | Values are compared as Blender holds them, so double-precision values that become equal 32-bit floats are equal content. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-08](../spec/support/geometry.md#mesh-content) | Content is compared by a hash and then value by value, so meshes whose hashes collide never share. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-09](../spec/support/geometry.md#mesh-content) | A mesh's content leaves out what differs per drawn copy | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-10](../spec/support/geometry.md#mesh-content) | So a constant primvar never splits a mesh. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-11](../spec/support/geometry.md#mesh-content) | A mesh whose points, topology, or primvars vary over time also holds its source prim in its content, so it shares only among the copies of that prim. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 ## spec/support/instancing.md
 
 | ID | Requirement | Kind | Risk | Delivery | Phase / qualified by | Fixtures | Test or oracle |

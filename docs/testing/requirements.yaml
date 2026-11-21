@@ -1940,6 +1940,34 @@ requirements:
       - id: MCLS-56
         quote: "Other families aren't read for slots."
 
+  # What a mesh's content key covers (M8 Phase A6).
+  - section: spec/support/geometry.md#mesh-content
+    delivery: M8
+    phase: 1
+    rows:
+      - id: MCON-01
+        quote: "Drawn copies whose meshes have equal content share one mesh datablock"
+      - id: MCON-02
+        quote: "its points, faces, and corners, after faces are left out and left-handed faces reversed;"
+      - id: MCON-03
+        quote: "each face's material slot, from its subsets;"
+      - id: MCON-04
+        quote: "every transferred attribute, by name, Blender type, domain, and values"
+      - id: MCON-05
+        quote: "its held display color;"
+      - id: MCON-06
+        quote: "its Subdivision Surface modifier's settings, which the objects showing it take, and its doubleSided."
+      - id: MCON-07
+        quote: "Values are compared as Blender holds them, so double-precision values that become equal 32-bit floats are equal content."
+      - id: MCON-08
+        quote: "Content is compared by a hash and then value by value, so meshes whose hashes collide never share."
+      - id: MCON-09
+        quote: "A mesh's content leaves out what differs per drawn copy"
+      - id: MCON-10
+        quote: "So a constant primvar never splits a mesh."
+      - id: MCON-11
+        quote: "A mesh whose points, topology, or primvars vary over time also holds its source prim in its content, so it shares only among the copies of that prim."
+
   # --- spec/support/instancing.md -------------------------------------------------------------
 
   - section: spec/support/instancing.md#supported-instancing
@@ -2754,6 +2782,9 @@ excluded:
   - section: spec/support/geometry.md#subdivision-surfaces
     quotes: ["Varying values are interpolated as vertex values, and authored normals are ignored"]
     restates: [PVAR-13, PVAR-33]
+  - section: spec/support/geometry.md#mesh-content
+    quotes: ["A mesh's content is what it draws, as Blender holds it:", "A shared mesh holds its cached values once for every copy showing it"]
+    reason: "Explanation: the list's scope, and why a varying mesh holds its source."
   - section: spec/support/geometry.md#face-subsets
     quotes: ["GeomSubsets of family materialBind assign a mesh's faces to material slots."]
     reason: "Explanation: the subsets' scope, and which milestone plans what."

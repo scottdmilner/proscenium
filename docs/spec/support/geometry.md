@@ -172,3 +172,19 @@ GeomSubsets of family `materialBind` assign a mesh's faces to material slots. M8
 - **Invalid indices.** A subset with an index outside the mesh's faces is ignored (`invalid-subset`).
 - **Family type.** The family's type doesn't change the assignment. A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (`invalid-subset`) and assigned as its subsets give.
 - **Other families** aren't read for slots.
+
+## Mesh Content
+
+Drawn copies whose meshes have equal content share one mesh datablock ([Geometry Sharing](instancing.md#geometry-sharing)). A mesh's content is what it draws, as Blender holds it:
+
+- its points, faces, and corners, after faces are left out and left-handed faces reversed;
+- each face's material slot, from its subsets;
+- every transferred attribute, by name, Blender type, domain, and values: UV maps, custom normals, colors, creases, and `proscenium_hole` among them;
+- its held display color;
+- its Subdivision Surface modifier's settings, which the objects showing it take, and its `doubleSided`.
+
+Values are compared as Blender holds them, so double-precision values that become equal 32-bit floats are equal content. Content is compared by a hash and then value by value, so meshes whose hashes collide never share.
+
+A mesh's content leaves out what differs per drawn copy, which its object or its batch's instance holds: its source path, transform, constant primvars, object color, the materials bound to its slots, visibility, and purpose. So a constant primvar never splits a mesh.
+
+A mesh whose points, topology, or primvars vary over time also holds its source prim in its content, so it shares only among the copies of that prim. A shared mesh holds its cached values once for every copy showing it ([Cached Time Codes](../pipeline.md#cached-time-codes)), and meshes equal at one time code may differ at another.
