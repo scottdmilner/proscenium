@@ -182,6 +182,13 @@ Each phase ends with a review by the user before the next starts. Each phase lis
     - The cost of a level-0 modifier on every object at ALab's scale, against the baselines, measured with and without it.
     - Adaptive subdivision in a Cycles render of ALab: its time and memory at the default dicing, and whether it honors creases, corners, and the boundary and UV rules as the fixed levels do.
 
+- **A4, the M4 cases against the matrix** (2026-11-21). No case changes what sharing, partitioning, or batching does, so no M4 prototype reruns.
+  - **Shared prototype, Equal content:** unchanged. A3 adds a Subdivision Surface modifier to each object of a subdivision surface, which could have split sharing: D13 found that a modifier per copy makes Blender evaluate each copy apart from its mesh's other copies, and Solid's frames 24% longer. An ad hoc probe in the bpy wheel (Blender 5.2.2, one run, 5,000 objects sharing one 2,000-face mesh, `evaluated_depsgraph_get`) found that a level-0 modifier keeps one evaluated mesh: 1 distinct evaluated mesh and position buffer among 50 copies sampled, as without modifiers, re-evaluation 0.038 s against 0.036 s, and peak memory 398 MB against 388 MB. Adaptive subdivision on gave the same. Its control at level 1 gave 50 distinct meshes and 1,609 MB. Not measured: viewport frame times, which need the binary and a window, and render, where each object subdivides its own copy at render levels 2. C measures both on ALab against the baselines. The modifier's settings, set from the scheme and tags, are on objects, so A6's batch key gains them.
+  - **Named UVs:** the case's Blender domain changes from "point for vertex" to corners, as A2's UV-set row has it. A Blender UV map is a 2D vector on corners, so a point-domain one wouldn't be one. The bridge already stored every UV set on corners (`mesh_builder.cpp`), so the prototypes M4 ran used corners, and the row was wrong, not the prototype.
+  - **Mesh display color:** unchanged. Its domains are A2's, and `displayOpacity` is the color's alpha (A3).
+  - **Inherited display color, Instance primvars for materials:** unchanged. Only constant primvars inherit (A2), and constant primvars are ID properties or instance attributes as the cases say.
+  - **Face assignments:** unchanged. Face Subsets (A3) assigns as the case says, faces left out take their subset indices with them, and no assignment depends on the family's type.
+
 ### Phase B — Mesh content in the snapshot and plan
 
 1. **The schema-translator seam** (settled 7), as a refactor with no change in behavior that lands before any mesh content does:
