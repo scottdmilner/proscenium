@@ -467,8 +467,16 @@ FIXTURES: dict[str, Fixture] = {
         Fixture(
             "F-APPEARANCE-CASES",
             "The representation feasibility cases for primvars and material connections",
-            ("M4",),
+            ("M4", "M8"),
             appearance.appearance_cases,
+            (
+                # M8's cases: meshes of equal content outside instances share one mesh.
+                Case("equal-content", SYNC, SUCCESS, ("PVAR-05",), 1),
+                # Each UV set a UV map named as its primvar, with no UV-set names and with st and uv*.
+                Case("named-uvs", SYNC, SUCCESS, ("PVAR-06", "GEOM-13", "GEOM-14"), 1),
+                # Without a material, a mesh shows its display color and opacity at each interpolation.
+                Case("mesh-display-color", SYNC, SUCCESS, ("PVAR-07",), 1),
+            ),
         ),
         Fixture("F-TEXTURE-IN-PLACE", "Texture edited in place", ("M9",)),
         Fixture(
@@ -511,7 +519,7 @@ FIXTURES: dict[str, Fixture] = {
         Fixture(
             "F-EDIT-SEQUENCE",
             "Edit sequence",
-            ("M7",),
+            ("M7", "M8"),
             edit_sequence.edit_sequence,
             (
                 # Each step's refresh, compared with a clean full rebuild of the same state, and its affected
@@ -571,6 +579,15 @@ FIXTURES: dict[str, Fixture] = {
                 Case("attach", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("CHG-29",), 1),
                 # Synchronized again after a cache call: Mover's keys removed in place, its animation data retired.
                 Case("cached-again", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("CHG-22",), 1),
+                # M8's mesh steps, after M7's: each mesh change updated in place, a mesh nothing else sees written
+                # in place and a shared one replaced, constant primvars and display color, and UV-set names changed.
+                Case(
+                    "mesh-steps",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    tuple(f"CHG-{n}" for n in range(33, 43)) + ("CHG-19",),
+                    1,
+                ),
             ),
         ),
         Fixture(

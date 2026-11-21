@@ -6,7 +6,8 @@ affects, written out by hand from the matrix: the source-affected entities, and 
 changes in place, whose partitions are rebuilt, retired, or built. A test applies the steps in order,
 refreshing after each and checking the display against a clean full rebuild (TINC-01). The cases that change a
 binding's settings or state rather than its source use the scene as it starts. tests/bpy_free/
-test_edit_sequence_fixture.py checks each step's copies and changes against USD's own APIs.
+test_edit_sequence_fixture.py checks each step's copies and changes against USD's own APIs. M8's mesh steps follow
+M7's, editing what Group's meshes and the Crate's Box draw; M7's tests apply only the steps before them.
 """
 
 from __future__ import annotations
@@ -292,12 +293,157 @@ def _steps() -> tuple[EditStep, ...]:
     )
 
 
+# --- M8's mesh steps, applied after _steps: what a mesh draws, its constant primvars, and its display color ---
+
+UV_SET_NAMES = ("uv*",)  # the binding's UV-set names in the case that changes them, which makes A's uv0 a UV set
+
+
+def _set(path: str, name: str, kind: Sdf.ValueTypeName, value: object) -> StageEdit:
+    """An edit authoring an attribute on the prim, creating it if it's new."""
+    return lambda stage: stage.GetPrimAtPath(path).CreateAttribute(name, kind).Set(value)
+
+
+def _primvar(path: str, name: str, kind: Sdf.ValueTypeName, interpolation: str, value: object) -> StageEdit:
+    def edit(stage: Usd.Stage) -> None:
+        primvars = UsdGeom.PrimvarsAPI(stage.GetPrimAtPath(path))
+        primvars.CreatePrimvar(name, kind, interpolation).Set(value)
+
+    return edit
+
+
+def _add_subset(stage: Usd.Stage) -> None:
+    mesh = UsdGeom.Mesh(stage.GetPrimAtPath(A))
+    UsdGeom.Subset.CreateGeomSubset(mesh, "Half", UsdGeom.Tokens.face, Vt.IntArray([0]), "materialBind")
+
+
+def _points(*points: tuple[float, float, float]) -> Vt.Vec3fArray:
+    return Vt.Vec3fArray([Gf.Vec3f(point) for point in points])
+
+
+def _mesh_steps() -> tuple[EditStep, ...]:
+    """The change matrix's mesh rows, on Group's meshes, A and Renamed, and the Crate's Box, after _steps."""
+    a, renamed, group = _plain(A), _plain(RENAMED), frozenset({_plain(A), _plain(RENAMED)})
+    instances = frozenset({_instanced(LEFT), _instanced(RIGHT)})
+    vec3, points = Sdf.ValueTypeNames.Point3fArray, "points"
+    return (
+        # A and Renamed start with equal content, so they share a mesh: the first edit splits A from it, and the
+        # second edits a mesh only A uses, which is updated in place.
+        EditStep(
+            "points-changed",
+            ("CHG-34",),
+            _set(A, points, vec3, _points((0, 0, 0), (1, 0, 0), (1, 1, 1), (0, 1, 0))),
+            frozenset({A}),
+            frozenset({a}),
+        ),
+        EditStep(
+            "points-changed-again",
+            ("CHG-34", "CHG-33"),
+            _set(A, points, vec3, _points((0, 0, 0), (1, 0, 0), (1, 1, 2), (0, 1, 0))),
+            frozenset({A}),
+            frozenset({a}),
+        ),
+        EditStep(
+            "topology-changed",
+            ("CHG-35",),
+            lambda stage: (
+                _set(A, "faceVertexCounts", Sdf.ValueTypeNames.IntArray, Vt.IntArray([3, 3]))(stage),
+                _set(A, "faceVertexIndices", Sdf.ValueTypeNames.IntArray, Vt.IntArray([0, 1, 2, 0, 2, 3]))(stage),
+            ),
+            frozenset({A}),
+            frozenset({a}),
+        ),
+        EditStep(
+            "normals-added",
+            ("CHG-36",),
+            _primvar(A, "normals", Sdf.ValueTypeNames.Normal3fArray, UsdGeom.Tokens.vertex, _points(*[(0, 0, 1)] * 4)),
+            frozenset({A}),
+            frozenset({a}),
+        ),
+        # A float2 primvar: a generic attribute, and a UV set once the binding's UV-set names are UV_SET_NAMES.
+        EditStep(
+            "primvar-added",
+            ("CHG-36",),
+            _primvar(
+                A,
+                "uv0",
+                Sdf.ValueTypeNames.Float2Array,
+                UsdGeom.Tokens.vertex,
+                Vt.Vec2fArray([Gf.Vec2f(0, 0), Gf.Vec2f(1, 0), Gf.Vec2f(1, 1), Gf.Vec2f(0, 1)]),
+            ),
+            frozenset({A}),
+            frozenset({a}),
+        ),
+        EditStep("subset-added", ("CHG-37",), _add_subset, frozenset({f"{A}/Half"}), frozenset({a})),
+        EditStep(
+            "scheme-changed",
+            ("CHG-38",),
+            _set(A, "subdivisionScheme", Sdf.ValueTypeNames.Token, UsdGeom.Tokens.none),
+            frozenset({A}),
+            frozenset({a}),
+        ),
+        EditStep(
+            "orientation-changed",
+            ("CHG-38",),
+            _set(A, "orientation", Sdf.ValueTypeNames.Token, UsdGeom.Tokens.leftHanded),
+            frozenset({A}),
+            frozenset({a}),
+        ),
+        # A constant primvar on Group is inherited by both meshes, which update their ID properties in place.
+        EditStep(
+            "constant-added",
+            ("CHG-40",),
+            _primvar(GROUP, "rough", Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant, 0.2),
+            frozenset({GROUP}),
+            group,
+        ),
+        EditStep(
+            "constant-value",
+            ("CHG-39",),
+            _primvar(GROUP, "rough", Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant, 0.6),
+            frozenset({GROUP}),
+            group,
+        ),
+        # Renamed's constant display color: its object color, and the held color of the mesh only it shows.
+        EditStep(
+            "display-color",
+            ("CHG-41",),
+            _primvar(
+                RENAMED,
+                "displayColor",
+                Sdf.ValueTypeNames.Color3fArray,
+                UsdGeom.Tokens.constant,
+                Vt.Vec3fArray([Gf.Vec3f(1, 0, 0)]),
+            ),
+            frozenset({RENAMED}),
+            frozenset({renamed}),
+        ),
+        # The prototype's mesh, which both instances draw.
+        EditStep(
+            "prototype-points",
+            ("CHG-34", "CHG-19"),
+            # Its top corner (1, 1, 1) raised to (1, 1, 2).
+            _set(
+                CRATE_BOX,
+                points,
+                vec3,
+                _points((0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 1), (1, 0, 1), (0, 1, 1), (1, 1, 2)),
+            ),
+            frozenset({CRATE_BOX}),
+            instances,
+        ),
+    )
+
+
 @dataclass
 class EditSequenceScene:
     root_layer_path: Path
     stage: Usd.Stage  # the caller's live stage
     initial_copies: frozenset[CopyIdentity]  # under the default settings, before any step
     steps: tuple[EditStep, ...]  # applied in order, each after the one before
+    # M8's, applied after steps; a test applies them once M8's meshes are drawn. uv_set_name_copies are those
+    # whose mesh changes when the UV-set names become UV_SET_NAMES after them.
+    mesh_steps: tuple[EditStep, ...]
+    uv_set_name_copies: frozenset[CopyIdentity]
     payloaded_copies: frozenset[CopyIdentity]  # drawn only while payloads load
     proxy_copies: frozenset[CopyIdentity]  # drawn only while a destination's purposes include proxy
     cached_time_codes: tuple[float, ...]  # cached after synchronizing at 0, then synchronized at 0 again
@@ -346,6 +492,8 @@ def edit_sequence(dest: Path) -> Generator[EditSequenceScene]:
         stage=open_stage_without_cache(root),
         initial_copies=INITIAL_COPIES,
         steps=_steps(),
+        mesh_steps=_mesh_steps(),
+        uv_set_name_copies=frozenset({_plain(A)}),
         payloaded_copies=frozenset({_plain(LEAF)}),
         proxy_copies=frozenset({_plain(PROXY)}),
         cached_time_codes=(5.0, 10.0),

@@ -1423,6 +1423,7 @@ requirements:
         oracle: "On F-EDIT-SEQUENCE's bounds-changed step, Odd's object is the same datablock, pointed at a new bounds mesh of its grown extent, and its old mesh is retired."
       - id: CHG-33
         quote: "A mesh whose content changes keeps its topology and is updated in place when every copy using it changes to the same new content, no other mesh holds that content, and nothing unmanaged uses it"
+        fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
 
   - section: spec/change-matrix.md#cases
@@ -1527,33 +1528,39 @@ requirements:
         oracle: "On F-NO-OP-REFRESH, a requested full rebuild builds every partition anew, equal to a first synchronization."
       - id: CHG-34
         quote: "A mesh's points changed |"
+        fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
       - id: CHG-35
         quote: "A mesh's topology changed: its face counts, indices, or holes |"
+        fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
       - id: CHG-36
         quote: "A mesh's normals, or a non-constant primvar of any category, changed, added, or removed |"
+        fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
       - id: CHG-37
         quote: "A mesh's materialBind subsets changed: their faces, or a subset added or removed |"
+        fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
       - id: CHG-38
         quote: "A mesh's subdivision scheme or tags, orientation, or doubleSided changed |"
+        fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
       - id: CHG-39
         quote: "A constant primvar's value changed, on a gprim or an ancestor |"
-        fixtures: [F-BATCHES]
+        fixtures: [F-BATCHES, F-EDIT-SEQUENCE]
         delivery: M8
       - id: CHG-40
         quote: "A constant primvar added or removed, or its type changed |"
-        fixtures: [F-BATCHES]
+        fixtures: [F-BATCHES, F-EDIT-SEQUENCE]
         delivery: M8
       - id: CHG-41
         quote: "A constant displayColor or displayOpacity changed |"
-        fixtures: [F-BATCHES]
+        fixtures: [F-BATCHES, F-EDIT-SEQUENCE]
         delivery: M8
       - id: CHG-42
         quote: "A binding's UV-set names changed |"
+        fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
       - id: CHG-43
         quote: "A batched copy's transform, or its constant primvars' values, changed, or a copy joining or leaving a batch whose key is unchanged |"

@@ -46,10 +46,10 @@
 **Tests:**
 
 - Focused invalid-data and edge-case fixtures, one per support-matrix row and classification case: `F-MESH-VALIDITY` for the mesh classification, `F-PRIMVAR-MATRIX` for the primvar support matrix, `F-GEOM-SUBSETS` for face subsets, `F-SUBDIVISION` for subdivision surfaces, and `F-VARYING-MESH` for meshes that vary over time.
-- Sharing assertions against M4's criteria: equivalent geometry and attribute requirements share resources; differing data remains correct where distinct resources are required.
+- Sharing assertions against M4's criteria: equivalent geometry and attribute requirements share resources; differing data remains correct where distinct resources are required. `F-APPEARANCE-CASES` displays M4's cases that M8 delivers: equal content, named UVs, and mesh display color.
 - The M5 failure-injection tests, rerun with geometry writes.
 - The end-to-end bounds check (`tests/support/bounds_check.py`) on mesh content: a mesh copy's expected bounds become its evaluated points under its world transform, boxed after transforming (ABND-04), where M7, drawing a mesh as a box of its extent, compares its usable bounds' corners ([M7 plan](../plans/M07-application.md), B6).
-- Incremental refresh of geometry changes: points, topology, normals, and primvars, each equal to a clean rebuild, rewriting only the affected meshes.
+- Incremental refresh of geometry changes: points, topology, normals, and primvars, each equal to a clean rebuild, rewriting only the affected meshes, on `F-EDIT-SEQUENCE`'s mesh steps.
 - Batches, on `F-BATCHES`: the interaction checks (`support/interaction_checks.py`) on a batched display; incremental refresh of batched copies, including a copy leaving and joining a batch, each equal to a clean rebuild; cached batches; and a synchronization after reopening replacing batches and shared meshes (ROLE-06).
 - M6's tests of the provisional mesh description, updated for the mesh content that replaces it ([M6 plan](../plans/M06-evaluation.md), C1, C8, D4):
   - `bpy_free/test_planner_instancing.py` checks that copies share a description only among copies of one USD prototype mesh, its source their least and its content key that source's path. M8 shares meshes by content, as the bridge does, so copies of equal meshes share too.

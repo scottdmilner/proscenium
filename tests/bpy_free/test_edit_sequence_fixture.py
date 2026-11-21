@@ -169,3 +169,78 @@ def test_attached_stage(scene: edit_sequence.EditSequenceScene) -> None:
     assert _far_translation(attached) == edit_sequence.FAR_ATTACHED
     assert set(after) == set(before)
     assert {identity for identity in before if before[identity] != after[identity]} == {(edit_sequence.FAR, ())}
+
+
+def _values(attribute: Usd.Attribute) -> tuple[object, ...]:
+    value = attribute.Get()
+    return () if value is None else tuple(str(v) for v in (value if hasattr(value, "__len__") else [value]))
+
+
+def _mesh_content(prim: Usd.Prim) -> tuple[object, ...]:
+    """What M8 draws of a mesh copy beyond M7's state: its mesh's content, constant primvars, and display color."""
+    if not prim or not prim.IsA(MESH):  # a point's copy has no prim of its own; its prototype is unchanged
+        return ()
+    mesh = UsdGeom.Mesh(prim)
+    own = tuple(
+        (pv.GetPrimvarName(), pv.GetInterpolation(), _values(pv.GetAttr()))
+        for pv in UsdGeom.PrimvarsAPI(prim).GetAuthoredPrimvars()
+    )
+    inherited = tuple(
+        (pv.GetPrimvarName(), _values(pv.GetAttr()))
+        for pv in UsdGeom.PrimvarsAPI(prim).FindPrimvarsWithInheritance()
+        if pv.GetInterpolation() == UsdGeom.Tokens.constant
+    )
+    subsets = tuple(
+        (s.GetPrim().GetName(), _values(s.GetIndicesAttr())) for s in UsdGeom.Subset.GetAllGeomSubsets(mesh)
+    )
+    attributes = (
+        mesh.GetPointsAttr(),
+        mesh.GetFaceVertexCountsAttr(),
+        mesh.GetFaceVertexIndicesAttr(),
+        mesh.GetNormalsAttr(),
+        mesh.GetSubdivisionSchemeAttr(),
+        mesh.GetOrientationAttr(),
+    )
+    return (*(_values(attribute) for attribute in attributes), own, inherited, subsets)
+
+
+def _drawn_with_content(stage: Usd.Stage) -> dict[CopyIdentity, CopyState]:
+    return {
+        identity: (*state, _mesh_content(stage.GetPrimAtPath(identity[0]))) for identity, state in _drawn(stage).items()
+    }
+
+
+def test_mesh_steps(scene: edit_sequence.EditSequenceScene) -> None:
+    # M8's steps follow M7's, each changing exactly the copies it names, all in place: a mesh's objects are kept.
+    for step in scene.steps:
+        step.edit(scene.stage)
+    names = [step.name for step in (*scene.steps, *scene.mesh_steps)]
+    assert len(set(names)) == len(names)
+    a, renamed = (edit_sequence.A, ()), (edit_sequence.RENAMED, ())
+    for step in scene.mesh_steps:
+        before = _drawn_with_content(scene.stage)
+        if step.name == "points-changed":  # A and Renamed share a mesh until it, since their content is equal
+            assert before[a][-1] == before[renamed][-1]
+        step.edit(scene.stage)
+        after = _drawn_with_content(scene.stage)
+        assert set(before) == set(after), step.name
+        assert not (step.rebuilt | step.retired | step.built), step.name
+        assert step.updated == {identity for identity in before if before[identity] != after[identity]}, step.name
+        assert all(scene.stage.GetPrimAtPath(path) for path in step.source_affected), step.name
+
+
+def test_uv_set_name_copies(scene: edit_sequence.EditSequenceScene) -> None:
+    # After every step, the copies with a float2 primvar UV_SET_NAMES makes a UV set (GEOM-13).
+    for step in (*scene.steps, *scene.mesh_steps):
+        step.edit(scene.stage)
+    globs = [glob.replace("*", "") for glob in edit_sequence.UV_SET_NAMES]  # each a prefix glob
+    matching = set()
+    for identity in _drawn(scene.stage):
+        prim = scene.stage.GetPrimAtPath(identity[0])
+        if not prim:  # a point's copy
+            continue
+        for pv in UsdGeom.PrimvarsAPI(prim).GetAuthoredPrimvars():
+            float2 = str(pv.GetTypeName()) == "float2[]" and pv.GetInterpolation() != UsdGeom.Tokens.constant
+            if float2 and any(pv.GetPrimvarName().lower().startswith(glob) for glob in globs):
+                matching.add(identity)
+    assert scene.uv_set_name_copies == matching
