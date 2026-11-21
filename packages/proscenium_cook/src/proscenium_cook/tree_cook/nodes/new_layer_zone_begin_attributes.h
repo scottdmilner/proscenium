@@ -28,8 +28,8 @@ inline NewLayerZoneBeginInputs ReadNewLayerZoneBeginInputs(const NodeInputReader
 // What the node outputs; an output left empty, such as a null layer, commits nothing.
 struct NewLayerZoneBeginOutputs {};
 
-inline ValueOutputs WriteNewLayerZoneBeginOutputs(const NewLayerZoneBeginOutputs& outputs) {
-  ValueOutputs values;
+inline NodeOutputs WriteNewLayerZoneBeginOutputs(const NewLayerZoneBeginOutputs& outputs) {
+  NodeOutputs values;
   static_cast<void>(outputs);
   return values;
 }

@@ -121,7 +121,7 @@ def test_writer_commits_each_output_as_a_linked_input_reads_it(definitions: Path
     header = node_attributes.render(definitions, tmp_path)[tmp_path / "test_values_attributes.h"]
     assert "if (!outputs.value.IsEmpty()) {" in header
     line = 'values[PXR_NS::TfToken("outputs:float3Value")] = PXR_NS::VtValue(outputs.float3Value);'
-    assert f"  ValueOutputs values;\n  {line}" in header
+    assert f"  NodeOutputs values;\n  {line}" in header
 
 
 def test_reader_fills_each_field(definitions: Path, tmp_path: Path) -> None:

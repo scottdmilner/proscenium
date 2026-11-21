@@ -31,8 +31,8 @@ struct NewLayerZoneEndOutputs {
   PXR_NS::SdfLayerHandle layer{};
 };
 
-inline ValueOutputs WriteNewLayerZoneEndOutputs(const NewLayerZoneEndOutputs& outputs) {
-  ValueOutputs values;
+inline NodeOutputs WriteNewLayerZoneEndOutputs(const NewLayerZoneEndOutputs& outputs) {
+  NodeOutputs values;
   if (outputs.layer) {
     values[PXR_NS::TfToken("outputs:layer")] = PXR_NS::VtValue(outputs.layer);
   }

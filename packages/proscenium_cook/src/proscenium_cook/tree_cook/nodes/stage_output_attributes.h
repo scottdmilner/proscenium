@@ -28,8 +28,8 @@ inline StageOutputInputs ReadStageOutputInputs(const NodeInputReader& reader) {
 // What the node outputs; an output left empty, such as a null layer, commits nothing.
 struct StageOutputOutputs {};
 
-inline ValueOutputs WriteStageOutputOutputs(const StageOutputOutputs& outputs) {
-  ValueOutputs values;
+inline NodeOutputs WriteStageOutputOutputs(const StageOutputOutputs& outputs) {
+  NodeOutputs values;
   static_cast<void>(outputs);
   return values;
 }

@@ -54,7 +54,7 @@ SdfSpecifier SpecifierOf(const TfToken& specifier) {
 
 }  // namespace
 
-ValueOutputs CreatePrimPath(const ValueInputs& context) {
+NodeOutputs CreatePrimPath(const ValueContext& context) {
   const CreatePrimInputs inputs = ReadCreatePrimInputs(context.Inputs());
   const TfToken parentName(CreatePrimInputs::kParent);
   // An authored empty Parent names nothing; a linked one that brings nothing has its link's warning.

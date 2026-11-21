@@ -125,13 +125,13 @@ class CookPass {
       if (!node.runnable || node.muted) continue;
       if (const auto* role = std::get_if<ValueRole>(&node.registration->behavior)) {
         Run(index, [&](const TreeInputReader& inputs) {
-          outputs_[index] = role->compute(ValueInputs(node, inputs, CacheOf(index), diagnostics_, baseDirectory_));
+          outputs_[index] = role->compute(ValueContext(node, inputs, CacheOf(index), diagnostics_, baseDirectory_));
         });
       } else if (const auto* authoring = std::get_if<AuthoringRole>(&node.registration->behavior);
                  authoring != nullptr && authoring->outputs != nullptr && onChain_[index]) {
         const TreeInputReader inputs(tree_, graph_, index, valueOf_);
         const TfErrorMark mark;
-        outputs_[index] = authoring->outputs(ValueInputs(node, inputs, CacheOf(index), held_, baseDirectory_));
+        outputs_[index] = authoring->outputs(ValueContext(node, inputs, CacheOf(index), held_, baseDirectory_));
         ReportTfErrors(mark, node, held_);
       }
     }
@@ -521,7 +521,7 @@ class CookPass {
   CookDiagnostics& diagnostics_;
   CookDiagnostics held_;  // what each chain node's value outputs reported, until its chain reaches it (ComputeValues)
   CookResult& result_;
-  std::vector<ValueOutputs> outputs_;  // each node's committed outputs this cook, by node index
+  std::vector<NodeOutputs> outputs_;  // each node's committed outputs this cook, by node index
   TreeInputReader::OutputValues valueOf_;
   std::vector<SdfLayerHandle> zoneLayers_;          // by zone index, from MakeZoneLayers
   std::map<std::string, std::size_t> zoneOfLayer_;  // zone index by its layer's identifier

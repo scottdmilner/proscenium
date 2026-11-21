@@ -10,7 +10,7 @@ PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
 
-ValueOutputs ComputePrim(const ValueInputs& context) {
+NodeOutputs ComputePrim(const ValueContext& context) {
   const PrimInputs inputs = ReadPrimInputs(context.Inputs());
   if (inputs.path.IsEmpty()) {
     context.ReportError(DiagnosticCode::kMissingPath, "Path names no prim",

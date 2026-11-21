@@ -122,8 +122,8 @@ class NodeContext {
   const std::string& baseDirectory_;
 };
 
-// A value node's inputs: it gets no stage and no layer.
-class ValueInputs final : public NodeContext {
+// A value node's context, and a chain node's for its value outputs: its inputs, with no stage and no layer.
+class ValueContext final : public NodeContext {
  public:
   using NodeContext::NodeContext;
 };
@@ -168,7 +168,7 @@ using StagesByNode = std::map<std::string, PXR_NS::UsdStageRefPtr>;
 class TaskContext final : public NodeContext {
  public:
   TaskContext(const TreeNode& node, const NodeInputReader& inputs, NodeCache& cache, CookDiagnostics& diagnostics,
-              const std::string& baseDirectory, ValueOutputs& outputs, StagesByNode& stageOutputs,
+              const std::string& baseDirectory, NodeOutputs& outputs, StagesByNode& stageOutputs,
               PXR_NS::UsdStageRefPtr& viewerStage)
       : NodeContext(node, inputs, cache, diagnostics, baseDirectory),
         outputs_(outputs),
@@ -176,7 +176,7 @@ class TaskContext final : public NodeContext {
         viewerStage_(viewerStage) {}
 
   // Commits the node's outputs, as its generated Write<Type>Outputs gives them.
-  void SetOutputs(ValueOutputs outputs) const { outputs_ = std::move(outputs); }
+  void SetOutputs(NodeOutputs outputs) const { outputs_ = std::move(outputs); }
 
   // Returns stage as the cook's stage for this Stage Output.
   void SetStageOutput(PXR_NS::UsdStageRefPtr stage) const { stageOutputs_[NodeId()] = std::move(stage); }
@@ -185,7 +185,7 @@ class TaskContext final : public NodeContext {
   void SetViewerStage(PXR_NS::UsdStageRefPtr stage) const { viewerStage_ = std::move(stage); }
 
  private:
-  ValueOutputs& outputs_;
+  NodeOutputs& outputs_;
   StagesByNode& stageOutputs_;
   PXR_NS::UsdStageRefPtr& viewerStage_;
 };

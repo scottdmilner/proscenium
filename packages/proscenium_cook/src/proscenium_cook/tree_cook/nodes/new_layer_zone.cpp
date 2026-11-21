@@ -78,7 +78,7 @@ void NewLayerZoneFinish(AuthoringContext& context) {
   context.SetLayerField(SdfFieldKeys->DefaultPrim, VtValue(name));
 }
 
-ValueOutputs NewLayerZoneOutputs(const SdfLayerHandle& layer) {
+NodeOutputs NewLayerZoneOutputs(const SdfLayerHandle& layer) {
   NewLayerZoneEndOutputs outputs;
   outputs.layer = layer;
   return WriteNewLayerZoneEndOutputs(outputs);

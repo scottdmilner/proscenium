@@ -42,8 +42,8 @@ struct CreatePrimOutputs {
   PXR_NS::SdfPath prim{};
 };
 
-inline ValueOutputs WriteCreatePrimOutputs(const CreatePrimOutputs& outputs) {
-  ValueOutputs values;
+inline NodeOutputs WriteCreatePrimOutputs(const CreatePrimOutputs& outputs) {
+  NodeOutputs values;
   if (!outputs.prim.IsEmpty()) {
     values[PXR_NS::TfToken("outputs:prim")] = PXR_NS::VtValue(outputs.prim.GetAsString());
   }

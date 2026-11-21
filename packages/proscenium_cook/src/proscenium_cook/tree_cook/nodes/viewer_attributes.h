@@ -28,8 +28,8 @@ inline ViewerInputs ReadViewerInputs(const NodeInputReader& reader) {
 // What the node outputs; an output left empty, such as a null layer, commits nothing.
 struct ViewerOutputs {};
 
-inline ValueOutputs WriteViewerOutputs(const ViewerOutputs& outputs) {
-  ValueOutputs values;
+inline NodeOutputs WriteViewerOutputs(const ViewerOutputs& outputs) {
+  NodeOutputs values;
   static_cast<void>(outputs);
   return values;
 }

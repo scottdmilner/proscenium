@@ -19,13 +19,13 @@ NodeFile LayerFromFileFile(const NodeContext& context);
 NodeFile NewLayerZoneFile(const NodeContext& context);
 std::optional<PXR_NS::SdfLayerHandle> NewLayerZoneTemplate(const NodeContext& context);
 void NewLayerZoneFinish(AuthoringContext& context);
-ValueOutputs NewLayerZoneOutputs(const PXR_NS::SdfLayerHandle& layer);
+NodeOutputs NewLayerZoneOutputs(const PXR_NS::SdfLayerHandle& layer);
 
-ValueOutputs ComputePrim(const ValueInputs& context);  // prim.cpp
+NodeOutputs ComputePrim(const ValueContext& context);  // prim.cpp
 
 // create_prim.cpp: the spec it authors, and its Prim output.
 void AuthorCreatePrim(AuthoringContext& context);
-ValueOutputs CreatePrimPath(const ValueInputs& context);
+NodeOutputs CreatePrimPath(const ValueContext& context);
 
 void RunStageOutput(TaskContext& context);  // stage_output.cpp
 void RunViewer(TaskContext& context);       // viewer.cpp
