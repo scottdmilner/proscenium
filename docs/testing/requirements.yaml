@@ -1640,6 +1640,10 @@ requirements:
       - id: GEOM-14
         quote: "The default is an empty list, so only texCoord2f[] primvars are UV sets."
         fixtures: [F-APPEARANCE-CASES]
+      - id: GEOM-15
+        quote: "In a glob, * matches any run of characters, ? any one character, and every other character itself"
+      - id: GEOM-16
+        quote: "A binding's configuration holds the list as uv_set_names, each a non-empty string, sorted and each once"
       - id: GEOM-05
         quote: "displayColor and displayOpacity."
       - id: GEOM-06

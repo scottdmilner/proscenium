@@ -7,7 +7,7 @@ of the milestone that settles them; **process** rows by tooling or CI. A row wit
 is filled in by its delivering milestone before implementation. **High** risk marks the rows M4's
 [risk matrix](../plans/M04-prototypes.md#risk-matrix) names.
 
-537 rows: 460 behavior, 17 contract, 60 process; 37 high risk; milestones started: M1, M1b, M2, M3, M4, M5, M6, M7.
+539 rows: 462 behavior, 17 contract, 60 process; 37 high risk; milestones started: M1, M1b, M2, M3, M4, M5, M6, M7.
 
 ## PROJECT.md
 
@@ -376,6 +376,8 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [GEOM-04](../spec/support/geometry.md#supported-geometry) | Supported UV sets with their names and meaningful domains. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-13](../spec/support/geometry.md#supported-geometry) | A binding's UV-set names, a list of globs, also make a UV set of a float2[] primvar with vertex, varying, or faceVarying interpolation whose whole name matches one of them, case-insensitively. | behavior |  | M8 | 1 / M12 | `F-APPEARANCE-CASES` | Set by M8. |
 | [GEOM-14](../spec/support/geometry.md#supported-geometry) | The default is an empty list, so only texCoord2f[] primvars are UV sets. | behavior |  | M8 | 1 / M12 | `F-APPEARANCE-CASES` | Set by M8. |
+| [GEOM-15](../spec/support/geometry.md#supported-geometry) | In a glob, * matches any run of characters, ? any one character, and every other character itself | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [GEOM-16](../spec/support/geometry.md#supported-geometry) | A binding's configuration holds the list as uv_set_names, each a non-empty string, sorted and each once | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-05](../spec/support/geometry.md#supported-geometry) | displayColor and displayOpacity. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-06](../spec/support/geometry.md#supported-geometry) | Supported arbitrary primvars converted into native float, color, and vector attributes. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-07](../spec/support/geometry.md#supported-geometry) | Indexed and inherited primvars, and supported domain conversions. | behavior |  | M8 | 1 / M12 | — | Set by M8. |

@@ -17,7 +17,7 @@ Support:
 - Approximate subdivision, edge creases, and corner sharpness.
 - Topology-changing snapshots, discarding obsolete topology-dependent data.
 
-A UV set is a `texCoord2f[]` primvar. A binding's UV-set names, a list of globs, also make a UV set of a `float2[]` primvar with vertex, varying, or faceVarying interpolation whose whole name matches one of them, case-insensitively. The default is an empty list, so only `texCoord2f[]` primvars are UV sets. A list such as `st`, `st_*`, `*uv`, `uv*` covers common untyped UVs.
+A UV set is a `texCoord2f[]` primvar. A binding's UV-set names, a list of globs, also make a UV set of a `float2[]` primvar with vertex, varying, or faceVarying interpolation whose whole name matches one of them, case-insensitively. The default is an empty list, so only `texCoord2f[]` primvars are UV sets. A list such as `st`, `st_*`, `*uv`, `uv*` covers common untyped UVs. In a glob, `*` matches any run of characters, `?` any one character, and every other character itself, so a namespaced name such as `foo:st` is matched character by character. A binding's configuration holds the list as `uv_set_names`, each a non-empty string, sorted and each once, so lists that differ only in order or repeats are the same setting.
 
 Validate topology and attribute sizes before passing data to Blender. Diagnose unsupported types, domains, lossy conversions, holes, and inexact subdivision mappings.
 
