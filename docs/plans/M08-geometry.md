@@ -1,0 +1,218 @@
+# M8 — Validated mesh and primvar translation: plan
+
+How M8 will plan validated meshes and primvars, draw them in Blender, share them by content, batch copies alike but for placement, refresh and cache them, and keep correspondence through batches, and the order of work. Requirements are in the [M8 milestone](../milestones/M08-geometry.md); where this plan and a requirement file disagree, the requirement file wins. Mechanisms named here are suggestions unless marked settled. Each phase gains a short decision log once work starts, in the style of the [M7 plan](M07-application.md).
+
+M8 delivers the matrix rows whose `delivery` is M8: DIAG-13, BIND-11, ROLE-04, ROLE-06, INSP-05, ICON-37, ICON-38, XFORM-07, GEOM-01 to GEOM-14, PVAR-01, PVAR-05 to PVAR-07, MCLS-01, MCLS-02, SHARE-01, AINT-01, and ABND-04 to ABND-06. It owns the DECISIONS.md rows "Primvar support matrix" and "UV-set names", M8's sharing criteria in "Geometry sharing", and the change matrix's rows for mesh content ([Owned by Later Milestones](../spec/change-matrix.md#owned-by-later-milestones)).
+
+## Starting point
+
+- **The planner reads no mesh content.** `PlannedSchemas()` in `planner/snapshot.cpp` copies transforms, extents, prim origins, instancing, visibility, purpose, and source info. `PlannedPrimvars()` holds only the point instancer's. Nothing reads `HdMeshSchema`, primvars, or GeomSubsets.
+- **A mesh is a provisional `GeometryDescription`** (`plan.h`): a representative source path, a local extent, and a content key that is that path. There is one per Hydra mesh, made in `BuildPlan`, so only a prototype mesh's copies share one. The plan's roles are `object`, `bounds mesh`, and `shear parent`. Per-copy content crosses to Python as structure-of-arrays Vt buffers.
+- **The application draws boxes.** `synchronization/application.py` makes each mesh copy an object with `display_type` `BOUNDS` over an eight-corner mesh without faces. Caching keys a bounds mesh's corners through a frames modifier (`time_code_keying.py`).
+- **Batches exist only in the plan.** `Plan.batch_groups(minimum)` keys copies by geometry index and destinations, puts coincident copies in repeats, and leaves placeholders and markers single. No product code calls it.
+- **The manifest's vocabulary already names M8's roles** (`persistence/manifests.py`, `RepresentationRole`): `carrier`, `points mesh`, `prototype`, and the shared `mesh`. Only the four copy roles are placed. `runtime/copy_partitions.py` holds each copy partition's flags, which M8's roles join.
+- **Picks ignore their matrix.** `Correspondence.resolve_pick` takes the hit's world matrix and drops it in the bindings (`python_bindings.cpp`). The Source Select tool (`interface/source_select_tool.py`) casts its own ray against bounds boxes and empty markers.
+- **Plan comparison matches copies by source path and instance context** (`plan_diff.cpp`). It reports moved, bounds, and participation changes.
+- **No UV-set names setting.** `RequestedSettings` (`source_access/binding_settings.py`) holds the payload policy, coordinate conversion, and purposes. The binding record is version 1.
+- **Fixtures.** `F-APPEARANCE-CASES`, `F-NESTED-STRESS`, and `F-POINT-INSTANCERS` have generators and M4's facts. No fixture targets mesh validity, primvar types, subsets, subdivision, or varying topology.
+- **The bridge is a reference** (`tools/feasibility/hydra_bridge/`; settled 1): `mesh_validation`, `mesh_builder`, `mesh_sharing`, `id_property_conversion`, `batch_groups`, `plan_diff`, `batched_display*.py`, `object_display*.py`, `mesh_caches.py`, `whole_mesh_samples.py`, `cached_batches.py`, and its cases `primvars.py`, `subsets.py`, `malformed.py`, and `large_arrays.py`.
+
+## Settled with the user
+
+1. **The bridge is a reference, not an architecture to port** (2026-11-20). M8 keeps the bridge's measured lessons, and its correctness rules where the support matrix confirms them. It chooses its own structure on its merits and on measured cost. Each phase log says where M8 follows the bridge or differs from it, and why.
+2. **Performance is a requirement of every phase** (2026-11-20). M13 sets the targets. Until then, each phase measures its work on ALab and on generated scenes, against the baselines in [Performance](#performance), and records the results in the runtime record. A phase that regresses a baseline either says why the regression is accepted or fixes it before the phase closes.
+
+3. **The held plans are bounded in bytes, and they share mesh buffers** (2026-11-20; P3). Each held plan is about 4 MB on ALab today, and a binding may hold up to 33. With mesh content, an unshared plan was 904 MB in the bridge. Held plans share unchanged meshes' buffers with each other, and DECISIONS.md "Incremental refresh comparison" bounds the index by the bytes the plans don't share.
+4. **UV-set names join binding-record version 1 in place** (2026-11-20; BIND-11), as M7's purposes did, since version 1 hasn't shipped. The field is `uv_set_names`, and its default is an empty list.
+5. **The order of work** (2026-11-20):
+   - contracts;
+   - mesh content in the plan;
+   - meshes in Blender;
+   - batches;
+   - incremental refresh of meshes and batches together;
+   - cached time codes of meshes and batches together;
+   - costs.
+
+   Batches come before refresh and caching, so each mechanism is built once for both representations. Batches also cut object counts, and object counts drive the cost of removing objects. Until E, refreshes stay correct conservatively: a copy whose mesh content key changes is rebuilt (C), and a batch any of whose copies changes is rebuilt whole (D).
+6. **Constant primvars' names and types, and the object color, join the batch key in M8** (2026-11-20). M6 C8 left them to M10. Batched copies have no objects of their own to hold constant primvars as ID properties, so a batch's points mesh holds them as point attributes, and every instance in the batch needs the same names and types. M8 keys on each prim's signature of names and types, interned once per prim, not per copy. A copy's object color is its constant `displayColor`, with its constant `displayOpacity` as alpha. Solid shading shows a batch's object color from its carrier, and M4 D13 rejected per-copy workarounds, so the object color splits batches by value. No other value splits a batch. A mesh's held display color is part of its content, so the content key already holds it. M10 keeps the correctness of per-instance values inside native instances, through the Hydra aggregation workaround.
+
+7. **Schema translators** (2026-11-21). The planner and the application separate the copy pipeline, which is the same for every drawn copy, from translators, each of which translates what one USD schema draws. Mesh is the first schema with a translator, and curves, volumes, lights, cameras, splats, and more follow, each as a translator of its own. "Schema" is USD's term, so "schema translator" names the unit. "Kind" means a USD model kind ([conventions](../conventions.md)), and a persisted record's storage schema is a different thing.
+   - **The copy pipeline** covers participation, transforms and shear, instancing and point instancers, correspondence, diagnostics aggregation, partitions and publication, the plan diff's matching, which copies a cache call keys, and batching's grouping. None of it names a schema. This follows MODEL-03: support is decided per behavior, and only what a copy draws depends on its schema.
+   - **A translator declares:**
+     1. the Hydra schemas the snapshot copies for it, which `PlannedSchemas()` gathers from every translator;
+     2. its record, the plain values read from a prim;
+     3. its validation and conversion to Blender-ready buffers, with its diagnostic codes;
+     4. its content key, a hash with an equality check, which sharing and the plan diff use;
+     5. whether its copies batch, and what it adds to the batch key;
+     6. the dirtied locators that reach its content, and the fields Hydra never flags as time-varying, which give its change-matrix rows;
+     7. the values a cached time code samples;
+     8. its Blender builder, in Python, which makes its datablock from the plan's buffers. The pipeline makes the object around it.
+   - **Placeholders are a translator too:** the fallback for a gprim whose schema has none, drawn as its bounds or a marker. With two real translators, M8 exercises the seam without speculating about schemas it doesn't translate.
+   - **The plan** holds a structure-of-arrays content table per translator. The copy table names each copy's translator and its index in that translator's table (suggested: `copyTranslatorIndices` and `copyContentIndices`), in place of `copyGeometryIndices` and the placeholder indices. Each translator's roles join the role vocabulary.
+   - **Performance:** translators are compiled in, as a static list, with no plugin system and no virtual call per element. The planner chooses a prim's translator once, when it classifies the prim, and each translator then converts its own table in one batched, parallel pass. The copy table stays plain integers, with no variant per copy in the hot loops.
+   - **Kept apart by a check:** each translator lives in its own directory (suggested: `planner/schemas/mesh/` and `synchronization/schemas/mesh.py`). Pipeline code reaches a translator only through the registry, which import-linter checks in Python and a header check checks in C++.
+   - **The spec:** `geometry.md` is the mesh translator's support file. Each later translator gets a support file of its own under `spec/support/`.
+
+## Performance
+
+### Baselines
+
+These are the costs M8 is measured against (ALab on macOS unless named). Each comes from the runtime record or a plan log:
+
+| Measure | Value | Source |
+|---|---|---|
+| Capture without mesh content | 0.08 s | M6 |
+| The bridge's capture with mesh content | 0.46 s | M6 |
+| Plan heap without mesh content | 6 MB | M6 |
+| The bridge's plan heap with mesh content | 904 MB | M6 |
+| A held plan | about 4 MB, up to 33 per binding | M7 G1 |
+| Mesh building, summed over threads | 1.30 s serial, 2.00 s parallel (contention not explained) | M1b; [for production planning](../feasibility/runtime-record.md#for-production-planning-m8) |
+| A frame's mesh building with topology reuse | 0.070–0.091 s without, 0.019–0.022 s with | M4 E4 |
+| A batched transform update with build reuse | 0.493 s without, 0.250 s with | M4 D9 |
+| 8-bit color attributes against float | 0.70 s slower batched, 1.44 s as objects | M4 D10 |
+| An unchanged synchronization | 78 ms | M7 G4 |
+| The first synchronization's undo step | 300 MB with boxes | M7 G1 |
+| Removing objects | about 60 ns per removed object per other object in the file | M7 G7 |
+| A single pick | 50 ms budget | M4 |
+
+### Principles
+
+Each is a suggestion that its phase measures before settling:
+
+- **P1, convert each distinct content once.** Key meshes by their source data before converting, so duplicates skip conversion. Arrays Hydra shares by identity compare by pointer. Otherwise they compare by a hash computed in parallel, with an equality check on a match. Whether keying before conversion beats converting and then sharing, as the bridge does, is measured in B4.
+- **P2, the plan holds Blender-ready buffers.** The C++ planner validates and lays out corners, faces, and attributes in Blender's order and domain, without the GIL. They cross to Python zero-copy, as M6's buffers do. The application writes each buffer with one `foreach_set`, never looping over elements in Python, and never calls `Mesh.validate()`, since the planner validated.
+- **P3, the plan copies nothing it can share.** Where the layout is the identity, as for points and unindexed vertex primvars, the plan holds Hydra's `VtArray`s, which are copy-on-write. A plan reuses the previous plan's built content for a mesh whose inputs are unchanged, so held plans share what didn't change, and a refresh converts only what did.
+- **P4, parallel building is profiled before it's tuned.** Distinct contents build in parallel through `WorkParallelForN`. The unexplained contention is profiled first, with Instruments' Time Profiler and System Trace: the allocator, first-touch page faults, per-element source tables, and slower cores. Candidates are reused buffers and skipping source tables when the layout is the identity. For a single large mesh, `PxOsdMeshTopology::Validate` was half the build in one call, so checks of M8's own, in parallel chunks, are measured against it.
+- **P5, the cost of a Blender write is known.** C measures a mesh's fixed cost (the datablock, each attribute, a modifier) against its per-element cost, on ALab's distinct meshes, about 3,400. The application avoids writes it doesn't need, such as recomputing normals or tagging the depsgraph more than once.
+- **P6, a refresh compares cheaply first.** A content key or array identity decides first, and full content only on a tie. When a copy's object stays, a refresh replaces its mesh and keeps the object, since meshes are cheap to remove where objects aren't (M7 G7).
+- **P7, a batch's updates touch only its points.** A selection change writes only the state attribute. A move writes only matrices. Carriers and the node group stay.
+
+## Phases
+
+Each phase ends with a review by the user before the next starts. Each phase lists its commits in order. Every commit is one feature and passes `pre-commit` and the test suite on its own, with the same landing rules as the [M7 plan](M07-application.md#phases):
+
+- a spec change comes with its matrix rows, its `invariants.md` bullet, and its DECISIONS.md row;
+- a fixture comes with its registry entry, its Named Contract Fixtures row, its mention in the milestone's Tests section, and a row that uses it;
+- code comes with its tests;
+- a decision comes with its line in the phase's decision log.
+
+### Phase A — Contracts in the spec and matrix
+
+1. **The M8 plan:** this file.
+2. **The primvar support matrix** (PVAR-01), in [Primvar Support Matrix](../spec/support/geometry.md#primvar-support-matrix). There is a row per category: points, normals, UV sets, display color and opacity, velocities and accelerations, generic float, vector, and color primvars, integers, constant primvars, strings, and UsdSkel's primvars. Each row records:
+   - the USD value types;
+   - interpolations;
+   - indexing;
+   - inheritance;
+   - the Blender domain and type;
+   - conversion rules;
+   - missing or invalid values;
+   - name collisions.
+
+   Each Hydra filter conversion is classified exact or approximate. The milestone's starting rules (validation, left-out faces, holes, winding, normals, reserved names, constant primvars, float colors, `elementSize`, subsets) are each confirmed or changed, with a reason. The matrix also covers `elementSize > 1`, `texCoord3f`, and constant texCoords, which the bridge left untested. DECISIONS.md "Primvar support matrix" becomes chosen.
+3. **The mesh classification** (MCLS-01). `geometry.md`'s introduction says it is the mesh translator's support file (settled 7). The classification: for each case in [Mesh Classification](../spec/support/geometry.md#mesh-classification), whether the mesh is supported, supported with an approximation, becomes a placeholder, or fails, with its diagnostic code. This includes subdivision schemes, creases and corners, nonfinite positions, and degenerate faces.
+4. **The M4 cases checked against the matrix.** For each [representation feasibility case](../spec/support/geometry.md#representation-feasibility-cases), say whether the matrix changes it. A change that affects sharing, partitioning, or batching reruns its M4 prototype before B starts, and revises the case's row.
+5. **UV-set names** (BIND-11, GEOM-13, GEOM-14; settled 4): the setting and its record field, in version 1.
+6. **Sharing and identity.**
+   - DECISIONS.md "Geometry sharing" gains M8's criteria: what a mesh's content key covers (topology, points, every transferred attribute, the held display color, subset faces), and what it leaves to objects (constant primvars as ID properties, which never split a mesh).
+   - "Representation roles and resource identities" says how a shared mesh's and a batch's identities derive from content (ROLE-04), and that neither persists (ROLE-06).
+   - The batch key gains the content key, constant primvars' names and types, and the object color (settled 6).
+7. **The change matrix's mesh rows**, in [the change matrix](../spec/change-matrix.md). Each row names its discovery source, its affected resources, and its action:
+   - points;
+   - topology;
+   - normals;
+   - each primvar category;
+   - subsets;
+   - subdivision tags;
+   - orientation, scheme, and doubleSided, which Hydra never flags as time-varying, so they are found by comparing plans;
+   - UV-set names changed;
+   - a copy moving between a batch and an object of its own.
+
+   The rows are removed from Owned by Later Milestones.
+8. **Fixtures,** as `.usda` scenes with a comment stating their purpose, each case citing its rows. Suggested:
+   - **`F-MESH-VALIDITY`:** out-of-range and negative indices, counts that don't sum, counts beyond Blender's `int`, the `none` scheme, a face using a point twice, faces repeating an earlier face's points in either winding, holes, left-handed orientation, nonfinite points, and primvars of the wrong size. Rows: GEOM-01, GEOM-03, GEOM-11, GEOM-12, DIAG-13, and MCLS rows.
+   - **`F-PRIMVAR-MATRIX`:** a case per matrix row, covering each type, interpolation, and indexing, inherited constants, reserved names, the `proscenium_` prefix, long names, narrowed integers, strings, `elementSize > 1`, `texCoord3f`, and constant texCoords. Rows: GEOM-04 to GEOM-07, PVAR rows, MCLS-02.
+   - **`F-GEOM-SUBSETS`:** a partition, `nonOverlapping` with unassigned faces, overlapping materialBind subsets, point-element subsets, and a family authored only as time samples. Rows: GEOM-08.
+   - **`F-SUBDIVISION`:** Catmull-Clark, Loop, bilinear, and `none`, creases and corners, and authored normals on a subdivision surface. Rows: GEOM-02, GEOM-09, ABND-05.
+   - **`F-VARYING-MESH`:** points, topology, normals, and a primvar each sampled over time, and a mesh whose topology changes and then returns. Rows: XFORM-07, GEOM-10.
+   - **`F-BATCHES`:** groups at the minimum and one copy below it, coincident repeats, a multi-mesh asset, copies differing only in a constant primvar or a held color, and edits that move a copy out of a batch and back. Rows: ROLE-04, ROLE-06, ICON-37, ICON-38, INSP-05.
+   - `F-EDIT-SEQUENCE` gains the change matrix's mesh steps, and `F-APPEARANCE-CASES` gains its M8 cases.
+   - Performance-only scenes, not in the registry: `updates-N` and a generated large-array scene of single meshes of 1M to 10M faces.
+9. **Oracles** for every row M8 delivers, and M8 joins `started`.
+
+### Phase B — Mesh content in the snapshot and plan
+
+1. **The schema-translator seam** (settled 7), as a refactor with no change in behavior that lands before any mesh content does:
+   - `BuildPlan`'s copy loop becomes the copy pipeline;
+   - M6's provisional `GeometryDescription` becomes the mesh translator's first content table;
+   - placeholders and markers become the fallback translator;
+   - the copy table names each copy's translator and content index;
+   - the stub application layer draws through each translator's builder;
+   - the check that keeps pipeline code out of translators lands.
+
+   M6's and M7's tests pass unchanged apart from the renamed buffers. Measured: planning and an unchanged synchronization on ALab, against M7's.
+2. **The snapshot copies mesh content:** `HdMeshSchema` (topology and subdivision tags), primvars, and GeomSubsets, with the source-info filter's flags for what Hydra never marks time-varying. Measured: capture time and the snapshot's heap on ALab, against 0.08 s and the bridge's 0.46 s.
+3. **Validation** (GEOM-01, GEOM-11, DIAG-13): every index and count is checked before use, so no input can end the process. Each failure has a diagnostic code that DIAG's categories place, reported once per USD prim (DECISIONS.md "Repeated content diagnostics"). A mesh that fails becomes what MCLS says: a placeholder, or a mesh without the failed primvar or subset.
+4. **Conversion to Blender's layout** (P2): the faces kept and left out, holes, winding, normals, UV sets under the binding's UV-set names, display color and opacity as float attributes, generic attributes, velocities, creases and subdivision tags, face material indices with slots from subsets (the slots' materials are M9's), and constant primvars as ID-property values.
+5. **Content keys and sharing** (P1, P3): The mesh translator's content replaces the provisional description, and copies share it by its key. The phase measures keying before conversion against converting then sharing. It also measures holding Hydra's arrays against copying, by the plan's heap on ALab, against the bridge's 904 MB.
+6. **Parallel building and single large meshes** (P4): profile the contention, tune it, and measure on ALab and the large-array scene.
+7. **M6's tests updated** for mesh content: `test_planner_instancing.py`, `test_planner_plan.py`, `test_planner_placeholders.py`, `plan_checks.py`, `plan_serialization.py`, and `test_planner_batch_groups.py`, with each copy's bounds read from its mesh.
+
+### Phase C — Meshes in Blender
+
+1. **Mesh datablocks from the plan** (P2, P5), through the mesh translator's builder: one per distinct content, in the shared `mesh` role with a content identity (ROLE-04), used by every copy's object. Custom normals, UV maps, color attributes, and generic attributes are written from the plan's buffers. Subdivision is a modifier on the control cage, as the classification says. Constant primvars become ID properties on objects. Measured: the first synchronization on ALab, its Blender writes broken out by fixed and per-element cost, and its undo step against 300 MB.
+2. **Sharing assertions** (SHARE-01, PVAR-05): equal meshes share a datablock, and meshes that must differ don't.
+3. **The bounds check on mesh content** (ABND-04 to ABND-06, AINT-01): each copy's evaluated points under its world transform, a subdivision surface as its cage, and approximations within its extent.
+4. **The M5 failure-injection tests,** rerun with geometry writes.
+5. **Picks against surfaces:** the Source Select tool casts with `scene.ray_cast` for meshes, keeping its own test for placeholders and markers, the nearer hit winning.
+6. **M7's application tests updated:** a mesh's copy drawn as its mesh. `test_time_varying.py` waits for E.
+
+### Phase D — Batches
+
+Batching groups copies in the copy pipeline, by the batch key the pipeline builds and each translator's additions to it (settled 7). A carrier instances whatever its prototype's builder made.
+
+1. **Batch partitions from `Plan.batch_groups`:**
+   - a points mesh carrying each instance's matrix, element, selection state, and per-instance primvars;
+   - a carrier per selection state its instances hold, over one shared node group;
+   - the prototype, the shared mesh.
+
+   Identities derive from content (ROLE-04). The manifest places the roles, and `copy_partitions` gains their flags. The phase measures a batch's write cost against the objects it replaces, and the minimum of 5 is checked against M8's mesh content.
+2. **Correspondence through batches** (ICON-37, INSP-05): `resolve_pick` uses the hit's matrix to find the instance. The per-batch lookup is suggested as an index on the instances' float32 matrices, built once per shown display, rather than a nearest search per pick, measured against the 50 ms budget at ALab's largest groups.
+3. **Selection through carriers** (ICON-38, P7): writing selection states moves instances between carriers, so no object shows both selected and unselected elements. The interaction checks (`support/interaction_checks.py`) run on a batched display.
+4. **Reopening** (ROLE-06): a synchronization after reopening replaces batches and shared meshes whose identities weren't persisted.
+
+### Phase E — Incremental refresh of meshes and batches
+
+1. **The plan diff compares each copy's content by its translator's key** (P6, settled 7), naming copies whose mesh changed apart from those that moved. A copy whose object stays gets a new mesh and keeps the object. A shared mesh an unmanaged user holds is replaced, not mutated (OWN-08).
+2. **Reuse between plans** (P3): a mesh whose captured containers are unchanged reuses the previous plan's content without converting. A mesh rebuilt with an equal topology reuses its validation, layout, and equal attributes. The phase measures both against M4's 0.493 s and 0.070–0.091 s.
+3. **Batches update as a unit** (P7): matrices and states rewrite the points, and carriers and the prototype stay. A copy moving between a batch and an object of its own repartitions both.
+4. **Tests on `F-EDIT-SEQUENCE`'s pattern** for each mesh row of the change matrix. Each result equals a clean rebuild, and each step rewrites only the affected meshes and batches. Measured: an unchanged synchronization against 78 ms, and a points edit, a topology edit, and a batched move on ALab.
+
+### Phase F — Cached time codes of meshes and batches
+
+1. **Varying meshes** (XFORM-07, GEOM-10), as the values the mesh translator declares a cached time code samples (settled 7): points that vary are cached as position attributes per cached time code. Topology that varies is cached as a mesh per sample, with obsolete topology-dependent data discarded. Primvars that vary are cached on their domain. Flags Hydra never marks time-varying are found by comparing plans.
+2. **Cached batches:** carriers cache their points' matrices, destinations, and primvars, so batched copies may appear, vanish, and move.
+3. **Tests:** `test_time_varying.py` checks each sampled time code's points and topology as USD gives them. Measured: a cache call, a cached frame's first visit and revisit, memory, and the `.blend`'s size.
+
+### Phase G — Runtime costs
+
+On ALab, `updates-1000`, `updates-10000`, and the large-array scene, with repeated runs in the Blender binary, recorded in the runtime record:
+
+- the baselines' measures, each against M8's result;
+- the held plans' memory under the byte bound (settled 3);
+- picks and selection on batched displays.
+
+Regressions get a fix or an accepted reason.
+
+### Phase H — Close
+
+1. **Notes for M9 to M13** in their milestone files: material slots and per-face assignment for M9, per-instance primvars through batches for M10, retirement of shared meshes for M11, and the noted costs for M13.
+2. **Close the decision log,** render the matrix, and confirm the exit condition: safe supported geometry at any supplied time code, matching the support matrix, with correspondence intact through batches.
+
+## Working agreements
+
+- Work happens in the git worktree `.claude/worktrees/m08-geometry`, on branch `m08-geometry`. The user stages, commits, and pushes.
+- Planning docs state requirements; mechanisms are suggestions for the milestone that settles them.
+- Evidence claims only what a check tested; single runs and inferences are labeled.
+- The bridge is read before each item for its lessons and measured costs (settled 1). The phase log says where M8 follows it or differs from it, and why.
+- No windowed tests unless a phase needs one; screenshots sparingly.
