@@ -905,5 +905,31 @@ FIXTURES: dict[str, Fixture] = {
                 Case("display-colors", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("GEOM-05", "PVAR-35", "MCLS-23"), 1),
             ),
         ),
+        Fixture(
+            "F-GEOM-SUBSETS",
+            "Face subsets: materialBind families and their material slots",
+            ("M8",),
+            geometry.geom_subsets,
+            (
+                # Each face takes its subset's slot, or the mesh's own; slots follow the subsets by name.
+                Case(
+                    "assignment",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("GEOM-08", "MCLS-49", "MCLS-54", "MCLS-56"),
+                    1,
+                ),
+                # Overlaps, point subsets, out-of-range indices, and a partition leaving a face unassigned.
+                Case(
+                    "problems",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("MCLS-29", "MCLS-30", "MCLS-31", "MCLS-51", "MCLS-52", "MCLS-53", "MCLS-55"),
+                    1,
+                ),
+                # A partition authored only as time samples, assigned at each time code without a diagnostic.
+                Case("time-sampled", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-05", "MCLS-55"), 1),
+            ),
+        ),
     )
 }

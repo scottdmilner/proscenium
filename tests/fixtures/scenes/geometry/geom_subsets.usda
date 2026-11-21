@@ -1,0 +1,248 @@
+#usda 1.0
+# F-GEOM-SUBSETS: a mesh per case of geometry.md's Face Subsets: materialBind families of each type, faces left
+# unassigned, overlapping subsets, subsets of points, out-of-range indices, another family, and a partition authored
+# only as time samples, which UsdGeomSubset::ValidateFamily rejects though each sample is a partition.
+# fixtures/geometry.py states each mesh's material slots and each face's slot, and
+# tests/bpy_free/test_geom_subsets_fixture.py checks those against what this layer authors. Every mesh is the four
+# quads of </_Grid>, faces 0 and 1 in the bottom row, 2 and 3 in the top. The subsets bind materials, which M9
+# translates; M8 plans only the slots.
+(
+    defaultPrim = "World"
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+
+class Mesh "_Grid"
+{
+    uniform token subdivisionScheme = "none"
+    int[] faceVertexCounts = [4, 4, 4, 4]
+    int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4, 3, 4, 7, 6, 4, 5, 8, 7]
+    point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0), (0, 2, 0), (1, 2, 0), (2, 2, 0)]
+}
+
+def Scope "Materials"
+{
+    def Material "Red"
+    {
+    }
+
+    def Material "Blue"
+    {
+    }
+}
+
+def Xform "World"
+{
+    # A partition: every face in exactly one subset.
+    def Mesh "Partition" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subsetFamily:materialBind:familyType = "partition"
+
+        def GeomSubset "Bottom" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0, 1]
+            rel material:binding = </Materials/Red>
+        }
+
+        def GeomSubset "Top" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [2, 3]
+            rel material:binding = </Materials/Blue>
+        }
+    }
+
+    # nonOverlapping, faces 1 and 3 in no subset: they keep the mesh's own binding.
+    def Mesh "NonOverlapping" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subsetFamily:materialBind:familyType = "nonOverlapping"
+
+        def GeomSubset "Left" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0]
+            rel material:binding = </Materials/Red>
+        }
+
+        def GeomSubset "Upper" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [2]
+            rel material:binding = </Materials/Blue>
+        }
+    }
+
+    # A partition leaving face 3 unassigned breaks its type (invalid-subset); its faces are assigned as given.
+    def Mesh "PartitionGap" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subsetFamily:materialBind:familyType = "partition"
+
+        def GeomSubset "Bottom" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0, 1]
+            rel material:binding = </Materials/Red>
+        }
+
+        def GeomSubset "Corner" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [2]
+            rel material:binding = </Materials/Blue>
+        }
+    }
+
+    # Unrestricted, with face 1 in both subsets: it takes Alpha's slot, the first by name, though Zeta is authored
+    # first (overlapping-subsets).
+    def Mesh "Overlapping" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subsetFamily:materialBind:familyType = "unrestricted"
+
+        def GeomSubset "Zeta" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [1, 2]
+            rel material:binding = </Materials/Blue>
+        }
+
+        def GeomSubset "Alpha" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0, 1]
+            rel material:binding = </Materials/Red>
+        }
+    }
+
+    # A materialBind subset of points is ignored (unsupported-subset); the face subset beside it is read.
+    def Mesh "PointSubset" (
+        inherits = </_Grid>
+    )
+    {
+        def GeomSubset "Points" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "point"
+            uniform token familyName = "materialBind"
+            int[] indices = [0, 1, 2]
+            rel material:binding = </Materials/Red>
+        }
+
+        def GeomSubset "Faces" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [3]
+            rel material:binding = </Materials/Blue>
+        }
+    }
+
+    # Face index 7 of four faces: that subset is ignored (invalid-subset), and the valid one read.
+    def Mesh "OutOfRange" (
+        inherits = </_Grid>
+    )
+    {
+        def GeomSubset "Broken" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0, 7]
+            rel material:binding = </Materials/Red>
+        }
+
+        def GeomSubset "Valid" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [1]
+            rel material:binding = </Materials/Blue>
+        }
+    }
+
+    # A family other than materialBind isn't read for slots, without a diagnostic.
+    def Mesh "OtherFamily" (
+        inherits = </_Grid>
+    )
+    {
+        def GeomSubset "Collider"
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "physics"
+            int[] indices = [0, 1]
+        }
+    }
+
+    # A partition authored only as time samples: at 0 Bottom holds faces 0 and 1, and at 10 faces 0 to 2, Top the
+    # rest. Each sample is a partition, so no diagnostic, though ValidateFamily, checking the default too, rejects it.
+    def Mesh "TimeSampledPartition" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subsetFamily:materialBind:familyType = "partition"
+
+        def GeomSubset "Bottom" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices.timeSamples = {
+                0: [0, 1],
+                10: [0, 1, 2],
+            }
+            rel material:binding = </Materials/Red>
+        }
+
+        def GeomSubset "Top" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices.timeSamples = {
+                0: [2, 3],
+                10: [3],
+            }
+            rel material:binding = </Materials/Blue>
+        }
+    }
+}

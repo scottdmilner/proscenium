@@ -71,7 +71,7 @@ tests/
     ├── incremental.py        generators for F-NO-OP-REFRESH, F-SAME-VALUES, F-UNMANAGED-USER
     ├── edit_sequence.py      the generator for F-EDIT-SEQUENCE
     ├── time_variations.py    the generator for F-TIME-VARIATIONS
-    ├── geometry.py           generators for M8's mesh fixtures: F-MESH-VALIDITY, F-PRIMVAR-MATRIX
+    ├── geometry.py           generators for M8's mesh fixtures: F-MESH-VALIDITY, F-PRIMVAR-MATRIX, F-GEOM-SUBSETS
     ├── production_like.py    the smaller generated CI fixture
     └── scenes/               static layers the generators copy
         ├── __init__.py       the Scene index and copy_scene

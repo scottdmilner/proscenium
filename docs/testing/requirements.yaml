@@ -1704,6 +1704,7 @@ requirements:
         fixtures: [F-PRIMVAR-MATRIX]
       - id: GEOM-08
         quote: "Face-level material assignments."
+        fixtures: [F-GEOM-SUBSETS]
       - id: GEOM-09
         quote: "Approximate subdivision, edge creases, and corner sharpness."
       - id: GEOM-10
@@ -1908,6 +1909,7 @@ requirements:
         fixtures: [F-MESH-VALIDITY]
       - id: MCLS-05
         quote: "Each case is decided at each time code"
+        fixtures: [F-GEOM-SUBSETS]
       - id: MCLS-06
         quote: "Diagnostics are reported as for primvars, once per USD prim and code."
         fixtures: [F-MESH-VALIDITY]
@@ -1984,10 +1986,13 @@ requirements:
         fixtures: [F-MESH-VALIDITY]
       - id: MCLS-29
         quote: "overlapping-subsets | unsupported | warning"
+        fixtures: [F-GEOM-SUBSETS]
       - id: MCLS-30
         quote: "unsupported-subset | unsupported | warning"
+        fixtures: [F-GEOM-SUBSETS]
       - id: MCLS-31
         quote: "invalid-subset | invalid data | warning"
+        fixtures: [F-GEOM-SUBSETS]
 
   - section: spec/support/geometry.md#subdivision-surfaces
     delivery: M8
@@ -2038,21 +2043,28 @@ requirements:
     rows:
       - id: MCLS-49
         quote: "A face takes its subset's slot, and a face in none the mesh's own binding"
+        fixtures: [F-GEOM-SUBSETS]
       - id: MCLS-50
         quote: "Faces left out take their subsets' indices with them."
         fixtures: [F-MESH-VALIDITY]
       - id: MCLS-51
         quote: "A face in several subsets takes the first's by name (overlapping-subsets)."
+        fixtures: [F-GEOM-SUBSETS]
       - id: MCLS-52
         quote: "A subset of elements other than faces is ignored (unsupported-subset)."
+        fixtures: [F-GEOM-SUBSETS]
       - id: MCLS-53
         quote: "A subset with an index outside the mesh's faces is ignored (invalid-subset)."
+        fixtures: [F-GEOM-SUBSETS]
       - id: MCLS-54
         quote: "The family's type doesn't change the assignment."
+        fixtures: [F-GEOM-SUBSETS]
       - id: MCLS-55
         quote: "A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (invalid-subset) and assigned as its subsets give."
+        fixtures: [F-GEOM-SUBSETS]
       - id: MCLS-56
         quote: "Other families aren't read for slots."
+        fixtures: [F-GEOM-SUBSETS]
 
   # What a mesh's content key covers (M8 Phase A6).
   - section: spec/support/geometry.md#mesh-content

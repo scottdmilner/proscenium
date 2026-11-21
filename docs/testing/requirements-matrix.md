@@ -395,7 +395,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [GEOM-05](../spec/support/geometry.md#supported-geometry) | displayColor and displayOpacity. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [GEOM-06](../spec/support/geometry.md#supported-geometry) | Supported arbitrary primvars converted into native float, color, and vector attributes. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [GEOM-07](../spec/support/geometry.md#supported-geometry) | Indexed and inherited primvars, and supported domain conversions. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
-| [GEOM-08](../spec/support/geometry.md#supported-geometry) | Face-level material assignments. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [GEOM-08](../spec/support/geometry.md#supported-geometry) | Face-level material assignments. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [GEOM-09](../spec/support/geometry.md#supported-geometry) | Approximate subdivision, edge creases, and corner sharpness. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-10](../spec/support/geometry.md#supported-geometry) | Topology-changing snapshots, discarding obsolete topology-dependent data. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-11](../spec/support/geometry.md#supported-geometry) | Validate topology and attribute sizes before passing data to Blender. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
@@ -451,7 +451,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCLS-02](../spec/support/geometry.md#mesh-classification) | Geometric primvars such as velocities when unused. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [MCLS-03](../spec/support/geometry.md#mesh-classification) | No mesh fails a synchronization. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-04](../spec/support/geometry.md#mesh-classification) | A mesh that can't be drawn becomes a placeholder | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [MCLS-05](../spec/support/geometry.md#mesh-classification) | Each case is decided at each time code | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-05](../spec/support/geometry.md#mesh-classification) | Each case is decided at each time code | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-06](../spec/support/geometry.md#mesh-classification) | Diagnostics are reported as for primvars, once per USD prim and code. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-07](../spec/support/geometry.md#mesh-cases) | Points missing, of a type other than point3f[], or empty while faces have corners \| placeholder | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-08](../spec/support/geometry.md#mesh-cases) | A nonfinite point \| placeholder \| its usable bounds are its extent, when that is finite | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
@@ -475,9 +475,9 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCLS-26](../spec/support/geometry.md#mesh-cases) | faces-left-out \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-27](../spec/support/geometry.md#mesh-cases) | hole-faces \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-28](../spec/support/geometry.md#mesh-cases) | invalid-mesh-tags \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [MCLS-29](../spec/support/geometry.md#mesh-cases) | overlapping-subsets \| unsupported \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-30](../spec/support/geometry.md#mesh-cases) | unsupported-subset \| unsupported \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-31](../spec/support/geometry.md#mesh-cases) | invalid-subset \| invalid data \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-29](../spec/support/geometry.md#mesh-cases) | overlapping-subsets \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
+| [MCLS-30](../spec/support/geometry.md#mesh-cases) | unsupported-subset \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
+| [MCLS-31](../spec/support/geometry.md#mesh-cases) | invalid-subset \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-32](../spec/support/geometry.md#subdivision-surfaces) | A mesh's subdivisionScheme, whose fallback is catmullClark, makes it a subdivision surface unless it is none. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCLS-33](../spec/support/geometry.md#subdivision-surfaces) | none \| the mesh as authored, without a modifier; of its subdivision tags only holes are read | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCLS-34](../spec/support/geometry.md#subdivision-surfaces) | catmullClark \| a Subdivision Surface modifier of type Catmull-Clark, with smooth faces | behavior |  | M8 | 1 / M12 | — | Set by M8. |
@@ -497,14 +497,14 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCLS-46](../spec/support/geometry.md#subdivision-surfaces) | Any other faceVarying primvar on a subdivision surface is an inexact subdivision mapping unless the rule is all | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCLS-47](../spec/support/geometry.md#subdivision-surfaces) | triangleSubdivisionRule smooth has no Blender equivalent, so triangles subdivide by Catmull-Clark's rule | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCLS-48](../spec/support/geometry.md#subdivision-surfaces) | One approximated-subdivision per prim names each of its reasons. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-49](../spec/support/geometry.md#face-subsets) | A face takes its subset's slot, and a face in none the mesh's own binding | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-49](../spec/support/geometry.md#face-subsets) | A face takes its subset's slot, and a face in none the mesh's own binding | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-50](../spec/support/geometry.md#face-subsets) | Faces left out take their subsets' indices with them. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [MCLS-51](../spec/support/geometry.md#face-subsets) | A face in several subsets takes the first's by name (overlapping-subsets). | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-52](../spec/support/geometry.md#face-subsets) | A subset of elements other than faces is ignored (unsupported-subset). | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-53](../spec/support/geometry.md#face-subsets) | A subset with an index outside the mesh's faces is ignored (invalid-subset). | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-54](../spec/support/geometry.md#face-subsets) | The family's type doesn't change the assignment. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-55](../spec/support/geometry.md#face-subsets) | A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (invalid-subset) and assigned as its subsets give. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-56](../spec/support/geometry.md#face-subsets) | Other families aren't read for slots. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-51](../spec/support/geometry.md#face-subsets) | A face in several subsets takes the first's by name (overlapping-subsets). | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
+| [MCLS-52](../spec/support/geometry.md#face-subsets) | A subset of elements other than faces is ignored (unsupported-subset). | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
+| [MCLS-53](../spec/support/geometry.md#face-subsets) | A subset with an index outside the mesh's faces is ignored (invalid-subset). | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
+| [MCLS-54](../spec/support/geometry.md#face-subsets) | The family's type doesn't change the assignment. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
+| [MCLS-55](../spec/support/geometry.md#face-subsets) | A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (invalid-subset) and assigned as its subsets give. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
+| [MCLS-56](../spec/support/geometry.md#face-subsets) | Other families aren't read for slots. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCON-01](../spec/support/geometry.md#mesh-content) | Drawn copies whose meshes have equal content share one mesh datablock | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCON-02](../spec/support/geometry.md#mesh-content) | its points, faces, and corners, after faces are left out and left-handed faces reversed; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCON-03](../spec/support/geometry.md#mesh-content) | each face's material slot, from its subsets; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
