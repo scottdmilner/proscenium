@@ -26,6 +26,7 @@ from . import (
     binding_copy_cases,
     edit_sequence,
     evaluation,
+    geometry,
     incremental,
     interaction,
     source_access,
@@ -802,6 +803,61 @@ FIXTURES: dict[str, Fixture] = {
                 Case("per-point-primvars", SYNC, SUCCESS, ("INST-09",), 1),
                 # Point-instance paths are outside the browsing universe; their instancers are in it.
                 Case("universe", SYNC, SUCCESS, ("ICON-15",), 1),
+            ),
+        ),
+        Fixture(
+            "F-MESH-VALIDITY",
+            "Mesh validity: each case of the mesh classification",
+            ("M8",),
+            geometry.mesh_validity,
+            (
+                # Meshes that can't be drawn: placeholder boxes of a finite extent, else markers, and the rest drawn.
+                Case(
+                    "placeholders",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    (
+                        "GEOM-01",
+                        "GEOM-11",
+                        "DIAG-13",
+                        "MCLS-03",
+                        "MCLS-04",
+                        "MCLS-07",
+                        "MCLS-08",
+                        "MCLS-09",
+                        "MCLS-10",
+                        "MCLS-24",
+                    ),
+                    1,
+                ),
+                # An invalid prototype mesh drawn through two instances reports its diagnostic once.
+                Case("once-per-prim", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-06",), 1),
+                # Short, repeated-point, and duplicate faces left out, with face values, corners, and subsets following.
+                Case(
+                    "faces-left-out",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("MCLS-11", "MCLS-12", "MCLS-13", "MCLS-14", "MCLS-25", "MCLS-26", "MCLS-50"),
+                    1,
+                ),
+                # Degenerate faces, a left-handed mesh, and both sidednesses, drawn with no diagnostic.
+                Case(
+                    "as-authored",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("GEOM-03", "MCLS-15", "MCLS-16", "MCLS-17", "MCLS-18"),
+                    1,
+                ),
+                # Holes kept and marked, unsubdivided and subdivided; an out-of-range hole drops every hole.
+                Case(
+                    "holes",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("GEOM-12", "MCLS-19", "MCLS-20", "MCLS-21", "MCLS-27", "MCLS-28"),
+                    1,
+                ),
+                # A mesh beneath a NaN translate isn't drawn.
+                Case("nonfinite-transform", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("XFORM-15", "XFORM-16"), 1),
             ),
         ),
     )

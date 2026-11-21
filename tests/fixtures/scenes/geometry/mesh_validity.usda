@@ -1,0 +1,299 @@
+#usda 1.0
+# F-MESH-VALIDITY: one mesh per case of geometry.md's Mesh Cases, each drawn, a placeholder, or not drawn as the
+# classification gives it. fixtures/geometry.py states each mesh's outcome, codes, and the faces Blender keeps, and
+# tests/bpy_free/test_geometry_fixtures.py checks those against what this layer authors. Meshes author the "none"
+# scheme unless subdivision is the case, so no subdivision modifier is in play. WrappingCounts' corner counts sum
+# past 32 bits, so only the isolated layer synchronizes this scene: a planner that sums them in an int would read
+# past its arrays.
+(
+    defaultPrim = "World"
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+
+def Xform "World"
+{
+    # The control: a valid quad, drawn with no diagnostic.
+    def Mesh "Plain"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    # --- Placeholders: invalid-mesh. A finite authored extent makes a box; with none, a marker. ---
+
+    # Faces with corners and no points attribute.
+    def Mesh "NoPoints"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+    }
+
+    # Faces with corners and an empty points array, and no extent.
+    def Mesh "EmptyPoints"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = []
+    }
+
+    # Points of another type than point3f[], which Hydra reads as empty.
+    def Mesh "DoublePoints"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        double3[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0)]
+    }
+
+    # A NaN point, with a finite authored extent: a box of the extent.
+    def Mesh "NonfinitePoint"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (nan, 0, 0), (1, 1, 0)]
+    }
+
+    # An infinite point and no extent, so the computed extent isn't finite either: a marker.
+    def Mesh "NonfiniteUnbounded"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (1, inf, 0), (1, 1, 0)]
+    }
+
+    # A negative corner count.
+    def Mesh "NegativeCount"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [4, -1]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    # Corner counts summing to 4 over 3 indices.
+    def Mesh "CountsDontSum"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    # Corner counts, each at least 3, summing to 2^32, which wraps to 0 in 32 bits and so matches the empty indices
+    # there: more corners than Blender's indices hold.
+    def Mesh "WrappingCounts"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [2147483647, 2147483646, 3]
+        int[] faceVertexIndices = []
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0)]
+    }
+
+    # An index equal to the point count.
+    def Mesh "IndexOutOfRange"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 4]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    # A negative index.
+    def Mesh "NegativeIndex"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, -1, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    # An invalid mesh in a prototype that two instances draw: two placeholder copies, one diagnostic for the prim.
+    def Xform "InvalidInstanceA" (
+        instanceable = true
+        references = </InvalidPrototype>
+    )
+    {
+        double3 xformOp:translate = (0, 0, 2)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "InvalidInstanceB" (
+        instanceable = true
+        references = </InvalidPrototype>
+    )
+    {
+        double3 xformOp:translate = (0, 0, 4)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    # --- Faces left out: the rest of the mesh is drawn. ---
+
+    # Faces of 2, 0, and 1 corners between a quad and a triangle (invalid-faces). Face values, corner values, and the
+    # subset follow the faces kept: source faces 0 and 4.
+    def Mesh "ShortFaces"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4, 2, 0, 1, 3]
+        int[] faceVertexIndices = [0, 1, 2, 3, 3, 4, 4, 3, 4, 5]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (2, 0, 0), (2, 1, 0)]
+        float[] primvars:faceValue = [10, 11, 12, 13, 14] (
+            interpolation = "uniform"
+        )
+        float[] primvars:cornerValue = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] (
+            interpolation = "faceVarying"
+        )
+
+        def GeomSubset "Kept" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [1, 4]
+        }
+    }
+
+    # A face using point 1 twice, which Blender's Mesh.validate() deletes (faces-left-out); the triangle after it is
+    # kept.
+    def Mesh "RepeatedPoint"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4, 3]
+        int[] faceVertexIndices = [0, 1, 1, 2, 0, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    # Face 1 repeats face 0's points in its winding and face 2 in the reverse winding: both are left out
+    # (faces-left-out), and faces 0 and 3 kept.
+    def Mesh "DuplicateFaces"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3, 3, 3, 3]
+        int[] faceVertexIndices = [0, 1, 2, 0, 1, 2, 2, 1, 0, 0, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    # --- Supported as authored, with no diagnostic. ---
+
+    # A triangle on collinear points, one on two coincident points with distinct indices, and a nonplanar quad.
+    def Mesh "Degenerate"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3, 3, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        point3f[] points = [
+            (0, 0, 0), (1, 0, 0), (2, 0, 0),
+            (0, 1, 0), (1, 1, 0), (1, 1, 0),
+            (0, 2, 0), (1, 2, 0), (1, 3, 1), (0, 3, 0),
+        ]
+    }
+
+    # Left-handed: the quad becomes Blender's [0, 3, 2, 1], keeping its first corner, and its corner values
+    # [0, 3, 2, 1] with it.
+    def Mesh "LeftHanded"
+    {
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "leftHanded"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        float[] primvars:cornerValue = [0, 1, 2, 3] (
+            interpolation = "faceVarying"
+        )
+    }
+
+    # doubleSided at its fallback, false, and authored true: both show both sides, and the plan holds each value.
+    def Mesh "SingleSided"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    def Mesh "DoubleSided"
+    {
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = true
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
+    # --- Holes: drawn, each marked by proscenium_hole (hole-faces). ---
+
+    # Three quads in a row, the middle one a hole, unsubdivided.
+    def Mesh "Holes"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 5, 4, 1, 2, 6, 5, 2, 3, 7, 6]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0), (3, 1, 0)]
+        int[] holeIndices = [1]
+    }
+
+    # The same on a Catmull-Clark surface.
+    def Mesh "SubdividedHoles"
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] faceVertexCounts = [4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 5, 4, 1, 2, 6, 5, 2, 3, 7, 6]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0), (3, 1, 0)]
+        int[] holeIndices = [1]
+    }
+
+    # A valid hole index beside one past the faces: every hole is dropped (invalid-mesh-tags), so no face is marked
+    # and there is no hole-faces warning.
+    def Mesh "BadHoleIndex"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)]
+        int[] holeIndices = [0, 5]
+    }
+
+    # --- A nonfinite world transform: the copy isn't drawn (invalid-transform). ---
+
+    def Xform "NonfiniteTransform"
+    {
+        double3 xformOp:translate = (nan, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Mesh "Hidden"
+        {
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        }
+    }
+}
+
+# The prototype InvalidInstanceA and InvalidInstanceB draw: its index 4 is out of range of its 4 points.
+class Xform "InvalidPrototype"
+{
+    def Mesh "Broken"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(0, 0, 0), (1, 1, 0)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 4]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+}

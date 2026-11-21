@@ -222,6 +222,12 @@ Each phase ends with a review by the user before the next starts. Each phase lis
     - **A batch whose static content changes is rebuilt,** since its key, and so its identity, changes. M4's matching instead kept the published batch holding the most of a group's old members and moved its prototype onto the new mesh. Rebuilding costs a batch's few carriers and its points mesh, and keeps identities derived from content (ROLE-04). A batch whose key is unchanged, including a time-varying mesh's batch at another time code, keeps its carriers and prototype (E3).
     - **A constant primvar's value changing in a batch rewrites the batch's points,** and changing its name or type moves the copy to another batch, since only the signature is in the key (settled 6).
 
+- **A8, fixtures** (2026-11-21), one per commit, in `fixtures/geometry.py` over `scenes/geometry/`. Each generator yields its scene's outcomes, written out from the layer by hand, and `bpy_free/test_geometry_fixtures.py` re-derives them from what the layer authors, by geometry.md's rules.
+  - **`F-MESH-VALIDITY`** (`mesh_validity.usda`): a mesh per Mesh Cases row. It yields each mesh's form (drawn, a box, a marker, or not drawn), its codes, its copies, and where a case checks them, the faces Blender keeps, their points in Blender's order, primvar values on faces and corners, subset faces, holes, and `doubleSided`. Cases: placeholders, once per prim, faces left out, as authored, holes, and a nonfinite transform.
+    - **What the scene can't hold:** more points than Blender's 32-bit indices, which would take 2^31 points. WrappingCounts covers MCLS-10's corners instead: counts summing to 2^32, which wraps to its empty indices in 32 bits. More points is left to a planner unit test in B.
+    - **Found writing it:** a `double3[] points` opinion on a Mesh reports the schema's `point3f[]` type through `UsdAttribute.GetTypeName()`, and its value is a `Vec3dArray`, so the test tells a points type by its value. An empty slice of a `VtIntArray` is `None` in Python.
+    - **Only the isolated layer synchronizes it,** since WrappingCounts could make a planner that sums counts in an `int` read past its arrays.
+
 ### Phase B — Mesh content in the snapshot and plan
 
 1. **The schema-translator seam** (settled 7), as a refactor with no change in behavior that lands before any mesh content does:

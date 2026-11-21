@@ -387,6 +387,7 @@ requirements:
         oracle: "Synchronizing F-OFFLINE's unattached binding, or one whose source moved, returns a fatal failure with an unavailable-source diagnostic; any fatal diagnostic makes a result's state fatal."
       - id: DIAG-13
         quote: "Never pass unsafe invalid geometry into Blender or silently present unsupported translation as exact."
+        fixtures: [F-MESH-VALIDITY]
         delivery: M8
 
   # --- spec/source-access.md ------------------------------------------------------------------
@@ -1585,9 +1586,11 @@ requirements:
         oracle: "On F-TRANSFORMS' projective layer, the mesh is placed by its matrix's affine part, as the fixture gives it, with one approximation diagnostic naming its source path; the rest of F-TRANSFORMS plans with no diagnostics."
       - id: XFORM-15
         quote: "A copy whose world transform has a nonfinite element at a time code isn't drawn there"
+        fixtures: [F-MESH-VALIDITY]
         delivery: M8
       - id: XFORM-16
         quote: "invalid-transform, invalid data, warning"
+        fixtures: [F-MESH-VALIDITY]
         delivery: M8
       - id: XFORM-06
         quote: "Evaluate supported time-varying values at the time code synchronized and at each one cached, including topology changes."
@@ -1670,10 +1673,12 @@ requirements:
     rows:
       - id: GEOM-01
         quote: "Validated polygon topology and point positions."
+        fixtures: [F-MESH-VALIDITY]
       - id: GEOM-02
         quote: "Authored normals and a documented generation fallback."
       - id: GEOM-03
         quote: "Orientation/winding and documented double-sidedness behavior."
+        fixtures: [F-MESH-VALIDITY]
       - id: GEOM-04
         quote: "Supported UV sets with their names and meaningful domains."
       - id: GEOM-13
@@ -1700,8 +1705,10 @@ requirements:
         quote: "Topology-changing snapshots, discarding obsolete topology-dependent data."
       - id: GEOM-11
         quote: "Validate topology and attribute sizes before passing data to Blender."
+        fixtures: [F-MESH-VALIDITY]
       - id: GEOM-12
         quote: "Diagnose unsupported types, domains, lossy conversions, holes, and inexact subdivision mappings."
+        fixtures: [F-MESH-VALIDITY]
 
   - section: spec/support/geometry.md#primvar-support-matrix
     kind: contract
@@ -1855,12 +1862,15 @@ requirements:
         quote: "Geometric primvars such as velocities when unused."
       - id: MCLS-03
         quote: "No mesh fails a synchronization."
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-04
         quote: "A mesh that can't be drawn becomes a placeholder"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-05
         quote: "Each case is decided at each time code"
       - id: MCLS-06
         quote: "Diagnostics are reported as for primvars, once per USD prim and code."
+        fixtures: [F-MESH-VALIDITY]
 
   # The mesh classification MCLS-01 asks for (M8 Phase A3).
   - section: spec/support/geometry.md#mesh-cases
@@ -1869,48 +1879,68 @@ requirements:
     rows:
       - id: MCLS-07
         quote: "Points missing, of a type other than point3f[], or empty while faces have corners | placeholder"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-08
         quote: "A nonfinite point | placeholder | its usable bounds are its extent, when that is finite"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-09
         quote: "Topology USD rejects: a negative corner count, corner counts not summing to the number of indices, or an index below zero or not below the point count | placeholder"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-10
         quote: "More points or corners than Blender's 32-bit indices hold | placeholder"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-11
         quote: "A face of fewer than three corners | supported, the face left out"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-12
         quote: "per-face and per-corner primvars and subsets follow the faces kept"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-13
         quote: "A face using a point twice, or on an earlier face's points in either winding"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-14
         quote: "supported, the face left out, the first of each set kept"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-15
         quote: "A structurally valid degenerate face: zero area, coincident or collinear points, or nonplanar | supported | drawn as authored"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-16
         quote: "Left-handed orientation | supported | each face reversed, keeping its first corner, its corners' values with it"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-17
         quote: "doubleSided false, USD's fallback | supported | both sides shown"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-18
         quote: "the plan holds doubleSided, so materials can cull them"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-19
         quote: "Hole faces | supported, holes drawn | kept as ordinary faces, each marked by the boolean face attribute proscenium_hole"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-20
         quote: "A tag USD rejects"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-21
         quote: "every tag of that kind (holes, creases, or corners) is dropped, and a token takes its fallback"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-22
         quote: "A crease between two points no edge joins | supported | that pair isn't creased"
       - id: MCLS-23
         quote: "displayOpacity | supported | the display color's alpha, as authored, values outside 0 to 1 included"
       - id: MCLS-24
         quote: "invalid-mesh | invalid data | warning"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-25
         quote: "invalid-faces | invalid data | warning"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-26
         quote: "faces-left-out | unsupported | warning"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-27
         quote: "hole-faces | unsupported | warning"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-28
         quote: "invalid-mesh-tags | invalid data | warning"
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-29
         quote: "overlapping-subsets | unsupported | warning"
       - id: MCLS-30
@@ -1969,6 +1999,7 @@ requirements:
         quote: "A face takes its subset's slot, and a face in none the mesh's own binding"
       - id: MCLS-50
         quote: "Faces left out take their subsets' indices with them."
+        fixtures: [F-MESH-VALIDITY]
       - id: MCLS-51
         quote: "A face in several subsets takes the first's by name (overlapping-subsets)."
       - id: MCLS-52
