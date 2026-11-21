@@ -1392,7 +1392,7 @@ requirements:
         fixtures: [F-EDIT-SEQUENCE]
         oracle: "On those steps, an updated copy's object that was selected or active before the refresh still is, and the source selection holding it stays resolved."
       - id: CHG-03
-        quote: "Partition rebuild: the drawn copy's partition is prepared anew beside the published generation"
+        quote: "Partition rebuild: the drawn copy's or batch's partition is prepared anew beside the published generation"
         fixtures: [F-EDIT-SEQUENCE]
         oracle: "On F-EDIT-SEQUENCE's rebuild steps, each rebuilt copy's resources are new datablocks, prepared while the old ones stay published; publication replaces them, and the old ones are retired."
       - id: CHG-04
@@ -1415,6 +1415,9 @@ requirements:
         quote: "A bounds mesh whose content changed is replaced, and its kept object is pointed at the replacement."
         fixtures: [F-EDIT-SEQUENCE]
         oracle: "On F-EDIT-SEQUENCE's bounds-changed step, Odd's object is the same datablock, pointed at a new bounds mesh of its grown extent, and its old mesh is retired."
+      - id: CHG-33
+        quote: "A mesh whose content changes keeps its topology and is updated in place when every copy using it changes to the same new content, no other mesh holds that content, and nothing unmanaged uses it"
+        delivery: M8
 
   - section: spec/change-matrix.md#cases
     delivery: M7
@@ -1516,6 +1519,45 @@ requirements:
         quote: "A full rebuild requested |"
         fixtures: [F-NO-OP-REFRESH]
         oracle: "On F-NO-OP-REFRESH, a requested full rebuild builds every partition anew, equal to a first synchronization."
+      - id: CHG-34
+        quote: "A mesh's points changed |"
+        delivery: M8
+      - id: CHG-35
+        quote: "A mesh's topology changed: its face counts, indices, or holes |"
+        delivery: M8
+      - id: CHG-36
+        quote: "A mesh's normals, or a non-constant primvar of any category, changed, added, or removed |"
+        delivery: M8
+      - id: CHG-37
+        quote: "A mesh's materialBind subsets changed: their faces, or a subset added or removed |"
+        delivery: M8
+      - id: CHG-38
+        quote: "A mesh's subdivision scheme or tags, orientation, or doubleSided changed |"
+        delivery: M8
+      - id: CHG-39
+        quote: "A constant primvar's value changed, on a gprim or an ancestor |"
+        delivery: M8
+      - id: CHG-40
+        quote: "A constant primvar added or removed, or its type changed |"
+        delivery: M8
+      - id: CHG-41
+        quote: "A constant displayColor or displayOpacity changed |"
+        delivery: M8
+      - id: CHG-42
+        quote: "A binding's UV-set names changed |"
+        delivery: M8
+      - id: CHG-43
+        quote: "A batched copy's transform, or its constant primvars' values, changed, or a copy joining or leaving a batch whose key is unchanged |"
+        delivery: M8
+      - id: CHG-44
+        quote: "A batched copy's batch key changed: its content, destinations, constant-primvar signature, object color, or rank among coincident copies |"
+        delivery: M8
+      - id: CHG-45
+        quote: "A group's size crossed the batch minimum |"
+        delivery: M8
+      - id: CHG-46
+        quote: "A batch's shared mesh replaced at an unchanged key, as when a time-varying mesh's content changes at another time code |"
+        delivery: M8
 
   # --- spec/support/transforms.md -------------------------------------------------------------
 
@@ -2486,9 +2528,11 @@ excluded:
   - section: spec/change-matrix.md#discovery
     quotes: ["Design note (settled by M7; see DECISIONS.md \"Change discovery\")"]
     reason: "Design note; DISC-06 to DISC-08 test discovery, and the CHG rows what it leads to."
+  - section: spec/change-matrix.md#discovery
+    quotes: ["Design note (suggested, settled by M8): Hydra dirties a mesh's points, topology, and primvars by their locators"]
+    reason: "Design note for M8's discovery; the CHG rows for mesh content test what it leads to."
   - section: spec/change-matrix.md#owned-by-later-milestones
     quotes:
-      - "Geometry, topology, normals, and primvars, and a drawn copy moving between a batch and an object of its own: M8."
       - "Materials, networks, bindings, and their dependencies, including external assets changed without a USD edit: M9."
       - "Changes to shared instance contents' representation, and point instancers nested in point instancers: M10."
       - "Managed Blender content requiring repair: M11."

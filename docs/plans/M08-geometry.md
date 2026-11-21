@@ -2,7 +2,7 @@
 
 How M8 will plan validated meshes and primvars, draw them in Blender, share them by content, batch copies alike but for placement, refresh and cache them, and keep correspondence through batches, and the order of work. Requirements are in the [M8 milestone](../milestones/M08-geometry.md); where this plan and a requirement file disagree, the requirement file wins. Mechanisms named here are suggestions unless marked settled. Each phase gains a short decision log once work starts, in the style of the [M7 plan](M07-application.md).
 
-M8 delivers the matrix rows whose `delivery` is M8: DIAG-13, BIND-11, ROLE-04, ROLE-06, INSP-05, ICON-37, ICON-38, XFORM-07, XFORM-15, XFORM-16, GEOM-01 to GEOM-16, PVAR-01, PVAR-05 to PVAR-07, PVAR-11 to PVAR-47, MCLS-01 to MCLS-58, MCON-01 to MCON-11, SHARE-01, AINT-01, and ABND-04 to ABND-06. It owns the DECISIONS.md rows "Primvar support matrix" and "UV-set names", M8's sharing criteria in "Geometry sharing", and the change matrix's rows for mesh content ([Owned by Later Milestones](../spec/change-matrix.md#owned-by-later-milestones)).
+M8 delivers the matrix rows whose `delivery` is M8: DIAG-13, BIND-11, ROLE-04, ROLE-06, INSP-05, ICON-37, ICON-38, XFORM-07, XFORM-15, XFORM-16, GEOM-01 to GEOM-16, PVAR-01, PVAR-05 to PVAR-07, PVAR-11 to PVAR-47, MCLS-01 to MCLS-58, MCON-01 to MCON-11, CHG-33 to CHG-46, SHARE-01, AINT-01, and ABND-04 to ABND-06. It owns the DECISIONS.md rows "Primvar support matrix" and "UV-set names", M8's sharing criteria in "Geometry sharing", and the change matrix's rows for mesh content ([Owned by Later Milestones](../spec/change-matrix.md#owned-by-later-milestones)).
 
 ## Starting point
 
@@ -84,7 +84,7 @@ Each is a suggestion that its phase measures before settling:
 - **P3, the plan copies nothing it can share.** Where the layout is the identity, as for points and unindexed vertex primvars, the plan holds Hydra's `VtArray`s, which are copy-on-write. A plan reuses the previous plan's built content for a mesh whose inputs are unchanged, so held plans share what didn't change, and a refresh converts only what did.
 - **P4, parallel building is profiled before it's tuned.** Distinct contents build in parallel through `WorkParallelForN`. The unexplained contention is profiled first, with Instruments' Time Profiler and System Trace: the allocator, first-touch page faults, per-element source tables, and slower cores. Candidates are reused buffers and skipping source tables when the layout is the identity. For a single large mesh, `PxOsdMeshTopology::Validate` was half the build in one call, so checks of M8's own, in parallel chunks, are measured against it.
 - **P5, the cost of a Blender write is known.** C measures a mesh's fixed cost (the datablock, each attribute, a modifier) against its per-element cost, on ALab's distinct meshes, about 3,400. The application avoids writes it doesn't need, such as recomputing normals or tagging the depsgraph more than once.
-- **P6, a refresh compares cheaply first.** A content key or array identity decides first, and full content only on a tie. When a copy's object stays, a refresh replaces its mesh and keeps the object, since meshes are cheap to remove where objects aren't (M7 G7).
+- **P6, a refresh compares cheaply first.** A content key or array identity decides first, and full content only on a tie. When a copy's object stays, a refresh keeps the object, since objects are costly to remove where meshes aren't (M7 G7), and updates its mesh in place when nothing else sees the mesh, writing only the changed attributes, or else points the object at a replacement (A7).
 - **P7, a batch's updates touch only its points.** A selection change writes only the state attribute. A move writes only matrices. Carriers and the node group stay.
 - **P8, a content key costs in proportion to what might be shared** (2026-11-21, with the user). Suggested mechanisms, which B5 measures:
   - **Skips.** A mesh whose content varies over time is keyed by its source prim (A6), with no content hash. Copies of one prim are keyed once, and arrays Hydra hands over as one buffer compare by identity (`VtArray::IsIdentical`).
@@ -210,6 +210,18 @@ Each phase ends with a review by the user before the next starts. Each phase lis
   - **The key's cost** (with the user): P8 keys in tiers, a cheap key, then a lazy hash, then equality, and skips keying where nothing can be shared, so the key costs in proportion to what might be shared. B5 measures it.
   - **Changes from today:** M6's provisional key was the source path, so only a prototype's copies shared. Equal meshes of different prims now share, which `test_planner_instancing.py`'s expectation changes with (B7).
 
+- **A7, the change matrix's mesh rows** (2026-11-21). [The change matrix](../spec/change-matrix.md) gains rows for:
+  - points, topology, normals and non-constant primvars, subsets, and subdivision settings, orientation, and `doubleSided`;
+  - constant primvars' values and signatures, and constant display color;
+  - UV-set names;
+  - batched copies moving, changing key, and crossing the minimum, and a batch's mesh replaced at an unchanged key.
+
+  Its Actions gain M8's local updates, and when a mesh is updated in place rather than replaced. Its Discovery gains a suggested note: the source-info filter dirties the mesh fields Hydra never flags as time-varying when they have time samples, as the bridge did for subsets' indices. M8's entry leaves Owned by Later Milestones. Rows CHG-33 to CHG-46 trace the additions, and CHG-03's quote follows its rewording.
+  - **My choices, for review:**
+    - **A mesh is updated in place when nothing else can see it** (with the user). Sharing comes from deduplication, so a mesh's users are exactly the copies of equal content, and an edit usually moves them all to one new content together. Then only the changed attributes are written, and the mesh takes the new content's identity. It is replaced instead when its users split between contents, when another mesh already holds the new content, when an unmanaged user holds it (CHG-06), and when its topology changes, which would clear and rebuild its geometry anyway. Publication keeps the old values, from the held plan, to restore it if it fails. E4 measures a points edit on ALab and on the large-array scene both ways.
+    - **A batch whose static content changes is rebuilt,** since its key, and so its identity, changes. M4's matching instead kept the published batch holding the most of a group's old members and moved its prototype onto the new mesh. Rebuilding costs a batch's few carriers and its points mesh, and keeps identities derived from content (ROLE-04). A batch whose key is unchanged, including a time-varying mesh's batch at another time code, keeps its carriers and prototype (E3).
+    - **A constant primvar's value changing in a batch rewrites the batch's points,** and changing its name or type moves the copy to another batch, since only the signature is in the key (settled 6).
+
 ### Phase B — Mesh content in the snapshot and plan
 
 1. **The schema-translator seam** (settled 7), as a refactor with no change in behavior that lands before any mesh content does:
@@ -253,10 +265,10 @@ Batching groups copies in the copy pipeline, by the batch key the pipeline build
 
 ### Phase E — Incremental refresh of meshes and batches
 
-1. **The plan diff compares each copy's content by its translator's key** (P6, settled 7), naming copies whose mesh changed apart from those that moved. A copy whose object stays gets a new mesh and keeps the object. A shared mesh an unmanaged user holds is replaced, not mutated (OWN-08).
+1. **The plan diff compares each copy's content by its translator's key** (P6, settled 7), naming copies whose mesh changed apart from those that moved. A copy whose object stays keeps it, and its mesh is updated in place or replaced, as [the change matrix's Actions](../spec/change-matrix.md#actions) say. A shared mesh an unmanaged user holds is replaced, not mutated (OWN-08).
 2. **Reuse between plans** (P3): a mesh whose captured containers are unchanged reuses the previous plan's content without converting. A mesh rebuilt with an equal topology reuses its validation, layout, and equal attributes. The phase measures both against M4's 0.493 s and 0.070–0.091 s.
 3. **Batches update as a unit** (P7): matrices and states rewrite the points, and carriers and the prototype stay. A copy moving between a batch and an object of its own repartitions both.
-4. **Tests on `F-EDIT-SEQUENCE`'s pattern** for each mesh row of the change matrix. Each result equals a clean rebuild, and each step rewrites only the affected meshes and batches. Measured: an unchanged synchronization against 78 ms, and a points edit, a topology edit, and a batched move on ALab.
+4. **Tests on `F-EDIT-SEQUENCE`'s pattern** for each mesh row of the change matrix. Each result equals a clean rebuild, and each step rewrites only the affected meshes and batches. Measured: an unchanged synchronization against 78 ms, and a points edit, a topology edit, and a batched move on ALab, with a points edit also on the large-array scene, updated in place against replaced (A7).
 
 ### Phase F — Cached time codes of meshes and batches
 
