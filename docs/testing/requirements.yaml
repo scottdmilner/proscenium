@@ -1706,6 +1706,91 @@ requirements:
         fixtures: [F-APPEARANCE-CASES]
         delivery: M10
 
+  # The primvar support matrix PVAR-01 asks for (M8 Phase A2).
+  - section: spec/support/geometry.md#rules-for-every-primvar
+    delivery: M8
+    phase: 1
+    rows:
+      - id: PVAR-11
+        quote: "Vertex and varying values are on points, uniform values on faces, and faceVarying values on corners."
+      - id: PVAR-12
+        quote: "A constant value is per drawn copy: an ID property on the copy's object, or an attribute of its instance when it is batched."
+      - id: PVAR-13
+        quote: "Varying values on a subdivision surface are interpolated as vertex values, an inexact subdivision mapping."
+      - id: PVAR-14
+        quote: "an indexed primvar is expanded to its domain"
+      - id: PVAR-15
+        quote: "Only constant primvars inherit, as in USD."
+      - id: PVAR-16
+        quote: "A primvar's value count, or its index count when indexed, matches its interpolation's element count, and every index is within its values."
+      - id: PVAR-17
+        quote: "A primvar with an elementSize other than 1 isn't transferred"
+      - id: PVAR-18
+        quote: "Double- and half-precision values become 32-bit floats, as Blender holds them, without a diagnostic."
+      - id: PVAR-19
+        quote: "Integers outside 32 bits keep their low 32 bits"
+      - id: PVAR-20
+        quote: "a primvar with one isn't transferred (untransferred-primvar)"
+      - id: PVAR-21
+        quote: "yields that name to a primvar already named so"
+      - id: PVAR-22
+        quote: "Each is reported once per USD prim and primvar, counting the prim's drawn copies."
+      - id: PVAR-23
+        quote: "invalid-primvar | invalid data | warning"
+      - id: PVAR-24
+        quote: "unsupported-primvar | unsupported | warning"
+      - id: PVAR-25
+        quote: "untransferred-primvar | unsupported | warning"
+      - id: PVAR-26
+        quote: "unread-primvar | unsupported | info"
+      - id: PVAR-27
+        quote: "name-collision | unsupported | warning"
+      - id: PVAR-28
+        quote: "narrowed-primvar | lossy conversion | warning"
+      - id: PVAR-29
+        quote: "no-blender-equivalent | unsupported | info"
+      - id: PVAR-30
+        quote: "approximated-subdivision | approximation | info"
+
+  - section: spec/support/geometry.md#primvar-categories
+    delivery: M8
+    phase: 1
+    rows:
+      - id: PVAR-31
+        quote: "The first category that matches a primvar decides it."
+      - id: PVAR-32
+        quote: "Points | point3f[] | vertex, not indexed | position"
+      - id: PVAR-33
+        quote: "Normals | normals, or primvars:normals, which wins"
+      - id: PVAR-34
+        quote: "UV sets | texCoord2f[], and a float2[] primvar whose name matches the binding's UV-set names"
+      - id: PVAR-35
+        quote: "Display color and opacity | displayColor (color3f[]) and displayOpacity (float[])"
+      - id: PVAR-36
+        quote: "Velocities | velocities (vector3f[]) | vertex or varying | velocity on points"
+      - id: PVAR-37
+        quote: "Accelerations | accelerations (vector3f[])"
+      - id: PVAR-38
+        quote: "Skinning | any primvar in the skel: namespace"
+      - id: PVAR-39
+        quote: "Colors | color3f[], color4f[], and their double and half forms"
+      - id: PVAR-40
+        quote: "Floats | float[], double[], half[]"
+      - id: PVAR-41
+        quote: "Float vectors | 2-, 3-, and 4-vectors of floats"
+      - id: PVAR-42
+        quote: "Quaternions | quatf[], quatd[], quath[]"
+      - id: PVAR-43
+        quote: "Matrices | matrix2d[], matrix3d[], matrix4d[]"
+      - id: PVAR-44
+        quote: "Integers and booleans | bool[], uchar[], int[], uint[], int64[], uint64[], int2[]"
+      - id: PVAR-45
+        quote: "Text | strings, tokens, asset paths, and their arrays"
+      - id: PVAR-46
+        quote: "Constant primvars | every type above, constant, inherited"
+      - id: PVAR-47
+        quote: "Other | any type not above"
+
   - section: spec/support/geometry.md#mesh-classification
     delivery: M8
     phase: 1
@@ -2519,6 +2604,15 @@ excluded:
   - section: spec/support/geometry.md#primvar-support-matrix
     quotes: ["For each supported primvar category, record USD value types"]
     restates: [PVAR-01]
+  - section: spec/support/geometry.md#rules-for-every-primvar
+    quotes: ["The primvars are those Hydra gives a mesh, after the source-info filter"]
+    reason: "Explanation: the rules' scope and the names they use."
+  - section: spec/support/geometry.md#rules-for-every-primvar
+    quotes:
+      - "position, material_index, sharp_face, sharp_edge"
+      - "any name starting with .;"
+      - "any name starting with proscenium_, which is the extension's own."
+    restates: [PVAR-20]
   - section: spec/support/geometry.md#representation-feasibility-cases
     quotes: ["Per drawn copy, the representation chooses where a value is stored"]
     restates: [SHARE-06]

@@ -140,6 +140,29 @@ Each phase ends with a review by the user before the next starts. Each phase lis
    - Performance-only scenes, not in the registry: `updates-N` and a generated large-array scene of single meshes of 1M to 10M faces.
 9. **Oracles** for every row M8 delivers, and M8 joins `started`.
 
+#### Phase A log
+
+- **A2, the primvar support matrix** (with the user, 2026-11-21). [Rules for Every Primvar](../spec/support/geometry.md#rules-for-every-primvar) states what holds for every category: domains, indexing, inheritance, sizes, element size, precision, reserved and translated names, and the diagnostics, each code with one category and severity. [Primvar Categories](../spec/support/geometry.md#primvar-categories) decides each primvar by the first category that matches it. Rows PVAR-11 to PVAR-47 trace them, and DECISIONS.md "Primvar support matrix" is chosen.
+  - **Where it follows the bridge:**
+    - validation of counts and indices;
+    - normals as `custom_normal` on their interpolation's domain, `primvars:normals` winning;
+    - velocities as `velocity`;
+    - the reserved names;
+    - float colors;
+    - constant primvars' conversion to ID properties;
+    - strings not transferred (M4 D15).
+  - **Where it differs from the bridge, and why:**
+    - **More types are transferred.** The bridge transferred only float, float2, float3, color3f, and int. Blender 5.2 holds float4, quaternion, 4×4 matrix, boolean, and 2D integer attributes, so those primvars are transferred too, along with color4f and the double and half forms of every float type. `matrix2d` and `matrix3d` are widened to 4×4 matrices holding them in their upper-left corner (with the user), which keeps every value and, for a transform, the same transform.
+    - **Precision is converted silently** (with the user). Double and half values become 32-bit floats without a diagnostic.
+    - **`elementSize` is read.** A primvar with an element size other than 1 is unsupported, not reported as invalid, which is how the bridge's count check described it.
+    - **A subdivision surface's authored normals are ignored without a diagnostic,** since UsdGeomMesh specifies that, so ignoring them is the exact behavior.
+    - **`texCoord3f`** is a generic float-vector attribute with an info, since UV maps are 2D.
+    - **A constant `texCoord2f`** is a constant primvar, not a UV map.
+    - **Constant normals** apply their value to every point.
+    - **The bridge's one `untransferred-primvar` code is split by severity.** What nothing in Blender reads (text, `skel:` primvars) is `unread-primvar` at info. What Blender could read but can't hold is `untransferred-primvar` at warning.
+    - **`proscenium_` is reserved for attributes as well as ID properties.**
+  - **Left to A3:** holes, subdivision, creases, and orientation, which aren't primvars, and the classification of whole meshes.
+
 ### Phase B — Mesh content in the snapshot and plan
 
 1. **The schema-translator seam** (settled 7), as a refactor with no change in behavior that lands before any mesh content does:
