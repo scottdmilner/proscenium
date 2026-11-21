@@ -1,0 +1,364 @@
+#usda 1.0
+# F-BATCHES: native instances whose mesh copies batch or don't, by DECISIONS.md "Geometry sharing"'s batch key: content,
+# destinations, constant primvars' names and types, object color, and rank among coincident copies, with a batch of at
+# least 3 copies. Groups at the minimum and below it, coincident repeats, a two-mesh asset, copies differing only in a
+# constant primvar's value or in its type, and copies differing in object color; the generator's edits move copies out
+# of batches and back. fixtures/geometry/batching.py states each synchronization's batches, and
+# tests/bpy_free/test_batches_fixture.py derives them from what this layer authors. Each prototype's mesh has points of
+# its own, so no two prototypes share content.
+(
+    defaultPrim = "World"
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+
+def Xform "World"
+{
+    # --- Three copies of Pebble: one batch, at the minimum. Pebble's wrong-sized primvar is one diagnostic for the
+    # prim, counting its three copies. ---
+
+    def Xform "Trio1" (
+        instanceable = true
+        references = </Pebble>
+    )
+    {
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Trio2" (
+        instanceable = true
+        references = </Pebble>
+    )
+    {
+        double3 xformOp:translate = (1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Trio3" (
+        instanceable = true
+        references = </Pebble>
+    )
+    {
+        double3 xformOp:translate = (2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    # --- Two copies of Stone: below the minimum, so each is an object. ---
+
+    def Xform "Pair1" (
+        instanceable = true
+        references = </Stone>
+    )
+    {
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Pair2" (
+        instanceable = true
+        references = </Stone>
+    )
+    {
+        double3 xformOp:translate = (1, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    # --- Four copies of Gem, Gems1 and Gems2 coincident: a batch of Gems1, Gems3, and Gems4, the first of each
+    # transform by source path, and Gems2, the repeat, an object, since a pick couldn't tell it from Gems1. ---
+
+    def Xform "Gems1" (
+        instanceable = true
+        references = </Gem>
+    )
+    {
+        double3 xformOp:translate = (0, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Gems2" (
+        instanceable = true
+        references = </Gem>
+    )
+    {
+        double3 xformOp:translate = (0, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Gems3" (
+        instanceable = true
+        references = </Gem>
+    )
+    {
+        double3 xformOp:translate = (1, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Gems4" (
+        instanceable = true
+        references = </Gem>
+    )
+    {
+        double3 xformOp:translate = (2, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    # --- Three copies of a two-mesh Kit: a batch per mesh, so no copy of a Kit is one object. ---
+
+    def Xform "Kit1" (
+        instanceable = true
+        references = </Kit>
+    )
+    {
+        double3 xformOp:translate = (0, 6, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Kit2" (
+        instanceable = true
+        references = </Kit>
+    )
+    {
+        double3 xformOp:translate = (1, 6, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Kit3" (
+        instanceable = true
+        references = </Kit>
+    )
+    {
+        double3 xformOp:translate = (2, 6, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    # --- Three Leaves whose constant rough differs only in value: one batch, rough an instance attribute. ---
+
+    def Xform "Tinted1" (
+        instanceable = true
+        references = </Leaf>
+    )
+    {
+        float primvars:rough = 0.1 (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (0, 8, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Tinted2" (
+        instanceable = true
+        references = </Leaf>
+    )
+    {
+        float primvars:rough = 0.5 (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (1, 8, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Tinted3" (
+        instanceable = true
+        references = </Leaf>
+    )
+    {
+        float primvars:rough = 0.9 (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (2, 8, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    # --- Four Twigs with a constant rough, Twigs3's an int: the three floats batch, and Twigs3 is an object. ---
+
+    def Xform "Twigs1" (
+        instanceable = true
+        references = </Twig>
+    )
+    {
+        float primvars:rough = 0.1 (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (0, 10, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Twigs2" (
+        instanceable = true
+        references = </Twig>
+    )
+    {
+        float primvars:rough = 0.2 (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (1, 10, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Twigs3" (
+        instanceable = true
+        references = </Twig>
+    )
+    {
+        int primvars:rough = 1 (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (2, 10, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Twigs4" (
+        instanceable = true
+        references = </Twig>
+    )
+    {
+        float primvars:rough = 0.4 (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (3, 10, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    # --- Four Shells with constant display colors, three red and Shells4 blue: the reds batch, and Shells4 is an
+    # object, since a batch's carrier shows one object color. ---
+
+    def Xform "Shells1" (
+        instanceable = true
+        references = </Shell>
+    )
+    {
+        color3f[] primvars:displayColor = [(1, 0, 0)] (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (0, 12, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Shells2" (
+        instanceable = true
+        references = </Shell>
+    )
+    {
+        color3f[] primvars:displayColor = [(1, 0, 0)] (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (1, 12, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Shells3" (
+        instanceable = true
+        references = </Shell>
+    )
+    {
+        color3f[] primvars:displayColor = [(1, 0, 0)] (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (2, 12, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Shells4" (
+        instanceable = true
+        references = </Shell>
+    )
+    {
+        color3f[] primvars:displayColor = [(0, 0, 1)] (
+            interpolation = "constant"
+        )
+        double3 xformOp:translate = (3, 12, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+# --- Prototypes, each one mesh but Kit ---
+
+class Xform "Pebble"
+{
+    def Mesh "Mesh"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (0.5, 0, 0), (0.5, 0.5, 0)]
+        # Two values for three points (invalid-primvar), reported once for the prim.
+        float[] primvars:wrongSize = [0, 1] (
+            interpolation = "vertex"
+        )
+    }
+}
+
+class Xform "Stone"
+{
+    def Mesh "Mesh"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (0.6, 0, 0), (0.6, 0.6, 0)]
+    }
+}
+
+class Xform "Gem"
+{
+    def Mesh "Mesh"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (0.7, 0, 0), (0.7, 0.7, 0)]
+    }
+}
+
+class Xform "Kit"
+{
+    def Mesh "Body"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (0.8, 0, 0), (0.8, 0.8, 0)]
+    }
+
+    def Mesh "Lid"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 1), (0.8, 0, 1), (0.8, 0.8, 1)]
+    }
+}
+
+class Xform "Leaf"
+{
+    def Mesh "Mesh"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (0.9, 0, 0), (0.9, 0.9, 0)]
+    }
+}
+
+class Xform "Twig"
+{
+    def Mesh "Mesh"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (0.3, 0, 0), (0.3, 0.3, 0)]
+    }
+}
+
+class Xform "Shell"
+{
+    def Mesh "Mesh"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (0.4, 0, 0), (0.4, 0.4, 0)]
+    }
+}

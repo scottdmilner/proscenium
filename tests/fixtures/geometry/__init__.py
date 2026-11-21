@@ -7,6 +7,7 @@ entries in the fixture registry.
 
 from __future__ import annotations
 
+from .batching import BATCH_MINIMUM, BatchEdit, Batches, BatchesScene, batches
 from .common import WORLD, MeshForm, code_set
 from .primvars import (
     BOOLEAN,
@@ -50,6 +51,7 @@ from .validity import MeshOutcome, MeshValidityScene, mesh_validity
 from .varying import MeshVariation, VaryingMesh, VaryingMeshScene, varying_mesh
 
 __all__ = [
+    "BATCH_MINIMUM",
     "BOOLEAN",
     "CATMULL_CLARK",
     "COLOR",
@@ -73,6 +75,9 @@ __all__ = [
     "UV_SMOOTH",
     "VIEWPORT_LEVELS",
     "WORLD",
+    "BatchEdit",
+    "Batches",
+    "BatchesScene",
     "GeomSubsetsScene",
     "MeshForm",
     "MeshOutcome",
@@ -89,6 +94,7 @@ __all__ = [
     "Value",
     "VaryingMesh",
     "VaryingMeshScene",
+    "batches",
     "code_set",
     "geom_subsets",
     "mesh_validity",

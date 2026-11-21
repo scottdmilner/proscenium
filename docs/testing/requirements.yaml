@@ -773,9 +773,11 @@ requirements:
         oracle: "Each placeholder's object and bounds mesh have identities from its drawn gprim's source path and instance context, distinct between gprims and equal across synchronizations."
       - id: ROLE-04
         quote: "A batch's resources take their identity from the content its copies share, and a shared datablock's from its content."
+        fixtures: [F-BATCHES]
         delivery: M8
       - id: ROLE-06
         quote: "A batch's and a shared datablock's identities aren't persisted, so after reopening, a synchronization may replace their published resources as obsolete even where a prepared one has the same identity."
+        fixtures: [F-BATCHES]
         delivery: M8
       - id: ROLE-05
         quote: "A prepared resource that represents what a published one does, in the same role, has its identity"
@@ -1072,6 +1074,7 @@ requirements:
         risk: high
       - id: INSP-05
         quote: "Source correspondence survives any batching, reordering, or geometry partitioning."
+        fixtures: [F-BATCHES]
         delivery: M8
         risk: high
       - id: INSP-06
@@ -1218,6 +1221,7 @@ requirements:
         oracle: "On F-NESTED-SELECTION, each managed object with its `matrix_world`, all a ray cast returns, resolves through `resolve_pick` to its correspondence entry's entity and floor, inside native instances included."
       - id: ICON-37
         quote: "for an instance in a batch, the object is the batch's prototype, and the element is the instance whose world transform the matrix is"
+        fixtures: [F-BATCHES]
         delivery: M8
 
   - section: spec/interaction-contract.md#selection
@@ -1252,6 +1256,7 @@ requirements:
         risk: high
       - id: ICON-38
         quote: "No display object covers both selected and unselected viewport elements"
+        fixtures: [F-BATCHES]
         delivery: M8
 
   - section: spec/interaction-contract.md#persistent-selection
@@ -1537,24 +1542,30 @@ requirements:
         delivery: M8
       - id: CHG-39
         quote: "A constant primvar's value changed, on a gprim or an ancestor |"
+        fixtures: [F-BATCHES]
         delivery: M8
       - id: CHG-40
         quote: "A constant primvar added or removed, or its type changed |"
+        fixtures: [F-BATCHES]
         delivery: M8
       - id: CHG-41
         quote: "A constant displayColor or displayOpacity changed |"
+        fixtures: [F-BATCHES]
         delivery: M8
       - id: CHG-42
         quote: "A binding's UV-set names changed |"
         delivery: M8
       - id: CHG-43
         quote: "A batched copy's transform, or its constant primvars' values, changed, or a copy joining or leaving a batch whose key is unchanged |"
+        fixtures: [F-BATCHES]
         delivery: M8
       - id: CHG-44
         quote: "A batched copy's batch key changed: its content, destinations, constant-primvar signature, object color, or rank among coincident copies |"
+        fixtures: [F-BATCHES]
         delivery: M8
       - id: CHG-45
         quote: "A group's size crossed the batch minimum |"
+        fixtures: [F-BATCHES]
         delivery: M8
       - id: CHG-46
         quote: "A batch's shared mesh replaced at an unchanged key, as when a time-varying mesh's content changes at another time code |"
@@ -1815,6 +1826,7 @@ requirements:
         fixtures: [F-PRIMVAR-MATRIX]
       - id: PVAR-22
         quote: "Each is reported once per USD prim and primvar, counting the prim's drawn copies."
+        fixtures: [F-BATCHES]
       - id: PVAR-23
         quote: "invalid-primvar | invalid data | warning"
         fixtures: [F-PRIMVAR-MATRIX]

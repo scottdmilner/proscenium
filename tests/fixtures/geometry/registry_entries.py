@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fixtures.declarations import SUCCESS, SYNC, Case, Fixture, Operation, Outcome
 
+from .batching import batches
 from .primvars import primvar_matrix
 from .subdivision_surfaces import subdivision
 from .subsets import geom_subsets
@@ -180,6 +181,32 @@ FIXTURES: tuple[Fixture, ...] = (
             Case("forms-over-time", Operation.CACHE, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-05", "MCLS-07"), 1),
             # Equal still meshes share; equal varying ones don't.
             Case("sharing", SYNC, SUCCESS, ("MCON-01", "MCON-11"), 1),
+        ),
+    ),
+    Fixture(
+        "F-BATCHES",
+        "Batches: copies grouped by the batch key, and edits moving copies between batches and objects",
+        ("M8",),
+        batches,
+        (
+            # Groups at the minimum and below it, coincident repeats, a two-mesh asset, constant primvars, and object
+            # colors, each batch's resources identified by the content its copies share.
+            Case("groups", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("ROLE-04", "INSP-05"), 1),
+            # A pick on a batch's prototype resolves to the instance at the hit's matrix, and no carrier covers both
+            # selected and unselected instances.
+            Case("picks-and-selection", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("ICON-37", "ICON-38", "INSP-05"), 1),
+            # Each edit's refresh moves copies between batches and objects, or rewrites a batch's points.
+            Case(
+                "edits",
+                SYNC,
+                Outcome.COMPLETED_WITH_ISSUES,
+                ("CHG-39", "CHG-40", "CHG-41", "CHG-43", "CHG-44", "CHG-45", "ROLE-04"),
+                1,
+            ),
+            # After saving and reopening, a synchronization replaces the batches and shared meshes.
+            Case("reopened", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("ROLE-06",), 1),
+            # Pebble's invalid primvar is one diagnostic for its prim, counting its three copies.
+            Case("once-per-prim", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("PVAR-22",), 1),
         ),
     ),
 )
