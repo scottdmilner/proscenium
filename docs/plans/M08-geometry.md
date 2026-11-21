@@ -162,6 +162,25 @@ Each phase ends with a review by the user before the next starts. Each phase lis
     - **The bridge's one `untransferred-primvar` code is split by severity.** What nothing in Blender reads (text, `skel:` primvars) is `unread-primvar` at info. What Blender could read but can't hold is `untransferred-primvar` at warning.
     - **`proscenium_` is reserved for attributes as well as ID properties.**
   - **Left to A3:** holes, subdivision, creases, and orientation, which aren't primvars, and the classification of whole meshes.
+- **A3, the mesh classification** (2026-11-21; holes, subdivision, and double-sidedness with the user). `geometry.md`'s introduction names it the mesh translator's support file. [Mesh Classification](../spec/support/geometry.md#mesh-classification) gives each case's outcome, with [Mesh Cases](../spec/support/geometry.md#mesh-cases), [Subdivision Surfaces](../spec/support/geometry.md#subdivision-surfaces), and [Face Subsets](../spec/support/geometry.md#face-subsets). Rows MCLS-03 to MCLS-58 trace them, and XFORM-15 and XFORM-16 the nonfinite-transform rule in `transforms.md`. M9's milestone gains notes on hole faces, double-sidedness, and opacity.
+  - **With the user:**
+    - **Holes** are kept as ordinary faces and marked by the face attribute `proscenium_hole`, with a `hole-faces` warning, so M9 may hide them in materials. Since OpenSubdiv's holes only leave faces undrawn, keeping them leaves their neighbors' subdivided shape unchanged.
+    - **Subdivision** is a Subdivision Surface modifier with viewport levels 0 and render levels 2, and adaptive subdivision on, which brings Cycles renders closer to USD's limit surface. Blender 5.2 has it on the modifier (`use_adaptive_subdivision`, off by default, dicing at 1 pixel in screen space; checked in the bpy wheel), and only Cycles reads it.
+    - **Both sides are shown,** without a diagnostic, and the plan holds `doubleSided` for M9.
+  - **My choices, for review:**
+    - **No mesh fails.** Every mesh that can't be drawn becomes a placeholder, as other untranslated content does, so "fails" has no cases.
+    - **A face of fewer than three corners is left out** (`invalid-faces`), not the whole mesh. `PxOsdMeshTopology::Validate` rejects the whole topology for one (checked in the bpy wheel's `pxr`), so the planner checks counts itself before calling it.
+    - **A bad tag drops only its kind.** Holes, creases, corners, and rule tokens are validated apart from faces and points, so a bad crease never turns a drawable mesh into a placeholder. A crease between unjoined points passes USD's validation (checked), and is skipped silently, since no edge can hold it.
+    - **`bilinear` is the modifier's Simple type with flat faces,** and `loop` Catmull-Clark with an approximation, since Blender has no Loop.
+    - **Subsets assign the same whatever their family's type.** A family breaking its type is reported, and no assignment depends on `UsdGeomSubset::ValidateFamily`, which rejects a partition authored only as time samples.
+    - **A nonfinite world transform hides its copy at that time code** (`invalid-transform`). It's a pipeline rule, so it's in `transforms.md`, not the mesh translator's file.
+    - **Codes are warnings, not errors.** The bridge's `invalid-mesh`, `invalid-primvar`, and `invalid-subset` were errors; here invalid data is a warning, as `invalid-instancer` is, since the rest of the scene still synchronizes.
+  - **Where it follows the bridge:** validation of counts, indices, and Blender's index range; `faces-left-out`; reversing left-handed faces keeping the first corner; overlapping subsets resolved by name; point-element subsets ignored.
+  - **Left to C's probes, unmeasured here:**
+    - Blender's conversion from a crease value to sharpness, which sets USD's sharpness mapping. Blender's source suggests sharpness 10c², not checked.
+    - Whether Blender interpolates corner attributes other than UV maps linearly on a subdivision surface. If so, `all` is exact for them, as the classification says, and otherwise every rule is approximate.
+    - The cost of a level-0 modifier on every object at ALab's scale, against the baselines, measured with and without it.
+    - Adaptive subdivision in a Cycles render of ALab: its time and memory at the default dicing, and whether it honors creases, corners, and the boundary and UV rules as the fixed levels do.
 
 ### Phase B — Mesh content in the snapshot and plan
 

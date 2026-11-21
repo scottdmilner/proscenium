@@ -9,6 +9,7 @@ Part of the supported scene state. Cross-cutting guarantees are summarized in [i
 - Support matrix transforms, negative and nonuniform scale, and shear.
 - Preserve evaluated placement rather than reconstructing editable USD transform-operation stacks.
 - Diagnose approximations when exact representation is unavailable.
+- A copy whose world transform has a nonfinite element at a time code isn't drawn there, since Blender can't place it (`invalid-transform`, invalid data, warning).
 - Evaluate supported time-varying values at the time code synchronized and at each one cached, including topology changes.
 - USD time code t is Blender frame t, its fraction a subframe, whatever the stage's time codes per second and the target scene's frame rate. Without a time code, synchronization uses the time code of the target scene's current frame, its subframe included.
 - A display shows each time code cached in its generation ([Cached Time Codes](../pipeline.md#cached-time-codes)) at its frame, through Blender animation data, and at any other frame the latest cached time code before it, or before the earliest, the earliest. Interaction answers for the time code the display shows.

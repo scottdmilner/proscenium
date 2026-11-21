@@ -7,7 +7,7 @@ of the milestone that settles them; **process** rows by tooling or CI. A row wit
 is filled in by its delivering milestone before implementation. **High** risk marks the rows M4's
 [risk matrix](../plans/M04-prototypes.md#risk-matrix) names.
 
-479 rows: 402 behavior, 17 contract, 60 process; 37 high risk; milestones started: M1, M1b, M2, M3, M4, M5, M6, M7.
+537 rows: 460 behavior, 17 contract, 60 process; 37 high risk; milestones started: M1, M1b, M2, M3, M4, M5, M6, M7.
 
 ## PROJECT.md
 
@@ -350,6 +350,8 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [XFORM-02](../spec/support/transforms.md#transforms-and-time-codes) | Reconcile organizational relationships with reset-transform-stack behavior without requiring equivalent Blender parenting. | behavior | **high** | M6 | 1 / M12 | `F-NESTED-STRESS`, `F-TRANSFORMS` | A copy beneath a reset transform stack takes only its own ops: F-TRANSFORMS' Reset/Pinned and Instanced/Kit/Pinned (inside the instance, OpenUSD #862) and F-NESTED-STRESS' Pinned copies have the fixtures' world transforms, within the bounds comparison contract's tolerance, and none moves under relation 1; each copy's world transform stands alone, with no parent but a shear parent. |
 | [XFORM-03](../spec/support/transforms.md#transforms-and-time-codes) | Support matrix transforms, negative and nonuniform scale, and shear. | behavior | **high** | M6 | 1 / M12 | `F-NESTED-STRESS`, `F-TRANSFORMS` | F-TRANSFORMS' Matrix, Mirrored, and Sheared copies and F-NESTED-STRESS' copies have the fixtures' world transforms, within the bounds comparison contract's tolerance; a sheared copy's object and shear parent multiply to its world transform, and each holds only a location, rotation, and scale. |
 | [XFORM-05](../spec/support/transforms.md#transforms-and-time-codes) | Diagnose approximations when exact representation is unavailable. | behavior |  | M6 | 1 / M12 | `F-TRANSFORMS` | On F-TRANSFORMS' projective layer, the mesh is placed by its matrix's affine part, as the fixture gives it, with one approximation diagnostic naming its source path; the rest of F-TRANSFORMS plans with no diagnostics. |
+| [XFORM-15](../spec/support/transforms.md#transforms-and-time-codes) | A copy whose world transform has a nonfinite element at a time code isn't drawn there | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [XFORM-16](../spec/support/transforms.md#transforms-and-time-codes) | invalid-transform, invalid data, warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [XFORM-06](../spec/support/transforms.md#transforms-and-time-codes) | Evaluate supported time-varying values at the time code synchronized and at each one cached, including topology changes. | behavior | **high** | M6 | 1 / M12 | `F-TRANSFORMS`, `F-VISIBILITY-PURPOSE` | At each sampled time code of F-TRANSFORMS and F-VISIBILITY-PURPOSE (ATIME-03), the plan a synchronization builds there and the one a cache call builds there hold Animated's world transform and Blinking's participation as the fixtures give them; relation 5 holds. Topology is M8's (XFORM-07). |
 | [XFORM-07](../spec/support/transforms.md#transforms-and-time-codes) | including topology changes. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [XFORM-08](../spec/support/transforms.md#transforms-and-time-codes) | the DECISIONS.md row "Time-sampled data representation" records the animation data used and why | contract |  | M4 | 1 / M4 | — | The M4 decision record: the DECISIONS.md row "Time-sampled data representation" states the representation adopted for cached time codes and the animation data it authors, and why, with the M4 plan's Phase E measurements of playback, construction, memory, and .blend size. |
@@ -431,6 +433,62 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [PVAR-47](../spec/support/geometry.md#primvar-categories) | Other \| any type not above | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [MCLS-01](../spec/support/geometry.md#mesh-classification) | Also classify, for each case, whether the mesh remains supported with an approximation, becomes a placeholder, or fails: | contract |  | M8 | 1 / M8 | — | Set by M8. |
 | [MCLS-02](../spec/support/geometry.md#mesh-classification) | Geometric primvars such as velocities when unused. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-03](../spec/support/geometry.md#mesh-classification) | No mesh fails a synchronization. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-04](../spec/support/geometry.md#mesh-classification) | A mesh that can't be drawn becomes a placeholder | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-05](../spec/support/geometry.md#mesh-classification) | Each case is decided at each time code | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-06](../spec/support/geometry.md#mesh-classification) | Diagnostics are reported as for primvars, once per USD prim and code. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-07](../spec/support/geometry.md#mesh-cases) | Points missing, of a type other than point3f[], or empty while faces have corners \| placeholder | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-08](../spec/support/geometry.md#mesh-cases) | A nonfinite point \| placeholder \| its usable bounds are its extent, when that is finite | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-09](../spec/support/geometry.md#mesh-cases) | Topology USD rejects: a negative corner count, corner counts not summing to the number of indices, or an index below zero or not below the point count \| placeholder | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-10](../spec/support/geometry.md#mesh-cases) | More points or corners than Blender's 32-bit indices hold \| placeholder | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-11](../spec/support/geometry.md#mesh-cases) | A face of fewer than three corners \| supported, the face left out | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-12](../spec/support/geometry.md#mesh-cases) | per-face and per-corner primvars and subsets follow the faces kept | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-13](../spec/support/geometry.md#mesh-cases) | A face using a point twice, or on an earlier face's points in either winding | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-14](../spec/support/geometry.md#mesh-cases) | supported, the face left out, the first of each set kept | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-15](../spec/support/geometry.md#mesh-cases) | A structurally valid degenerate face: zero area, coincident or collinear points, or nonplanar \| supported \| drawn as authored | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-16](../spec/support/geometry.md#mesh-cases) | Left-handed orientation \| supported \| each face reversed, keeping its first corner, its corners' values with it | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-17](../spec/support/geometry.md#mesh-cases) | doubleSided false, USD's fallback \| supported \| both sides shown | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-18](../spec/support/geometry.md#mesh-cases) | the plan holds doubleSided, so materials can cull them | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-19](../spec/support/geometry.md#mesh-cases) | Hole faces \| supported, holes drawn \| kept as ordinary faces, each marked by the boolean face attribute proscenium_hole | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-20](../spec/support/geometry.md#mesh-cases) | A tag USD rejects | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-21](../spec/support/geometry.md#mesh-cases) | every tag of that kind (holes, creases, or corners) is dropped, and a token takes its fallback | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-22](../spec/support/geometry.md#mesh-cases) | A crease between two points no edge joins \| supported \| that pair isn't creased | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-23](../spec/support/geometry.md#mesh-cases) | displayOpacity \| supported \| the display color's alpha, as authored, values outside 0 to 1 included | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-24](../spec/support/geometry.md#mesh-cases) | invalid-mesh \| invalid data \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-25](../spec/support/geometry.md#mesh-cases) | invalid-faces \| invalid data \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-26](../spec/support/geometry.md#mesh-cases) | faces-left-out \| unsupported \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-27](../spec/support/geometry.md#mesh-cases) | hole-faces \| unsupported \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-28](../spec/support/geometry.md#mesh-cases) | invalid-mesh-tags \| invalid data \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-29](../spec/support/geometry.md#mesh-cases) | overlapping-subsets \| unsupported \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-30](../spec/support/geometry.md#mesh-cases) | unsupported-subset \| unsupported \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-31](../spec/support/geometry.md#mesh-cases) | invalid-subset \| invalid data \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-32](../spec/support/geometry.md#subdivision-surfaces) | A mesh's subdivisionScheme, whose fallback is catmullClark, makes it a subdivision surface unless it is none. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-33](../spec/support/geometry.md#subdivision-surfaces) | none \| the mesh as authored, without a modifier; of its subdivision tags only holes are read | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-34](../spec/support/geometry.md#subdivision-surfaces) | catmullClark \| a Subdivision Surface modifier of type Catmull-Clark, with smooth faces | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-35](../spec/support/geometry.md#subdivision-surfaces) | bilinear \| the modifier of type Simple, with flat faces | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-36](../spec/support/geometry.md#subdivision-surfaces) | loop \| the modifier of type Catmull-Clark, approximating Loop's surface | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-37](../spec/support/geometry.md#subdivision-surfaces) | The modifier is on every object that shows the mesh, a batch's prototype included, with viewport levels 0 and render levels 2. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-38](../spec/support/geometry.md#subdivision-surfaces) | The modifier's adaptive subdivision is on, at Blender's default dicing in screen space | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-57](../spec/support/geometry.md#subdivision-surfaces) | Other render engines use the render levels. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-58](../spec/support/geometry.md#subdivision-surfaces) | How finely a display subdivides is its choice, so neither the levels nor the dicing is diagnosed. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-39](../spec/support/geometry.md#subdivision-surfaces) | Creases become crease_edge on their edges, with one sharpness per crease or per edge, and corners crease_vert on their points. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-40](../spec/support/geometry.md#subdivision-surfaces) | A sharpness becomes the crease value Blender's subdivision gives that sharpness | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-41](../spec/support/geometry.md#subdivision-surfaces) | one of 10 or more, which OpenSubdiv treats as infinitely sharp, becomes 1 | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-42](../spec/support/geometry.md#subdivision-surfaces) | interpolateBoundary sets the modifier's boundary smoothing: edgeAndCorner, its fallback, keeps corners, and edgeOnly smooths all. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-43](../spec/support/geometry.md#subdivision-surfaces) | none has no Blender equivalent, so it smooths all (approximated-subdivision). | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-44](../spec/support/geometry.md#subdivision-surfaces) | faceVaryingLinearInterpolation sets the modifier's UV smoothing, whose options are OpenSubdiv's | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-45](../spec/support/geometry.md#subdivision-surfaces) | UV maps follow it. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-46](../spec/support/geometry.md#subdivision-surfaces) | Any other faceVarying primvar on a subdivision surface is an inexact subdivision mapping unless the rule is all | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-47](../spec/support/geometry.md#subdivision-surfaces) | triangleSubdivisionRule smooth has no Blender equivalent, so triangles subdivide by Catmull-Clark's rule | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-48](../spec/support/geometry.md#subdivision-surfaces) | One approximated-subdivision per prim names each of its reasons. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-49](../spec/support/geometry.md#face-subsets) | A face takes its subset's slot, and a face in none the mesh's own binding | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-50](../spec/support/geometry.md#face-subsets) | Faces left out take their subsets' indices with them. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-51](../spec/support/geometry.md#face-subsets) | A face in several subsets takes the first's by name (overlapping-subsets). | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-52](../spec/support/geometry.md#face-subsets) | A subset of elements other than faces is ignored (unsupported-subset). | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-53](../spec/support/geometry.md#face-subsets) | A subset with an index outside the mesh's faces is ignored (invalid-subset). | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-54](../spec/support/geometry.md#face-subsets) | The family's type doesn't change the assignment. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-55](../spec/support/geometry.md#face-subsets) | A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (invalid-subset) and assigned as its subsets give. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-56](../spec/support/geometry.md#face-subsets) | Other families aren't read for slots. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 ## spec/support/instancing.md
 
 | ID | Requirement | Kind | Risk | Delivery | Phase / qualified by | Fixtures | Test or oracle |
