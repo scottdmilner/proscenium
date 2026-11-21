@@ -71,7 +71,7 @@ repos:
         name: node types' generated files
         entry: uv run --frozen --no-sync python tools/node_attributes.py check
         language: system
-        files: ^(packages/proscenium_cook/src/proscenium_cook/(node_definitions\.usda|diagnostic_codes\.py|tree_cook/(\.clang-format|cook_diagnostic_codes\.h|nodes/(.*_attributes\.h|node_list\.cpp)))|tools/(node_attributes|node_registry_rendering)\.py)$
+        files: ^(packages/proscenium_cook/src/proscenium_cook/(node_definitions\.usda|diagnostic_codes\.py|tree_cook/(\.clang-format|cook_diagnostic_codes\.h|nodes/(.*_attributes\.h|node_list\.cpp)))|tools/(node_attributes\.py|node_registry_rendering\.py|node_templates/.*\.j2))$
         pass_filenames: false
       - id: matrix
         name: requirement matrix

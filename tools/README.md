@@ -11,6 +11,7 @@ The repository's scripts: the build, the checks that pre-commit runs, and helper
 | `matrix.py` | Checks and renders the requirement-to-test matrix. |
 | `node_attributes.py` | Writes the cook's generated interface to its node types from its node definitions, or checks that it's current (a pre-commit hook): a header per node type beside its `.cpp`, with its typed attributes, functions, and codes; the registry's list; and the diagnostic codes, in C++ and Python. |
 | `node_registry_rendering.py` | `node_attributes.py`'s rendering of the node types' roles and functions, the registry's list, and the diagnostic codes. |
+| `node_templates/` | The Jinja templates of `node_attributes.py`'s generated files, one per kind of file: a node type's header, the registry's list, the cook's codes in C++, and every code in Python. Each opens with a comment naming the values it takes. |
 | `row_icon_masks.py` | Makes the scene graph widget's masks of Blender's row icons from its icon SVGs, which the widget recolors for instances (`uv run --group icons python tools/row_icon_masks.py`: the `icons` group holds its SVG renderer and PNG decoder, apart from `dev`). |
 | `scene_graph_demo.py` | Hosts the scene graph and property viewer widgets in the 3D View's and node editor's sidebars, for trying them by hand in the Blender binary (`Blender --python tools/scene_graph_demo.py`). |
 | `alab_checksums.py`, `alab_inventory.py` | Pin and inventory the ALab production-scale fixture ([docs/testing/alab/](../docs/testing/alab/)). |
