@@ -1,0 +1,409 @@
+#usda 1.0
+# F-PRIMVAR-MATRIX: a case per row of geometry.md's Rules for Every Primvar and Primvar Categories: each category's
+# types, interpolations, and indexing, the rules' invalid sizes, element sizes, reserved and translated names, and
+# narrowed integers, constant primvars and their inheritance, and UV sets under the binding's UV-set names.
+# fixtures/geometry.py states each primvar's Blender form, values, and code, and
+# tests/bpy_free/test_primvar_matrix_fixture.py checks those against what this layer authors. Every mesh is the two quads of </_Grid>: points 0-5, faces
+# [0, 1, 4, 3] and [1, 2, 5, 4], so corners 0-3 are face 0's and 4-7 face 1's.
+(
+    defaultPrim = "World"
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+
+class Mesh "_Grid"
+{
+    uniform token subdivisionScheme = "none"
+    int[] faceVertexCounts = [4, 4]
+    int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4]
+    point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)]
+}
+
+def Xform "World"
+{
+    # Floats at each interpolation, indexed and not, and the float precisions; velocities and accelerations.
+    def Mesh "Interpolations" (
+        inherits = </_Grid>
+    )
+    {
+        float[] primvars:fUniform = [1, 2] (
+            interpolation = "uniform"
+        )
+        float[] primvars:fVertex = [0, 1, 2, 3, 4, 5] (
+            interpolation = "vertex"
+        )
+        float[] primvars:fVarying = [0, 1, 2, 3, 4, 5] (
+            interpolation = "varying"
+        )
+        float[] primvars:fFaceVarying = [0, 1, 2, 3, 4, 5, 6, 7] (
+            interpolation = "faceVarying"
+        )
+        # Two values over eight corners: face 0's corners take 5, face 1's 6.
+        float[] primvars:fIndexed = [5, 6] (
+            interpolation = "faceVarying"
+        )
+        int[] primvars:fIndexed:indices = [0, 0, 0, 0, 1, 1, 1, 1]
+        double[] primvars:dVertex = [0, 1, 2, 3, 4, 5] (
+            interpolation = "vertex"
+        )
+        half[] primvars:hVertex = [0, 1, 2, 3, 4, 5] (
+            interpolation = "vertex"
+        )
+        # Nothing in the scene reads them; they are transferred anyway.
+        vector3f[] primvars:velocities = [(1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0)] (
+            interpolation = "vertex"
+        )
+        vector3f[] primvars:accelerations = [(0, 0, -9.8), (0, 0, -9.8), (0, 0, -9.8), (0, 0, -9.8), (0, 0, -9.8), (0, 0, -9.8)] (
+            interpolation = "vertex"
+        )
+    }
+
+    # One primvar per value type of the categories after UV sets, mostly per vertex.
+    def Mesh "Types" (
+        inherits = </_Grid>
+    )
+    {
+        color3f[] primvars:cVertex = [(1, 0, 0), (1, 0, 0), (1, 0, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)] (
+            interpolation = "vertex"
+        )
+        color4f[] primvars:cCorner = [(1, 0, 0, 0.5), (1, 0, 0, 0.5), (1, 0, 0, 0.5), (1, 0, 0, 0.5), (0, 0, 1, 1), (0, 0, 1, 1), (0, 0, 1, 1), (0, 0, 1, 1)] (
+            interpolation = "faceVarying"
+        )
+        color3d[] primvars:cDouble = [(1, 0, 0), (0, 0, 1)] (
+            interpolation = "uniform"
+        )
+        color3h[] primvars:cHalf = [(1, 0, 0), (1, 0, 0), (1, 0, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)] (
+            interpolation = "vertex"
+        )
+        float2[] primvars:f2 = [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)] (
+            interpolation = "vertex"
+        )
+        float3[] primvars:f3 = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)] (
+            interpolation = "vertex"
+        )
+        normal3f[] primvars:bentNormal = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+            interpolation = "vertex"
+        )
+        double3[] primvars:d3 = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)] (
+            interpolation = "vertex"
+        )
+        float4[] primvars:f4 = [(0, 0, 0, 1), (1, 0, 0, 1), (2, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (2, 1, 0, 1)] (
+            interpolation = "vertex"
+        )
+        # usda writes a quaternion real part first, as Blender's (w, x, y, z) is, while GfQuat holds its imaginary part
+        # first, which the conversion reorders: the identity, and a quarter turn about z.
+        quatf[] primvars:q = [(1, 0, 0, 0), (0.7071068, 0, 0, 0.7071068)] (
+            interpolation = "uniform"
+        )
+        quatd[] primvars:qd = [(0.7071068, 0, 0, 0.7071068), (1, 0, 0, 0)] (
+            interpolation = "uniform"
+        )
+        matrix4d[] primvars:m4 = [((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (1, 2, 3, 1)), ((2, 0, 0, 0), (0, 2, 0, 0), (0, 0, 2, 0), (0, 0, 0, 1))] (
+            interpolation = "uniform"
+        )
+        matrix3d[] primvars:m3 = [((1, 2, 3), (4, 5, 6), (7, 8, 9)), ((1, 0, 0), (0, 1, 0), (0, 0, 1))] (
+            interpolation = "uniform"
+        )
+        matrix2d[] primvars:m2 = [((1, 2), (3, 4)), ((1, 0), (0, 1))] (
+            interpolation = "uniform"
+        )
+        bool[] primvars:b = [1, 0, 1, 0, 1, 0] (
+            interpolation = "vertex"
+        )
+        uchar[] primvars:u8 = [0, 1, 2, 3, 200, 255] (
+            interpolation = "vertex"
+        )
+        int[] primvars:i = [-3, -2, -1, 0, 1, 2] (
+            interpolation = "vertex"
+        )
+        # Values within 32 bits: no diagnostic.
+        int64[] primvars:i64Small = [-3, -2, -1, 0, 1, 2] (
+            interpolation = "vertex"
+        )
+        # 2^40 + 7 keeps its low 32 bits, 7; 4294967295 is -1 in 32 bits (narrowed-primvar).
+        int64[] primvars:i64Big = [1099511627783, 0] (
+            interpolation = "uniform"
+        )
+        uint[] primvars:ui = [4294967295, 1] (
+            interpolation = "uniform"
+        )
+        uint64[] primvars:u64 = [0, 1] (
+            interpolation = "uniform"
+        )
+        int2[] primvars:i2 = [(0, 1), (2, 3)] (
+            interpolation = "uniform"
+        )
+        int3[] primvars:i3 = [(0, 1, 2), (3, 4, 5)] (
+            interpolation = "uniform"
+        )
+        string[] primvars:s = ["a", "b"] (
+            interpolation = "uniform"
+        )
+        token[] primvars:t = ["a", "b"] (
+            interpolation = "uniform"
+        )
+        asset[] primvars:a = [@a.png@, @b.png@] (
+            interpolation = "uniform"
+        )
+        # UsdSkelImaging has already deformed the points, so nothing reads these.
+        int[] primvars:skel:jointIndices = [0, 0, 0, 1, 1, 1] (
+            interpolation = "vertex"
+        )
+        # A type no category names.
+        timecode[] primvars:tc = [0, 1] (
+            interpolation = "uniform"
+        )
+    }
+
+    # UV sets. With no UV-set names only texCoord2f[] primvars are UV sets; with "st" and "uv*", uv0 is one too, and
+    # neither the uniform uvFace nor the constant uvShift is.
+    def Mesh "UvSets" (
+        inherits = </_Grid>
+    )
+    {
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "faceVarying"
+        )
+        int[] primvars:st:indices = [0, 1, 2, 3, 0, 1, 2, 3]
+        texCoord2f[] primvars:perfuv = [(0, 0), (0.5, 0), (1, 0), (0, 1), (0.5, 1), (1, 1)] (
+            interpolation = "vertex"
+        )
+        texCoord2f[] primvars:faceuv = [(0, 0), (1, 1)] (
+            interpolation = "uniform"
+        )
+        texCoord2f[] primvars:stConst = [(0.5, 0.5)] (
+            interpolation = "constant"
+        )
+        texCoord3f[] primvars:st3 = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)] (
+            interpolation = "faceVarying"
+        )
+        float2[] primvars:uv0 = [(0, 0), (0.5, 0), (1, 0), (0, 1), (0.5, 1), (1, 1)] (
+            interpolation = "vertex"
+        )
+        float2[] primvars:uvFace = [(0, 0), (1, 1)] (
+            interpolation = "uniform"
+        )
+        float2[] primvars:uvShift = [(0.25, 0.75)] (
+            interpolation = "constant"
+        )
+    }
+
+    # The normals attribute per vertex, and primvars:normals per corner, which wins, as UsdGeomMesh specifies.
+    def Mesh "Normals" (
+        inherits = </_Grid>
+    )
+    {
+        normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+            interpolation = "vertex"
+        )
+        normal3f[] primvars:normals = [(0, 0, 2), (0, 0, 2), (0, 0, 2), (0, 0, 2), (0, 1, 1), (0, 1, 1), (0, 1, 1), (0, 1, 1)] (
+            interpolation = "faceVarying"
+        )
+    }
+
+    def Mesh "UniformNormals" (
+        inherits = </_Grid>
+    )
+    {
+        normal3f[] normals = [(0, 0, 1), (0, 1, 0)] (
+            interpolation = "uniform"
+        )
+    }
+
+    # A constant normal applies to every point.
+    def Mesh "ConstantNormals" (
+        inherits = </_Grid>
+    )
+    {
+        normal3f[] primvars:normals = [(0, 0, 1)] (
+            interpolation = "constant"
+        )
+    }
+
+    # A subdivision surface's authored normals are ignored without a diagnostic.
+    def Mesh "SubdividedNormals" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    # Normals that aren't 3-vectors of floats (untransferred-primvar).
+    def Mesh "Float2Normals" (
+        inherits = </_Grid>
+    )
+    {
+        float2[] primvars:normals = [(0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    # The rules' failures: sizes, indices, element size, reserved names, and translated names yielding.
+    def Mesh "Invalid" (
+        inherits = </_Grid>
+    )
+    {
+        # Five values for six points (invalid-primvar).
+        float[] primvars:wrongSize = [0, 1, 2, 3, 4] (
+            interpolation = "vertex"
+        )
+        # Index 9 of two values (invalid-primvar).
+        float[] primvars:badIndex = [5, 6] (
+            interpolation = "faceVarying"
+        )
+        int[] primvars:badIndex:indices = [0, 0, 0, 0, 1, 1, 1, 9]
+        # Seven indices for eight corners (invalid-primvar).
+        float[] primvars:shortIndices = [5, 6] (
+            interpolation = "faceVarying"
+        )
+        int[] primvars:shortIndices:indices = [0, 0, 0, 0, 1, 1, 1]
+        # Two values per point (unsupported-primvar).
+        float[] primvars:pairs = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5] (
+            elementSize = 2
+            interpolation = "vertex"
+        )
+        # Names Blender gives a meaning of its own, and the extension's prefix (untransferred-primvar).
+        bool[] primvars:sharp_face = [1, 0] (
+            interpolation = "uniform"
+        )
+        float[] primvars:proscenium_weight = [0, 1, 2, 3, 4, 5] (
+            interpolation = "vertex"
+        )
+        # custom_normal is reserved, and normals yields that name to it (name-collision), so neither is transferred.
+        float3[] primvars:custom_normal = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+            interpolation = "vertex"
+        )
+        normal3f[] primvars:normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+            interpolation = "vertex"
+        )
+        # velocity isn't reserved, so it is a generic vector, and velocities yields its name (name-collision).
+        vector3f[] primvars:velocity = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)] (
+            interpolation = "vertex"
+        )
+        vector3f[] primvars:velocities = [(1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0)] (
+            interpolation = "vertex"
+        )
+    }
+
+    # Velocities per face: decided as a vector3f[] primvar named velocities, a generic vector on faces.
+    def Mesh "FaceVelocities" (
+        inherits = </_Grid>
+    )
+    {
+        vector3f[] primvars:velocities = [(1, 0, 0), (0, 1, 0)] (
+            interpolation = "uniform"
+        )
+    }
+
+    # Display color per face, on corners and the mesh's active color, and opacity per point, outside 0 to 1 too.
+    def Mesh "DisplayVarying" (
+        inherits = </_Grid>
+    )
+    {
+        color3f[] primvars:displayColor = [(1, 0, 0), (0, 0, 1)] (
+            interpolation = "uniform"
+        )
+        float[] primvars:displayOpacity = [1, 0.5, 0, 1.5, -0.5, 1] (
+            interpolation = "vertex"
+        )
+    }
+
+    # A constant display color and opacity: the object color, with the opacity as alpha, and held on the points of a
+    # mesh whose one copy has it.
+    def Mesh "DisplayConstant" (
+        inherits = </_Grid>
+    )
+    {
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6)] (
+            interpolation = "constant"
+        )
+        float[] primvars:displayOpacity = [0.25] (
+            interpolation = "constant"
+        )
+    }
+
+    # displayColor of another type than color3f[] (untransferred-primvar).
+    def Mesh "DisplayWrongType" (
+        inherits = </_Grid>
+    )
+    {
+        color4f[] primvars:displayColor = [(1, 0, 0, 1), (0, 0, 1, 1)] (
+            interpolation = "uniform"
+        )
+    }
+
+    # Constant primvars, as ID properties on the copy's object, and those that can't be.
+    def Mesh "Constants" (
+        inherits = </_Grid>
+    )
+    {
+        float primvars:cScalar = 0.5 (
+            interpolation = "constant"
+        )
+        float[] primvars:cOneElement = [2] (
+            interpolation = "constant"
+        )
+        float[] primvars:cArray = [1, 2, 3] (
+            interpolation = "constant"
+        )
+        float3[] primvars:cVectors = [(1, 2, 3), (4, 5, 6)] (
+            interpolation = "constant"
+        )
+        matrix4d primvars:cMatrix = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (1, 2, 3, 1)) (
+            interpolation = "constant"
+        )
+        # Indexed and constant: flattened to values[indices[0]], 8.
+        float[] primvars:cIndexed = [7, 8] (
+            interpolation = "constant"
+        )
+        int[] primvars:cIndexed:indices = [1]
+        # 2^40 + 7 keeps its low 32 bits, 7 (narrowed-primvar).
+        int64 primvars:cBig = 1099511627783 (
+            interpolation = "constant"
+        )
+        quatf primvars:cQuat = (1, 0, 0, 0) (
+            interpolation = "constant"
+        )
+        matrix4d[] primvars:cMatrices = [((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))] (
+            interpolation = "constant"
+        )
+        # 64 bytes, one past an ID property name's 63.
+        float primvars:cNameOfSixtyFourBytesThatIsOnePastWhatAnIdPropertyNameCanHoldXXX = 1 (
+            interpolation = "constant"
+        )
+        # Text, at any interpolation: nothing reads it, but it's planned, so an edit updates its copy (unread-primvar).
+        string primvars:cLabel = "left" (
+            interpolation = "constant"
+        )
+        asset primvars:cTexture = @t.png@ (
+            interpolation = "constant"
+        )
+    }
+
+    # Constant primvars inherit: Child takes Parent's tint and its own rough, and not Parent's per-point primvar,
+    # since only constant primvars inherit.
+    def Xform "Parent"
+    {
+        color3f primvars:tint = (1, 0, 0) (
+            interpolation = "constant"
+        )
+        float primvars:rough = 0.2 (
+            interpolation = "constant"
+        )
+        float[] primvars:parentVertex = [0, 1, 2, 3, 4, 5] (
+            interpolation = "vertex"
+        )
+
+        def Mesh "Child" (
+            inherits = </_Grid>
+        )
+        {
+            float primvars:rough = 0.7 (
+                interpolation = "constant"
+            )
+        }
+    }
+}

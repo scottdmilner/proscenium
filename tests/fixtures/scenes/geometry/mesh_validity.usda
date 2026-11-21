@@ -1,7 +1,7 @@
 #usda 1.0
 # F-MESH-VALIDITY: one mesh per case of geometry.md's Mesh Cases, each drawn, a placeholder, or not drawn as the
 # classification gives it. fixtures/geometry.py states each mesh's outcome, codes, and the faces Blender keeps, and
-# tests/bpy_free/test_geometry_fixtures.py checks those against what this layer authors. Meshes author the "none"
+# tests/bpy_free/test_mesh_validity_fixture.py checks those against what this layer authors. Meshes author the "none"
 # scheme unless subdivision is the case, so no subdivision modifier is in play. WrappingCounts' corner counts sum
 # past 32 bits, so only the isolated layer synchronizes this scene: a planner that sums them in an int would read
 # past its arrays.

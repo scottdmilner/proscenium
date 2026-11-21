@@ -45,7 +45,7 @@
 
 **Tests:**
 
-- Focused invalid-data and edge-case fixtures, one per support-matrix row and classification case: `F-MESH-VALIDITY` for the mesh classification.
+- Focused invalid-data and edge-case fixtures, one per support-matrix row and classification case: `F-MESH-VALIDITY` for the mesh classification and `F-PRIMVAR-MATRIX` for the primvar support matrix.
 - Sharing assertions against M4's criteria: equivalent geometry and attribute requirements share resources; differing data remains correct where distinct resources are required.
 - The M5 failure-injection tests, rerun with geometry writes.
 - The end-to-end bounds check (`tests/support/bounds_check.py`) on mesh content: a mesh copy's expected bounds become its evaluated points under its world transform, boxed after transforming (ABND-04), where M7, drawing a mesh as a box of its extent, compares its usable bounds' corners ([M7 plan](../plans/M07-application.md), B6).

@@ -860,5 +860,50 @@ FIXTURES: dict[str, Fixture] = {
                 Case("nonfinite-transform", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("XFORM-15", "XFORM-16"), 1),
             ),
         ),
+        Fixture(
+            "F-PRIMVAR-MATRIX",
+            "Primvar matrix: each rule and category of the primvar support matrix",
+            ("M8",),
+            geometry.primvar_matrix,
+            (
+                # Each category's Blender form and type, first match deciding: points through text and other types.
+                Case(
+                    "categories",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("GEOM-06", "MCLS-02", *(f"PVAR-{n}" for n in range(31, 46)), "PVAR-47"),
+                    1,
+                ),
+                # Each interpolation's domain, and indexed primvars expanded.
+                Case("domains-and-indexing", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("GEOM-07", "PVAR-11", "PVAR-14"), 1),
+                # Wrong sizes and indices, element sizes, precision, narrowed integers, reserved and translated names.
+                Case(
+                    "rules",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("PVAR-16", "PVAR-17", "PVAR-18", "PVAR-19", "PVAR-20", "PVAR-21")
+                    + tuple(f"PVAR-{n}" for n in range(23, 30)),
+                    1,
+                ),
+                # Constant primvars as ID properties, and inherited from an ancestor, only when constant.
+                Case(
+                    "constants",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("GEOM-07", "PVAR-12", "PVAR-15", "PVAR-46"),
+                    1,
+                ),
+                # UV sets with no UV-set names, and with "st" and "uv*".
+                Case(
+                    "uv-sets",
+                    SYNC,
+                    Outcome.COMPLETED_WITH_ISSUES,
+                    ("GEOM-04", "GEOM-13", "GEOM-14", "GEOM-15", "PVAR-34"),
+                    1,
+                ),
+                # Display color and opacity, per face and point, constant, and of another type.
+                Case("display-colors", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("GEOM-05", "PVAR-35", "MCLS-23"), 1),
+            ),
+        ),
     )
 }

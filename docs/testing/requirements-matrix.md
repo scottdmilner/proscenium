@@ -387,14 +387,14 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [GEOM-01](../spec/support/geometry.md#supported-geometry) | Validated polygon topology and point positions. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [GEOM-02](../spec/support/geometry.md#supported-geometry) | Authored normals and a documented generation fallback. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-03](../spec/support/geometry.md#supported-geometry) | Orientation/winding and documented double-sidedness behavior. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
-| [GEOM-04](../spec/support/geometry.md#supported-geometry) | Supported UV sets with their names and meaningful domains. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [GEOM-13](../spec/support/geometry.md#supported-geometry) | A binding's UV-set names, a list of globs, also make a UV set of a float2[] primvar with vertex, varying, or faceVarying interpolation whose whole name matches one of them, case-insensitively. | behavior |  | M8 | 1 / M12 | `F-APPEARANCE-CASES` | Set by M8. |
-| [GEOM-14](../spec/support/geometry.md#supported-geometry) | The default is an empty list, so only texCoord2f[] primvars are UV sets. | behavior |  | M8 | 1 / M12 | `F-APPEARANCE-CASES` | Set by M8. |
-| [GEOM-15](../spec/support/geometry.md#supported-geometry) | In a glob, * matches any run of characters, ? any one character, and every other character itself | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [GEOM-04](../spec/support/geometry.md#supported-geometry) | Supported UV sets with their names and meaningful domains. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [GEOM-13](../spec/support/geometry.md#supported-geometry) | A binding's UV-set names, a list of globs, also make a UV set of a float2[] primvar with vertex, varying, or faceVarying interpolation whose whole name matches one of them, case-insensitively. | behavior |  | M8 | 1 / M12 | `F-APPEARANCE-CASES`, `F-PRIMVAR-MATRIX` | Set by M8. |
+| [GEOM-14](../spec/support/geometry.md#supported-geometry) | The default is an empty list, so only texCoord2f[] primvars are UV sets. | behavior |  | M8 | 1 / M12 | `F-APPEARANCE-CASES`, `F-PRIMVAR-MATRIX` | Set by M8. |
+| [GEOM-15](../spec/support/geometry.md#supported-geometry) | In a glob, * matches any run of characters, ? any one character, and every other character itself | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [GEOM-16](../spec/support/geometry.md#supported-geometry) | A binding's configuration holds the list as uv_set_names, each a non-empty string, sorted and each once | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [GEOM-05](../spec/support/geometry.md#supported-geometry) | displayColor and displayOpacity. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [GEOM-06](../spec/support/geometry.md#supported-geometry) | Supported arbitrary primvars converted into native float, color, and vector attributes. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [GEOM-07](../spec/support/geometry.md#supported-geometry) | Indexed and inherited primvars, and supported domain conversions. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [GEOM-05](../spec/support/geometry.md#supported-geometry) | displayColor and displayOpacity. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [GEOM-06](../spec/support/geometry.md#supported-geometry) | Supported arbitrary primvars converted into native float, color, and vector attributes. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [GEOM-07](../spec/support/geometry.md#supported-geometry) | Indexed and inherited primvars, and supported domain conversions. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [GEOM-08](../spec/support/geometry.md#supported-geometry) | Face-level material assignments. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-09](../spec/support/geometry.md#supported-geometry) | Approximate subdivision, edge creases, and corner sharpness. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
 | [GEOM-10](../spec/support/geometry.md#supported-geometry) | Topology-changing snapshots, discarding obsolete topology-dependent data. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
@@ -410,45 +410,45 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [PVAR-08](../spec/support/geometry.md#representation-feasibility-cases) | Copies of one prototype show their own roots' values, through nested instances, without collapsing into one appearance. | behavior | **high** | M10 | 1 / M12 | `F-APPEARANCE-CASES` | Set by M10. |
 | [PVAR-09](../spec/support/geometry.md#representation-feasibility-cases) | A material that reads them through primvar readers shows each copy's own values | behavior | **high** | M10 | 1 / M12 | `F-APPEARANCE-CASES` | Set by M10. |
 | [PVAR-10](../spec/support/geometry.md#representation-feasibility-cases) | Each face shows its subset's bound material, and an unassigned face the mesh's own binding | behavior |  | M10 | 1 / M12 | `F-APPEARANCE-CASES` | Set by M10. |
-| [PVAR-11](../spec/support/geometry.md#rules-for-every-primvar) | Vertex and varying values are on points, uniform values on faces, and faceVarying values on corners. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-12](../spec/support/geometry.md#rules-for-every-primvar) | A constant value is per drawn copy: an ID property on the copy's object, or an attribute of its instance when it is batched. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [PVAR-11](../spec/support/geometry.md#rules-for-every-primvar) | Vertex and varying values are on points, uniform values on faces, and faceVarying values on corners. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-12](../spec/support/geometry.md#rules-for-every-primvar) | A constant value is per drawn copy: an ID property on the copy's object, or an attribute of its instance when it is batched. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-13](../spec/support/geometry.md#rules-for-every-primvar) | Varying values on a subdivision surface are interpolated as vertex values, an inexact subdivision mapping. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-14](../spec/support/geometry.md#rules-for-every-primvar) | an indexed primvar is expanded to its domain | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-15](../spec/support/geometry.md#rules-for-every-primvar) | Only constant primvars inherit, as in USD. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-16](../spec/support/geometry.md#rules-for-every-primvar) | A primvar's value count, or its index count when indexed, matches its interpolation's element count, and every index is within its values. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-17](../spec/support/geometry.md#rules-for-every-primvar) | A primvar with an elementSize other than 1 isn't transferred | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-18](../spec/support/geometry.md#rules-for-every-primvar) | Double- and half-precision values become 32-bit floats, as Blender holds them, without a diagnostic. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-19](../spec/support/geometry.md#rules-for-every-primvar) | Integers outside 32 bits keep their low 32 bits | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-20](../spec/support/geometry.md#rules-for-every-primvar) | a primvar with one isn't transferred (untransferred-primvar) | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-21](../spec/support/geometry.md#rules-for-every-primvar) | yields that name to a primvar already named so | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [PVAR-14](../spec/support/geometry.md#rules-for-every-primvar) | an indexed primvar is expanded to its domain | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-15](../spec/support/geometry.md#rules-for-every-primvar) | Only constant primvars inherit, as in USD. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-16](../spec/support/geometry.md#rules-for-every-primvar) | A non-constant primvar's value count, or its index count when indexed, matches its interpolation's element count, and every index is within its values. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-17](../spec/support/geometry.md#rules-for-every-primvar) | A primvar with an elementSize other than 1 isn't transferred | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-18](../spec/support/geometry.md#rules-for-every-primvar) | Double- and half-precision values become 32-bit floats, as Blender holds them, without a diagnostic. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-19](../spec/support/geometry.md#rules-for-every-primvar) | Integers outside 32 bits keep their low 32 bits | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-20](../spec/support/geometry.md#rules-for-every-primvar) | a primvar with one isn't transferred (untransferred-primvar) | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-21](../spec/support/geometry.md#rules-for-every-primvar) | yields that name to a primvar already named so | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-22](../spec/support/geometry.md#rules-for-every-primvar) | Each is reported once per USD prim and primvar, counting the prim's drawn copies. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-23](../spec/support/geometry.md#rules-for-every-primvar) | invalid-primvar \| invalid data \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-24](../spec/support/geometry.md#rules-for-every-primvar) | unsupported-primvar \| unsupported \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-25](../spec/support/geometry.md#rules-for-every-primvar) | untransferred-primvar \| unsupported \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-26](../spec/support/geometry.md#rules-for-every-primvar) | unread-primvar \| unsupported \| info | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-27](../spec/support/geometry.md#rules-for-every-primvar) | name-collision \| unsupported \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-28](../spec/support/geometry.md#rules-for-every-primvar) | narrowed-primvar \| lossy conversion \| warning | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-29](../spec/support/geometry.md#rules-for-every-primvar) | no-blender-equivalent \| unsupported \| info | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [PVAR-23](../spec/support/geometry.md#rules-for-every-primvar) | invalid-primvar \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-24](../spec/support/geometry.md#rules-for-every-primvar) | unsupported-primvar \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-25](../spec/support/geometry.md#rules-for-every-primvar) | untransferred-primvar \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-26](../spec/support/geometry.md#rules-for-every-primvar) | unread-primvar \| unsupported \| info | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-27](../spec/support/geometry.md#rules-for-every-primvar) | name-collision \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-28](../spec/support/geometry.md#rules-for-every-primvar) | narrowed-primvar \| lossy conversion \| warning | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-29](../spec/support/geometry.md#rules-for-every-primvar) | no-blender-equivalent \| unsupported \| info | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [PVAR-30](../spec/support/geometry.md#rules-for-every-primvar) | approximated-subdivision \| approximation \| info | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-31](../spec/support/geometry.md#primvar-categories) | The first category that matches a primvar decides it. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-32](../spec/support/geometry.md#primvar-categories) | Points \| point3f[] \| vertex, not indexed \| position | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-33](../spec/support/geometry.md#primvar-categories) | Normals \| normals, or primvars:normals, which wins | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-34](../spec/support/geometry.md#primvar-categories) | UV sets \| texCoord2f[], and a float2[] primvar whose name matches the binding's UV-set names | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-35](../spec/support/geometry.md#primvar-categories) | Display color and opacity \| displayColor (color3f[]) and displayOpacity (float[]) | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-36](../spec/support/geometry.md#primvar-categories) | Velocities \| velocities (vector3f[]) \| vertex or varying \| velocity on points | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-37](../spec/support/geometry.md#primvar-categories) | Accelerations \| accelerations (vector3f[]) | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-38](../spec/support/geometry.md#primvar-categories) | Skinning \| any primvar in the skel: namespace | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-39](../spec/support/geometry.md#primvar-categories) | Colors \| color3f[], color4f[], and their double and half forms | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-40](../spec/support/geometry.md#primvar-categories) | Floats \| float[], double[], half[] | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-41](../spec/support/geometry.md#primvar-categories) | Float vectors \| 2-, 3-, and 4-vectors of floats | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-42](../spec/support/geometry.md#primvar-categories) | Quaternions \| quatf[], quatd[], quath[] | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-43](../spec/support/geometry.md#primvar-categories) | Matrices \| matrix2d[], matrix3d[], matrix4d[] | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-44](../spec/support/geometry.md#primvar-categories) | Integers and booleans \| bool[], uchar[], int[], uint[], int64[], uint64[], int2[] | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-45](../spec/support/geometry.md#primvar-categories) | Text \| strings, tokens, asset paths, and their arrays | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-46](../spec/support/geometry.md#primvar-categories) | Constant primvars \| every type above, constant, inherited | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [PVAR-47](../spec/support/geometry.md#primvar-categories) | Other \| any type not above | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [PVAR-31](../spec/support/geometry.md#primvar-categories) | The first category that matches a primvar decides it. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-32](../spec/support/geometry.md#primvar-categories) | Points \| the points attribute, point3f[] \| vertex, not indexed \| position | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-33](../spec/support/geometry.md#primvar-categories) | Normals \| normals, or primvars:normals, which wins | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-34](../spec/support/geometry.md#primvar-categories) | UV sets \| texCoord2f[], and a float2[] primvar whose name matches the binding's UV-set names | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-35](../spec/support/geometry.md#primvar-categories) | Display color and opacity \| displayColor (color3f[]) and displayOpacity (float[]) | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-36](../spec/support/geometry.md#primvar-categories) | Velocities \| velocities (vector3f[]) \| vertex or varying \| velocity on points | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-37](../spec/support/geometry.md#primvar-categories) | Accelerations \| accelerations (vector3f[]) | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-38](../spec/support/geometry.md#primvar-categories) | Skinning \| any primvar in the skel: namespace | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-39](../spec/support/geometry.md#primvar-categories) | Colors \| color3f[], color4f[], and their double and half forms | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-40](../spec/support/geometry.md#primvar-categories) | Floats \| float[], double[], half[] | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-41](../spec/support/geometry.md#primvar-categories) | Float vectors \| 2-, 3-, and 4-vectors of floats | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-42](../spec/support/geometry.md#primvar-categories) | Quaternions \| quatf[], quatd[], quath[] | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-43](../spec/support/geometry.md#primvar-categories) | Matrices \| matrix2d[], matrix3d[], matrix4d[] | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-44](../spec/support/geometry.md#primvar-categories) | Integers and booleans \| bool[], uchar[], int[], uint[], int64[], uint64[], int2[] | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-45](../spec/support/geometry.md#primvar-categories) | Text \| strings, tokens, asset paths, and their arrays | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-46](../spec/support/geometry.md#primvar-categories) | Constant primvars \| every type above, constant, inherited | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
+| [PVAR-47](../spec/support/geometry.md#primvar-categories) | Other \| any type not above | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [MCLS-01](../spec/support/geometry.md#mesh-classification) | Also classify, for each case, whether the mesh remains supported with an approximation, becomes a placeholder, or fails: | contract |  | M8 | 1 / M8 | — | Set by M8. |
-| [MCLS-02](../spec/support/geometry.md#mesh-classification) | Geometric primvars such as velocities when unused. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-02](../spec/support/geometry.md#mesh-classification) | Geometric primvars such as velocities when unused. | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [MCLS-03](../spec/support/geometry.md#mesh-classification) | No mesh fails a synchronization. | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-04](../spec/support/geometry.md#mesh-classification) | A mesh that can't be drawn becomes a placeholder | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-05](../spec/support/geometry.md#mesh-classification) | Each case is decided at each time code | behavior |  | M8 | 1 / M12 | — | Set by M8. |
@@ -469,7 +469,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCLS-20](../spec/support/geometry.md#mesh-cases) | A tag USD rejects | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-21](../spec/support/geometry.md#mesh-cases) | every tag of that kind (holes, creases, or corners) is dropped, and a token takes its fallback | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-22](../spec/support/geometry.md#mesh-cases) | A crease between two points no edge joins \| supported \| that pair isn't creased | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCLS-23](../spec/support/geometry.md#mesh-cases) | displayOpacity \| supported \| the display color's alpha, as authored, values outside 0 to 1 included | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCLS-23](../spec/support/geometry.md#mesh-cases) | displayOpacity \| supported \| the display color's alpha, as authored, values outside 0 to 1 included | behavior |  | M8 | 1 / M12 | `F-PRIMVAR-MATRIX` | Set by M8. |
 | [MCLS-24](../spec/support/geometry.md#mesh-cases) | invalid-mesh \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-25](../spec/support/geometry.md#mesh-cases) | invalid-faces \| invalid data \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |
 | [MCLS-26](../spec/support/geometry.md#mesh-cases) | faces-left-out \| unsupported \| warning | behavior |  | M8 | 1 / M12 | `F-MESH-VALIDITY` | Set by M8. |

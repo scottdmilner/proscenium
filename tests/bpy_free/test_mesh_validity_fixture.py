@@ -1,4 +1,4 @@
-"""M8's geometry fixtures state what their layers author, by USD's own APIs and geometry.md's rules."""
+"""F-MESH-VALIDITY states what its layer authors, by USD's own APIs and geometry.md's Mesh Cases."""
 
 from __future__ import annotations
 
