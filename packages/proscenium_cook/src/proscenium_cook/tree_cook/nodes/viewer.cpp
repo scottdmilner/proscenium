@@ -3,8 +3,8 @@
 // Layer is the copy its zone's task makes there, of the layer as the chain has left it (tree_cook.cpp). Its Context
 // does nothing yet: only a New Layer Zone's layer has a context to compose over. Unlinked, it has no stage, and reports
 // nothing, since the editor shows that there's nothing to view.
+#include "node_contexts.h"
 #include "nodes/composed_stage.h"
-#include "nodes/node_types.h"
 #include "nodes/viewer_attributes.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE

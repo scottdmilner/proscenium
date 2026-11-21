@@ -23,7 +23,7 @@
 #include "layer_copies.h"
 #include "node_graph.h"
 #include "node_ids.h"
-#include "nodes/node_types.h"
+#include "nodes/node_registry.h"
 #include "task_graph.h"
 #include "tree_reading.h"
 #include "zone_chains.h"

@@ -70,6 +70,7 @@ struct TaskRole {
   NodeFile (*file)(const NodeContext& context) = nullptr;
 };
 
+// A registration's behavior, its alternatives in NodeRole's order (node_definitions.h).
 using NodeBehavior = std::variant<ValueRole, AuthoringRole, ZoneRole, TaskRole>;
 
 }  // namespace proscenium

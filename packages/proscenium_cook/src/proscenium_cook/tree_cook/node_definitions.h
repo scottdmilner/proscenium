@@ -11,6 +11,7 @@
 #include <pxr/usd/sdf/valueTypeName.h>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -50,11 +51,15 @@ std::string LinkProblem(const AttributeDefinition& output, const AttributeDefini
 // Which end of a zone a node type is, from its definition's customData zone; kNone for a node that isn't one.
 enum class ZoneEdge : std::uint8_t { kNone, kBegin, kEnd };
 
+// A node type's role (node_roles.h), from its definition's customData role, in NodeBehavior's order.
+enum class NodeRole : std::uint8_t { kValue, kAuthoring, kZone, kTask };
+
 // One node type's definition.
 struct NodeDefinition {
   PXR_NS::TfToken typeName;  // the class prim's name, and the type name of the type's prims in a tree
   int version = 0;           // its node:version, the newest a tree may author
   std::string doc;
+  std::optional<NodeRole> role;  // none only while loading, for a definition whose role doesn't read
   ZoneEdge zone = ZoneEdge::kNone;
   PXR_NS::TfToken zonePartner;                  // a zone node's: the other end's type; empty for kNone
   std::vector<AttributeDefinition> attributes;  // in the order the definition authors them
@@ -63,17 +68,16 @@ struct NodeDefinition {
   [[nodiscard]] const AttributeDefinition* FindAttribute(const PXR_NS::TfToken& attributeName) const;
 
   // The node's Editable Layer input or output, the link its chain follows; null when it has none.
-  [[nodiscard]] const AttributeDefinition* EditableLayer(AttributeRole role) const;
+  [[nodiscard]] const AttributeDefinition* EditableLayer(AttributeRole attributeRole) const;
 };
 
 // Every node type's definition, keyed by type name.
 class NodeDefinitions {
  public:
   // Loads the definitions file at path. Throws std::invalid_argument, naming every problem, when the file can't be
-  // read, a definition is malformed, or the definitions and the node registry don't name the same node types, or don't
-  // agree on a type's role: a zone's begin or end has a zone's implementation, an authoring node (one with an Editable
-  // Layer input outside a zone) an authoring one, and an authoring node's implementation computes its value outputs,
-  // with no stage, exactly when its definition has them.
+  // read, a definition is malformed, such as a role its shape doesn't fit, or the definitions and the node registry
+  // don't name the same node types, or don't agree on a type's role, or an authoring node's implementation doesn't
+  // compute its value outputs, with no stage, exactly when its definition has them.
   explicit NodeDefinitions(const std::string& path);
 
   // The type's definition, or null for a type the definitions don't hold.

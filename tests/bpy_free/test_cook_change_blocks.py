@@ -63,12 +63,12 @@ def _definitions() -> dict[str, list[str]]:
 
 
 def _registered_hooks() -> set[str]:
-    """The functions node_registry.cpp lists that run inside a zone's block.
+    """The functions the node registry lists (nodes/node_list.cpp) that run inside a zone's block.
 
     Each authoring node's author, and each zone node's startsFrom and finish, the second and third of its ZoneRole's
     four hooks.
     """
-    registry = _strip((SOURCES / "nodes" / "node_registry.cpp").read_text(encoding="utf-8"))
+    registry = _strip((SOURCES / "nodes" / "node_list.cpp").read_text(encoding="utf-8"))
     hooks = {match.group(1) for match in re.finditer(r"AuthoringRole\{\s*(\w+)", registry)}
     for match in re.finditer(r"ZoneRole\{\s*\w+\s*,\s*(\w+)\s*,\s*(\w+)", registry):
         hooks |= {name for name in match.groups() if name != "nullptr"}
@@ -99,7 +99,7 @@ def _downstream_reached(entry_points: set[str]) -> dict[str, set[str]]:
 
 def test_in_block_entry_points_are_found() -> None:
     hooks = _registered_hooks()
-    assert {"AuthorCreatePrim", "NewLayerZoneTemplate", "NewLayerZoneFinish"} <= hooks
+    assert {"AuthorCreatePrim", "NewLayerZoneBeginStartsFrom", "FinishNewLayerZoneEnd"} <= hooks
     definitions = _definitions()
     for name in [*hooks, "CookZone", "CreatePrimSpec", "CopyLayer"]:
         assert name in definitions, name

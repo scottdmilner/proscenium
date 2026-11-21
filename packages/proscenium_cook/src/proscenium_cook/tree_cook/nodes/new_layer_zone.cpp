@@ -12,15 +12,15 @@
 #include <optional>
 #include <string>
 
+#include "node_contexts.h"
 #include "nodes/new_layer_zone_begin_attributes.h"
 #include "nodes/new_layer_zone_end_attributes.h"
-#include "nodes/node_types.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
 
-NodeFile NewLayerZoneFile(const NodeContext& context) {
+NodeFile NewLayerZoneBeginFile(const NodeContext& context) {
   const NewLayerZoneBeginInputs inputs = ReadNewLayerZoneBeginInputs(context.Inputs());
   const TfToken fileName(NewLayerZoneBeginInputs::kFile);
   NodeFile file{{}, fileName};
@@ -33,13 +33,13 @@ NodeFile NewLayerZoneFile(const NodeContext& context) {
   return file;
 }
 
-std::optional<SdfLayerHandle> NewLayerZoneTemplate(const NodeContext& context) {
+std::optional<SdfLayerHandle> NewLayerZoneBeginStartsFrom(const NodeContext& context) {
   // Unlinked, the zone starts empty; linked, from the Template's layer, null when the link brings nothing.
   if (!context.IsLinked(TfToken(NewLayerZoneBeginInputs::kTemplate))) return std::nullopt;
   return ReadNewLayerZoneBeginInputs(context.Inputs()).template_.layer;
 }
 
-void NewLayerZoneFinish(AuthoringContext& context) {
+void FinishNewLayerZoneEnd(AuthoringContext& context) {
   const NewLayerZoneEndInputs inputs = ReadNewLayerZoneEndInputs(context.Inputs());
   // Empty, the layer keeps the Template's defaultPrim, and with no Template it has none; a link that brings nothing
   // has stopped the zone before this.
@@ -47,13 +47,13 @@ void NewLayerZoneFinish(AuthoringContext& context) {
   const SdfPath attribute = context.AttributePath(TfToken(NewLayerZoneEndInputs::kDefaultPrim));
   // A Prim may be /, as a parent, but / is no prim a reference could compose.
   if (inputs.defaultPrim.IsAbsoluteRootPath()) {
-    context.ReportError(DiagnosticCode::kInvalidDefaultPrim,
+    context.ReportError(NewLayerZoneEndDiagnostics::kInvalidDefaultPrim,
                         "Default Prim is /, the layer's root, not a prim: name one, such as /World", attribute);
     return;
   }
   const std::optional<SdfSpecifier> specifier = context.PrimSpecifier(inputs.defaultPrim);
   if (!specifier) {
-    context.ReportError(DiagnosticCode::kInvalidDefaultPrim,
+    context.ReportError(NewLayerZoneEndDiagnostics::kInvalidDefaultPrim,
                         "Default Prim " + inputs.defaultPrim.GetString() + " isn't a prim of the zone's layer",
                         attribute);
     return;
@@ -61,13 +61,13 @@ void NewLayerZoneFinish(AuthoringContext& context) {
   // USD composes an over or a class as the target, so either is authored, with a warning: an over defines no prim
   // unless a sublayer does, and a class is abstract on a stage opened on the layer.
   if (*specifier == SdfSpecifierOver) {
-    context.ReportWarning(DiagnosticCode::kDefaultPrimNotDef,
+    context.ReportWarning(NewLayerZoneEndDiagnostics::kDefaultPrimNotDef,
                           "Default Prim " + inputs.defaultPrim.GetString() +
                               " is an over in the zone's layer, which defines no prim there: a reference composes only "
                               "its opinions",
                           attribute);
   } else if (*specifier == SdfSpecifierClass) {
-    context.ReportWarning(DiagnosticCode::kDefaultPrimNotDef,
+    context.ReportWarning(NewLayerZoneEndDiagnostics::kDefaultPrimNotDef,
                           "Default Prim " + inputs.defaultPrim.GetString() +
                               " is a class: a stage opened on the layer treats it as abstract",
                           attribute);
@@ -78,7 +78,7 @@ void NewLayerZoneFinish(AuthoringContext& context) {
   context.SetLayerField(SdfFieldKeys->DefaultPrim, VtValue(name));
 }
 
-NodeOutputs NewLayerZoneOutputs(const SdfLayerHandle& layer) {
+NodeOutputs ComputeNewLayerZoneEndOutputs(const SdfLayerHandle& layer) {
   NewLayerZoneEndOutputs outputs;
   outputs.layer = layer;
   return WriteNewLayerZoneEndOutputs(outputs);

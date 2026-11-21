@@ -1,15 +1,15 @@
 # `proscenium_cook.tree_cook.nodes`
 
-The node types' implementations: one `.cpp` per node type, holding its role's function and its helpers in an anonymous namespace, with its generated attribute header beside it, and the one list of them all ([plan](../../../../../../docs/plans/cook-module.md#node-types-in-c)).
+The node types' implementations: one `.cpp` per node type, holding the functions its role names and their helpers in an anonymous namespace, with its generated header beside it, and the one list of them all ([plan](../../../../../../docs/plans/cook-module.md#node-types-in-c)). CMake builds every `.cpp` here.
 
-Each `<type>_attributes.h` holds the node type's inputs and properties, and its outputs, each a typed struct naming its attributes, with the reader that fills one and the writer that commits the other. `tools/node_attributes.py render` writes them from `node_definitions.usda`, and its `check`, a pre-commit hook, fails when one is out of date. Don't edit them by hand.
+Each `<type>_attributes.h` holds the node type's inputs and properties, and its outputs, each a typed struct naming its attributes, with the reader that fills one and the writer that commits the other; the declarations of the functions its role and hooks name, which its `.cpp` defines; and its own diagnostic codes, as `<Type>Diagnostics::k<Code>`. `tools/node_attributes.py render` writes them, and `node_list.cpp`, from `node_definitions.usda`, and its `check`, a pre-commit hook, fails when one is out of date. Don't edit them by hand.
 
 An authoring node's author function, and a zone node's Template and finish hooks, run inside their zone's `SdfChangeBlock`, so they call only Sdf and the APIs below it, never a stage, Pcp, Hydra, or USD's schema registry ([Change blocks](../README.md#change-blocks)). Work that needs those goes in a node's outputs hook, which runs before any task, or in a task of its own.
 
 | File | Holds |
 |---|---|
-| `node_registry.h`, `node_registry.cpp` | The one list of node types, each a type name mapped to its role's function. Loading the node definitions checks it against them, each way. |
-| `node_types.h` | Each node type's function, declared for the registry. |
+| `node_registry.h`, `node_registry.cpp` | The registry: the one list of node types, each a type name mapped to its role's functions, and every node type's own diagnostic codes, both in `node_list.cpp`, and looking a type up. Loading the node definitions checks the list against them, each way. |
+| `node_list.cpp` | The registry's list and the node types' codes, generated from the definitions. |
 | `composed_stage.h`, `composed_stage.cpp` | The stage a Stage Output or Viewer composes on its layer, with every payload loaded, kept in the node's cache and returned again while its root layer stays the same. |
 | `create_prim.cpp`, `create_prim_attributes.h` | Create Prim, an authoring node: its prim spec, Parent joined with Name, with an `over` for each missing ancestor, authored through its context, which records each in the edit table; and its Prim output, the new prim's path, computed with no stage before any task runs. Reports a Name that isn't a valid identifier, an empty Parent, a prim the layer already has a spec for, naming the node that wrote it, and a Type that names no registered prim type, as a warning. |
 | `layer_from_file.cpp`, `layer_from_file_attributes.h` | Layer from File, a task: the process's shared copy of the layer at its Path, kept open in its cache between cooks. Reports an empty Path, a missing file, and one that doesn't parse. Its file, identified as `SdfLayer::FindOrOpen` identifies it, is checked against the zones' files. |

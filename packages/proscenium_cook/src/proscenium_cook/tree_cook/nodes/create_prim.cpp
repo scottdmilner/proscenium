@@ -11,8 +11,8 @@
 #include <string>
 #include <utility>
 
+#include "node_contexts.h"
 #include "nodes/create_prim_attributes.h"
-#include "nodes/node_types.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -23,23 +23,24 @@ namespace {
 std::optional<std::pair<DiagnosticCode, std::string>> TypeProblem(const TfToken& type) {
   const TfType schema = UsdSchemaRegistry::GetTypeFromSchemaTypeName(type);
   const std::string quoted = "Type \"" + type.GetString() + "\"";
-  if (schema.IsUnknown()) return std::pair{DiagnosticCode::kUnknownPrimType, quoted + " names no registered schema"};
+  if (schema.IsUnknown())
+    return std::pair{CreatePrimDiagnostics::kUnknownPrimType, quoted + " names no registered schema"};
   switch (UsdSchemaRegistry::GetSchemaKind(schema)) {
     case UsdSchemaKind::ConcreteTyped:
       return std::nullopt;
     case UsdSchemaKind::AbstractBase:
     case UsdSchemaKind::AbstractTyped:
       return std::pair{
-          DiagnosticCode::kNonConcretePrimType,
+          CreatePrimDiagnostics::kNonConcretePrimType,
           quoted + " is an abstract schema, which no prim has as its type; a concrete one derives from it"};
     default:
-      return std::pair{DiagnosticCode::kNonConcretePrimType,
+      return std::pair{CreatePrimDiagnostics::kNonConcretePrimType,
                        quoted + " is an API schema, which Edit Prim applies; a prim's type is a concrete schema"};
   }
 }
 
 // The new prim's path; empty when Parent brings nothing, its link's warning says why, or Name isn't a valid
-// identifier, which CreatePrimPath reports.
+// identifier, which ComputeCreatePrimOutputs reports.
 SdfPath NewPrimPath(const CreatePrimInputs& inputs) {
   if (inputs.parent.IsEmpty() || !SdfPath::IsValidIdentifier(inputs.name)) return {};
   return inputs.parent.AppendChild(TfToken(inputs.name));
@@ -54,7 +55,7 @@ SdfSpecifier SpecifierOf(const TfToken& specifier) {
 
 }  // namespace
 
-NodeOutputs CreatePrimPath(const ValueContext& context) {
+NodeOutputs ComputeCreatePrimOutputs(const ValueContext& context) {
   const CreatePrimInputs inputs = ReadCreatePrimInputs(context.Inputs());
   const TfToken parentName(CreatePrimInputs::kParent);
   // An authored empty Parent names nothing; a linked one that brings nothing has its link's warning.
@@ -64,7 +65,7 @@ NodeOutputs CreatePrimPath(const ValueContext& context) {
   }
   // Valid identifiers include UTF-8 names that USD accepts, such as café.
   if (!SdfPath::IsValidIdentifier(inputs.name)) {
-    context.ReportError(DiagnosticCode::kInvalidPrimName,
+    context.ReportError(CreatePrimDiagnostics::kInvalidPrimName,
                         inputs.name.empty() ? "Name is empty" : "Name \"" + inputs.name + "\" isn't a valid identifier",
                         context.AttributePath(TfToken(CreatePrimInputs::kName)));
   }
@@ -84,7 +85,7 @@ NodeOutputs CreatePrimPath(const ValueContext& context) {
 void AuthorCreatePrim(AuthoringContext& context) {
   const CreatePrimInputs inputs = ReadCreatePrimInputs(context.Inputs());
   const SdfPath path = NewPrimPath(inputs);
-  if (path.IsEmpty()) return;  // CreatePrimPath has reported why, and the chain stops before this node
+  if (path.IsEmpty()) return;  // ComputeCreatePrimOutputs has reported why, and the chain stops before this node
 
   // A spec the layer already has, from the zone's Template or an earlier node, is an error, naming where it came from,
   // except an over an earlier node authored only because a prim it created needed an ancestor: this node takes it, so
@@ -99,7 +100,7 @@ void AuthorCreatePrim(AuthoringContext& context) {
         from = (author->kind == EditKind::kTemplate ? ", copied from the Template by \"" : ", authored by \"") +
                author->nodeId + "\"";
       }
-      context.ReportError(DiagnosticCode::kExistingPrimSpec,
+      context.ReportError(CreatePrimDiagnostics::kExistingPrimSpec,
                           "the zone's layer already has a spec for " + path.GetString() + from,
                           context.AttributePath(TfToken(CreatePrimInputs::kName)));
       return;

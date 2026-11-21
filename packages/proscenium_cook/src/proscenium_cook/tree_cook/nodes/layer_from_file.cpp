@@ -9,8 +9,8 @@
 #include <optional>
 #include <string>
 
+#include "node_contexts.h"
 #include "nodes/layer_from_file_attributes.h"
-#include "nodes/node_types.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -47,7 +47,7 @@ void RunLayerFromFile(TaskContext& context) {
   auto& layer = context.Cache<SdfLayerRefPtr>("layer");
   if (inputs.path.empty()) {
     layer = nullptr;
-    context.ReportError(DiagnosticCode::kMissingPath, "Path names no file", context.AttributePath(pathName));
+    context.ReportError(LayerFromFileDiagnostics::kMissingPath, "Path names no file", context.AttributePath(pathName));
     return;
   }
   const std::optional<std::string> path = context.ExpandPath(inputs.path, pathName);
@@ -64,10 +64,10 @@ void RunLayerFromFile(TaskContext& context) {
     const std::string errors = ErrorText(mark);
     mark.Clear();
     if (!found) {
-      context.ReportError(DiagnosticCode::kFileNotFound, "no file at \"" + *path + "\"",
+      context.ReportError(LayerFromFileDiagnostics::kFileNotFound, "no file at \"" + *path + "\"",
                           context.AttributePath(pathName));
     } else {
-      context.ReportError(DiagnosticCode::kUnreadableFile,
+      context.ReportError(LayerFromFileDiagnostics::kUnreadableFile,
                           "\"" + *path + "\" isn't a layer USD reads" + (errors.empty() ? "" : ": " + errors),
                           context.AttributePath(pathName));
     }

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -213,30 +214,65 @@ void CheckZonePartners(const std::unordered_map<TfToken, NodeDefinition, TfToken
   }
 }
 
-// The definition and its implementation agree on its role: a zone's begin or end has a zone's implementation, and an
-// authoring node, one outside a zone with an Editable Layer input, an authoring one. An authoring node's outputs other
-// than its Editable Layer are computed by its implementation's outputs hook, which gets no stage, so they never read
-// it (docs/plans/cook-module.md "Edges between tasks"): it has the hook exactly when the definition has such outputs.
-void CheckRole(const NodeDefinition& definition, const NodeBehavior& behavior, std::vector<std::string>& problems) {
+// The class prim's role (node_roles.h), which its shape must fit: a zone's begin or end, and only it, is a zone node,
+// an authoring node has an Editable Layer input, and a value node or a task has none.
+void ReadRole(const SdfPrimSpecHandle& prim, NodeDefinition& definition, std::vector<std::string>& problems) {
   const std::string& type = definition.typeName.GetString();
-  if ((definition.zone != ZoneEdge::kNone) != std::holds_alternative<ZoneRole>(behavior)) {
-    problems.push_back(type + ": a zone's begin or end, and only one, has a zone's implementation");
+  const std::string role = ReadString(prim->GetCustomData(), "role", type, problems);
+  static const std::array<std::pair<const char*, NodeRole>, 4> kRoles{{
+      {"value", NodeRole::kValue},
+      {"authoring", NodeRole::kAuthoring},
+      {"zone", NodeRole::kZone},
+      {"task", NodeRole::kTask},
+  }};
+  const auto found = std::find_if(kRoles.begin(), kRoles.end(), [&](const auto& entry) { return role == entry.first; });
+  if (found == kRoles.end()) {
+    problems.push_back(type + R"(: customData role must be "value", "authoring", "zone", or "task")");
+    return;
   }
-  const bool authors = definition.zone == ZoneEdge::kNone && definition.EditableLayer(AttributeRole::kInput) != nullptr;
-  const auto* authoring = std::get_if<AuthoringRole>(&behavior);
-  if (authors != (authoring != nullptr)) {
-    problems.push_back(type +
-                       ": an authoring node, with an Editable Layer input outside a zone, and only one, has an " +
-                       "authoring implementation");
+  const NodeRole read = found->second;
+  definition.role = read;
+  if ((read == NodeRole::kZone) != (definition.zone != ZoneEdge::kNone)) {
+    problems.push_back(type + ": a zone's begin or end, and only one, has the zone role");
   }
-  if (authoring == nullptr) return;
+  const bool takesEditableLayer = definition.EditableLayer(AttributeRole::kInput) != nullptr;
+  if (read == NodeRole::kAuthoring && !takesEditableLayer) {
+    problems.push_back(type + ": an authoring node has an Editable Layer input, its chain's");
+  }
+  if ((read == NodeRole::kValue || read == NodeRole::kTask) && takesEditableLayer) {
+    problems.push_back(type + ": a value node or a task has no Editable Layer input; an authoring node does");
+  }
+}
+
+// The definition and its implementation agree on its role. An authoring node's or a zone's outputs other than its
+// Editable Layer are computed by its implementation's outputs hook (an authoring node's gets no stage, so they never
+// read it: docs/plans/cook-module.md "Edges between tasks"), so it has the hook exactly when the definition has such
+// outputs; and only a zone's end has them, since only an end's hook runs. A definition whose role didn't read has
+// that problem already, and none here.
+void CheckRole(const NodeDefinition& definition, const NodeBehavior& behavior, std::vector<std::string>& problems) {
+  if (!definition.role) return;
+  const std::string& type = definition.typeName.GetString();
+  // NodeBehavior's alternatives are in NodeRole's order.
+  if (behavior.index() != static_cast<std::size_t>(*definition.role)) {
+    problems.push_back(type + ": its implementation is another role's than its definition's");
+    return;
+  }
   const bool hasValueOutputs =
       std::any_of(definition.attributes.begin(), definition.attributes.end(), [](const AttributeDefinition& attribute) {
         return attribute.role == AttributeRole::kOutput && attribute.kind != SocketKind::kEditableLayer;
       });
-  if (hasValueOutputs != (authoring->outputs != nullptr)) {
-    problems.push_back(type + ": an authoring node's implementation computes its value outputs, with no stage, " +
-                       "exactly when its definition has them");
+  if (const auto* authoring = std::get_if<AuthoringRole>(&behavior)) {
+    if (hasValueOutputs != (authoring->outputs != nullptr)) {
+      problems.push_back(type + ": an authoring node's implementation computes its value outputs, with no stage, " +
+                         "exactly when its definition has them");
+    }
+  } else if (const auto* zone = std::get_if<ZoneRole>(&behavior)) {
+    if (hasValueOutputs && definition.zone == ZoneEdge::kBegin) {
+      problems.push_back(type + ": a zone's begin has no outputs but its Editable Layer; its end does");
+    } else if (hasValueOutputs != (zone->outputs != nullptr)) {
+      problems.push_back(type + ": a zone's implementation computes its end's outputs exactly when its definition " +
+                         "has them");
+    }
   }
 }
 
@@ -272,6 +308,7 @@ NodeDefinition ReadDefinition(const SdfPrimSpecHandle& prim, std::vector<std::st
   if (definition.version == 0) problems.push_back(type + ": node:version must be an int of at least 1");
   CheckPassThroughs(definition, problems);
   CheckEditableLayers(definition, problems);
+  ReadRole(prim, definition, problems);
   return definition;
 }
 
@@ -312,10 +349,10 @@ const AttributeDefinition* NodeDefinition::FindAttribute(const TfToken& attribut
   return found == attributes.end() ? nullptr : &*found;
 }
 
-const AttributeDefinition* NodeDefinition::EditableLayer(AttributeRole role) const {
+const AttributeDefinition* NodeDefinition::EditableLayer(AttributeRole attributeRole) const {
   const auto found =
       std::find_if(attributes.begin(), attributes.end(), [&](const AttributeDefinition& attributeDefinition) {
-        return attributeDefinition.role == role && attributeDefinition.kind == SocketKind::kEditableLayer;
+        return attributeDefinition.role == attributeRole && attributeDefinition.kind == SocketKind::kEditableLayer;
       });
   return found == attributes.end() ? nullptr : &*found;
 }

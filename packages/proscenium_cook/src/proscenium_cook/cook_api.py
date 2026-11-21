@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import tree_cook
-from .cook_results import CookResult, DiagnosticCode, NodeDiagnostic, NodeReport, Severity
+from .cook_results import CookResult, NodeDiagnostic, NodeReport, Severity
+from .diagnostic_codes import DiagnosticCode
 
 if TYPE_CHECKING:
     from pxr import Usd

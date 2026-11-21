@@ -1,7 +1,9 @@
 #usda 1.0
 # Malformed node definitions, one problem each, for the cook's loader: each type is named for its problem. None has an
-# implementation, which the loader reports too, but CreatePrim and LayerFromFile, which disagree with their
-# implementations' roles: CreatePrim has no Prim output, and LayerFromFile has an Editable Layer input.
+# implementation, which the loader reports too, but Prim, CreatePrim, LayerFromFile, NewLayerZoneEnd, and StageOutput,
+# which disagree with their implementations: Prim's role isn't its implementation's, CreatePrim has no Prim output,
+# LayerFromFile, a task, has an Editable Layer input, NewLayerZoneEnd has no Layer output for its outputs hook, and
+# StageOutput has no role. Most have no role, which the loader reports too.
 
 def "NotAClass"
 {
@@ -201,7 +203,43 @@ class "ClosedMenuWithoutItems"
     )
 }
 
-class "CreatePrim"
+class "NoRole"
+{
+    int node:version = 1
+}
+
+class "ZoneRoleOutsideZone" (
+    customData = {
+        string role = "zone"
+    }
+)
+{
+    int node:version = 1
+}
+
+class "AuthoringWithoutEditableLayer" (
+    customData = {
+        string role = "authoring"
+    }
+)
+{
+    int node:version = 1
+}
+
+class "Prim" (
+    customData = {
+        string role = "task"
+    }
+)
+{
+    int node:version = 1
+}
+
+class "CreatePrim" (
+    customData = {
+        string role = "authoring"
+    }
+)
 {
     int node:version = 1
     opaque inputs:editableLayer (
@@ -216,7 +254,11 @@ class "CreatePrim"
     )
 }
 
-class "LayerFromFile"
+class "LayerFromFile" (
+    customData = {
+        string role = "task"
+    }
+)
 {
     int node:version = 1
     opaque inputs:editableLayer (
@@ -224,4 +266,25 @@ class "LayerFromFile"
             string socket = "EditableLayer"
         }
     )
+}
+
+class "NewLayerZoneEnd" (
+    customData = {
+        string role = "zone"
+        string zone = "end"
+        string zonePartner = "NewLayerZoneBegin"
+    }
+)
+{
+    int node:version = 1
+    opaque inputs:editableLayer (
+        customData = {
+            string socket = "EditableLayer"
+        }
+    )
+}
+
+class "StageOutput"
+{
+    int node:version = 1
 }

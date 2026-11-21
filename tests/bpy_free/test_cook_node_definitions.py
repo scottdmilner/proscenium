@@ -18,9 +18,9 @@ SHIPPED_DEFINITIONS = Path(proscenium_cook.__file__).parent / "node_definitions.
 
 
 def test_shipped_definitions_match_the_registry() -> None:
-    # Loading checks each definition against the registry and the reverse, and that a zone's begin and end, and only
-    # they, have a zone's implementation, that each authoring node has an authoring one, and that Create Prim's computes
-    # its Prim with no stage: step 8's types (docs/plans/cook-module.md).
+    # Loading checks each definition against the registry and the reverse, that each type's role fits its shape and
+    # is its implementation's, and that Create Prim's computes its Prim with no stage: step 8's types
+    # (docs/plans/cook-module.md).
     assert NodeDefinitions(str(SHIPPED_DEFINITIONS)).type_names() == [
         "CreatePrim",
         "LayerFromFile",
@@ -63,8 +63,14 @@ def test_definitions_without_implementations_are_refused(tmp_path: Path) -> None
         ("EditableLayerOutputTaken", "only a Layer input also takes an Editable Layer"),
         ("ClosedMenuWithoutItems", "only a menu is closed"),
         # Registered types defined against their implementations' roles:
+        ("NoRole", 'customData role must be "value", "authoring", "zone", or "task"'),
+        ("ZoneRoleOutsideZone", "a zone's begin or end, and only one, has the zone role"),
+        ("AuthoringWithoutEditableLayer", "an authoring node has an Editable Layer input"),
+        ("Prim", "its implementation is another role's than its definition's"),
         ("CreatePrim", "computes its value outputs, with no stage, exactly when its definition has them"),
-        ("LayerFromFile", "and only one, has an authoring implementation"),
+        ("LayerFromFile", "a value node or a task has no Editable Layer input"),
+        ("NewLayerZoneEnd", "a zone's implementation computes its end's outputs exactly when its definition has them"),
+        ("StageOutput", 'customData role must be "value", "authoring", "zone", or "task"'),
     ],
 )
 def test_malformed_definition_names_its_problem(tmp_path: Path, type_name: str, problem: str) -> None:
@@ -72,3 +78,11 @@ def test_malformed_definition_names_its_problem(tmp_path: Path, type_name: str, 
     with pytest.raises(ValueError, match="malformed") as raised:
         NodeDefinitions(str(definitions))
     assert [line for line in str(raised.value).splitlines() if line.startswith(type_name) and problem in line]
+
+
+def test_definition_without_a_role_is_not_compared_with_its_implementation(tmp_path: Path) -> None:
+    # StageOutput, registered as a task, has no role: that is its problem, and its implementation isn't.
+    definitions = copy_scene(Scene.COOK_DEFINITIONS, tmp_path) / "malformed_node_definitions.usda"
+    with pytest.raises(ValueError, match="malformed") as raised:
+        NodeDefinitions(str(definitions))
+    assert not [line for line in str(raised.value).splitlines() if line.startswith("StageOutput: its implementation")]

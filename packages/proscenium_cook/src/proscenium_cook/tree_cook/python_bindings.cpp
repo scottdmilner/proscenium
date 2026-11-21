@@ -15,6 +15,7 @@
 #include "cook_diagnostics.h"
 #include "node_definitions.h"
 #include "node_ids.h"
+#include "nodes/node_registry.h"
 #include "python_error_translation.h"
 #include "tree_cook.h"
 
@@ -30,7 +31,8 @@ bp::tuple UsdVersion() { return bp::make_tuple(PXR_MAJOR_VERSION, PXR_MINOR_VERS
 
 bp::list DiagnosticCodes() {
   bp::list codes;
-  for (const DiagnosticCode code : kDiagnosticCodes) codes.append(std::string(DiagnosticCodeName(code)));
+  for (const DiagnosticCode code : kCookDiagnosticCodes) codes.append(std::string(code.name()));
+  for (const DiagnosticCode code : NodeDiagnosticCodes()) codes.append(std::string(code.name()));
   return codes;
 }
 
@@ -76,9 +78,8 @@ std::shared_ptr<TreeCook> NewTreeCook(const UsdStageRefPtr& treeStage, const std
 
 // A diagnostic as (severity, code, message, source_path), source_path empty for none.
 bp::tuple DiagnosticTuple(const NodeDiagnostic& diagnostic) {
-  return bp::make_tuple(std::string(SeverityName(diagnostic.severity)),
-                        std::string(DiagnosticCodeName(diagnostic.code)), diagnostic.message,
-                        diagnostic.sourcePath.GetString());
+  return bp::make_tuple(std::string(SeverityName(diagnostic.severity)), std::string(diagnostic.code.name()),
+                        diagnostic.message, diagnostic.sourcePath.GetString());
 }
 
 bp::list DiagnosticTuples(const std::vector<NodeDiagnostic>& diagnostics) {
