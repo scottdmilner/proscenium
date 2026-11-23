@@ -27,6 +27,7 @@
 #include "task_graph.h"
 #include "tree_reading.h"
 #include "zone_chains.h"
+#include "zone_tables.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -402,12 +403,14 @@ class CookPass {
       if (role.outputs != nullptr) outputs_[endIndex] = role.outputs(layer);
     });
 
-    // 4. The tables describe the layer as it was last committed, so they're kept beside it, and the begin reports them.
+    // 4. The tables describe the layer as it was last committed, so they're kept beside it, and the begin reports them
+    // (zone_tables.h).
     auto& keptWrites = CacheOf(zone.begin).Get<WriteTable>("writeTable");
     keptWrites = std::move(writeTable);
     auto& keptEdits = CacheOf(zone.begin).Get<EditTable>("editTable");
     keptEdits = std::move(editTable);
-    ReportTables(begin, keptWrites, keptEdits);
+    VtDictionary reportData = ZoneReportData(keptWrites, keptEdits);
+    if (!reportData.empty()) result_.nodeReports[begin.id].reportData = std::move(reportData);
   }
 
   // Starts a zone's scratch layer from its begin (StartZone), returning the write table for what it copied, or nothing
@@ -445,16 +448,6 @@ class CookPass {
     return !diagnostics_.HasError(node.id);
   }
 
-  // Gives the Template's content, copied into the layer, to the begin in the edit table: each prim spec, a spec inside
-  // a variant keyed by its path there, such as /A{look=red}Child, and each layer metadata field.
-  static void RecordTemplate(const SdfLayerHandle& layer, const std::string& beginId, EditTable& editTable) {
-    const EditAuthor begin{beginId, EditKind::kTemplate};
-    layer->Traverse(SdfPath::AbsoluteRootPath(), [&](const SdfPath& path) {
-      if (path.IsPrimPath()) editTable.primSpecs[path] = begin;
-    });
-    for (const TfToken& field : layer->GetPseudoRoot()->ListInfoKeys()) editTable.layerFields[field] = begin;
-  }
-
   // Fills a zone's empty scratch layer, before its chain runs, with a copy of the layer its begin starts from (a New
   // Layer Zone's Template), and returns the write table for the paths in that copy. A zone whose begin starts from
   // nothing stays empty, with an empty table. Returns nothing when the begin's start brings nothing, such as a
@@ -489,30 +482,6 @@ class CookPass {
       table.insert(sourceTable.begin(), sourceTable.end());
     }
     return table;
-  }
-
-  // The begin's report data, its zone's tables (docs/phase3/node-tree.md "Provenance"): anchoredPaths, the asset paths
-  // its layer holds anchored, each mapped to the path as authored, which Write makes relative to the zone's file; and
-  // primSpecs and layerFields, each prim spec's path and each layer metadata field mapped to the node ID of the node
-  // that wrote it.
-  void ReportTables(const TreeNode& begin, const WriteTable& writeTable, const EditTable& editTable) {
-    if (writeTable.empty() && editTable.primSpecs.empty() && editTable.layerFields.empty()) return;
-    VtDictionary& reportData = result_.nodeReports[begin.id].reportData;
-    if (!writeTable.empty()) {
-      VtDictionary anchored;
-      for (const auto& [path, authored] : writeTable) anchored[path] = VtValue(authored);
-      reportData["anchoredPaths"] = VtValue(anchored);
-    }
-    if (!editTable.primSpecs.empty()) {
-      VtDictionary primSpecs;
-      for (const auto& [path, author] : editTable.primSpecs) primSpecs[path.GetString()] = VtValue(author.nodeId);
-      reportData["primSpecs"] = VtValue(primSpecs);
-    }
-    if (!editTable.layerFields.empty()) {
-      VtDictionary layerFields;
-      for (const auto& [field, author] : editTable.layerFields) layerFields[field.GetString()] = VtValue(author.nodeId);
-      reportData["layerFields"] = VtValue(layerFields);
-    }
   }
 
   const TreeNodes& tree_;

@@ -88,6 +88,7 @@ Python_add_library(_cook MODULE WITH_SOABI
   tree_reading.cpp
   value_types.cpp
   zone_chains.cpp
+  zone_tables.cpp
 )
 proscenium_compile_settings(_cook)
 # Sources include the cook's headers from this directory, wherever they sit: "node_input_reader.h".
