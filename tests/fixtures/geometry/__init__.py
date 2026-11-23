@@ -32,6 +32,7 @@ from .primvars import (
     primvar_matrix,
     widened,
 )
+from .sharing import SHARING_PAIRS, MeshSharingScene, mesh_sharing
 from .subdivision_surfaces import (
     CATMULL_CLARK,
     KEEP_CORNERS,
@@ -69,6 +70,7 @@ __all__ = [
     "POINT",
     "QUATERNION",
     "RENDER_LEVELS",
+    "SHARING_PAIRS",
     "SIMPLE",
     "SMOOTH_ALL",
     "UV_SET_NAMES",
@@ -81,6 +83,7 @@ __all__ = [
     "GeomSubsetsScene",
     "MeshForm",
     "MeshOutcome",
+    "MeshSharingScene",
     "MeshValidityScene",
     "MeshVariation",
     "PrimvarMatrixScene",
@@ -97,6 +100,7 @@ __all__ = [
     "batches",
     "code_set",
     "geom_subsets",
+    "mesh_sharing",
     "mesh_validity",
     "primvar_matrix",
     "subdivision",

@@ -245,6 +245,11 @@ Each phase ends with a review by the user before the next starts. Each phase lis
     - **M7's tests are unaffected:** they apply only `steps`, and the scene gains no prim, so its initial copies, M7's eight Blender tests that walk the steps, and the plan-diff test stand. Adding prims would have changed what those tests expect; the meshes already in the scene sufficed.
   - **`F-APPEARANCE-CASES` gains M8's cases:** equal content (PVAR-05), named UVs with and without UV-set names (PVAR-06, GEOM-13, GEOM-14), and mesh display color (PVAR-07), and joins M8. Their rows already listed the fixture, and its scene, from M4, holds each case.
 
+- **A9, oracles and M8 started** (2026-11-21), in two commits. Adding M8 to `started` asked for 154 oracles and a fixture for 16 behavior rows no fixture covered. The first commit adds the fixtures they lacked:
+  - **`F-MESH-SHARING`** (`mesh_sharing.usda`, generator `geometry/sharing.py`), for SHARE-01 and MCON-01 to MCON-10: pairs of meshes outside instances, each a quad of its own width so no two pairs share, equal in content or differing in one aspect Mesh Content covers. Five pairs share: equal, equal once a repeated face is left out, equal once a left-handed face is reversed, equal held colors, and double values equal to float ones as Blender holds them. Six don't: a point, a subset's slot, an attribute, held colors, the scheme, and `doubleSided`. One pair differs only in what each copy holds, its transform, a constant primvar, its material, and its purpose, and shares. The test derives the groups from what the layer authors by Mesh Content's key. Cases: equal content, differing content, and per copy.
+  - **`F-BATCHES` gains Flutter,** a prototype whose points are sampled at 0 and 10, drawn by three instances, for CHG-46: its batch keeps its key at both time codes, since a varying mesh keys on its source, while its mesh is replaced.
+  - **MCON-08, hashes that collide, has no scene that makes a collision.** `F-MESH-SHARING`'s differing pairs show that unequal content never shares; that a collision doesn't either is left to the content table's own test in B5, which the second commit's oracle says.
+
 ### Phase B — Mesh content in the snapshot and plan
 
 1. **The schema-translator seam** (settled 7), as a refactor with no change in behavior that lands before any mesh content does:

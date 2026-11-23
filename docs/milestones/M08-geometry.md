@@ -46,7 +46,7 @@
 **Tests:**
 
 - Focused invalid-data and edge-case fixtures, one per support-matrix row and classification case: `F-MESH-VALIDITY` for the mesh classification, `F-PRIMVAR-MATRIX` for the primvar support matrix, `F-GEOM-SUBSETS` for face subsets, `F-SUBDIVISION` for subdivision surfaces, and `F-VARYING-MESH` for meshes that vary over time.
-- Sharing assertions against M4's criteria: equivalent geometry and attribute requirements share resources; differing data remains correct where distinct resources are required. `F-APPEARANCE-CASES` displays M4's cases that M8 delivers: equal content, named UVs, and mesh display color.
+- Sharing assertions against M4's criteria: equivalent geometry and attribute requirements share resources; differing data remains correct where distinct resources are required. `F-MESH-SHARING` pairs meshes equal in content or differing in one aspect of it, and `F-APPEARANCE-CASES` displays M4's cases that M8 delivers: equal content, named UVs, and mesh display color.
 - The M5 failure-injection tests, rerun with geometry writes.
 - The end-to-end bounds check (`tests/support/bounds_check.py`) on mesh content: a mesh copy's expected bounds become its evaluated points under its world transform, boxed after transforming (ABND-04), where M7, drawing a mesh as a box of its extent, compares its usable bounds' corners ([M7 plan](../plans/M07-application.md), B6).
 - Incremental refresh of geometry changes: points, topology, normals, and primvars, each equal to a clean rebuild, rewriting only the affected meshes, on `F-EDIT-SEQUENCE`'s mesh steps.

@@ -80,6 +80,7 @@ tests/
     │   ├── subdivision_surfaces.py  F-SUBDIVISION
     │   ├── varying.py        F-VARYING-MESH
     │   ├── batching.py       F-BATCHES
+    │   ├── sharing.py        F-MESH-SHARING
     │   └── registry_entries.py      their entries in the registry
     ├── production_like.py    the smaller generated CI fixture
     └── scenes/               static layers the generators copy

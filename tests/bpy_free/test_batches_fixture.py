@@ -103,3 +103,14 @@ def test_pebble_is_one_prim_drawn_three_times(scene: geometry.BatchesScene) -> N
         if identity[1][0].startswith(f"{geometry.WORLD}/Trio")
     }
     assert len(prototypes) == 1
+
+
+def test_varying_batch(scene: geometry.BatchesScene) -> None:
+    # Flutter's mesh varies, so its key is its source and its batch the same at each time code, though its points
+    # differ there.
+    assert scene.varying_batch in scene.batches
+    copy = sorted(scene.varying_batch)[0]
+    mesh = UsdGeom.Mesh(scene.stage.GetPrimAtPath(copy[0]).GetPrimInPrototype())
+    first, second = scene.resynchronized_time_codes
+    assert mesh.GetPointsAttr().Get(first) != mesh.GetPointsAttr().Get(second)
+    assert mesh.GetPointsAttr().GetNumTimeSamples() > 1

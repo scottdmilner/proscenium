@@ -270,6 +270,35 @@ def Xform "World"
         double3 xformOp:translate = (3, 12, 0)
         uniform token[] xformOpOrder = ["xformOp:translate"]
     }
+    # --- Three copies of Flutter, whose points vary: a batch at every time code, keyed by Flutter's mesh prim, so
+    # synchronizing at 10 after 0 keeps the batch and replaces its mesh. ---
+
+    def Xform "Flutter1" (
+        instanceable = true
+        references = </Flutter>
+    )
+    {
+        double3 xformOp:translate = (0, 14, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Flutter2" (
+        instanceable = true
+        references = </Flutter>
+    )
+    {
+        double3 xformOp:translate = (1, 14, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Flutter3" (
+        instanceable = true
+        references = </Flutter>
+    )
+    {
+        double3 xformOp:translate = (2, 14, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
 }
 
 # --- Prototypes, each one mesh but Kit ---
@@ -360,5 +389,20 @@ class Xform "Shell"
         int[] faceVertexCounts = [3]
         int[] faceVertexIndices = [0, 1, 2]
         point3f[] points = [(0, 0, 0), (0.4, 0, 0), (0.4, 0.4, 0)]
+    }
+}
+
+class Xform "Flutter"
+{
+    def Mesh "Mesh"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(0, 0, 0), (0.2, 0, 0), (0.2, 0.2, 0)]
+        point3f[] points.timeSamples = {
+            0: [(0, 0, 0), (0.2, 0, 0), (0.2, 0.2, 0)],
+            10: [(0, 0, 0), (0.2, 0, 0), (0.2, 0.2, 0.2)],
+        }
     }
 }

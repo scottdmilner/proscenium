@@ -355,7 +355,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [CHG-43](../spec/change-matrix.md#cases) | A batched copy's transform, or its constant primvars' values, changed, or a copy joining or leaving a batch whose key is unchanged \| | behavior |  | M8 | 1 / M12 | `F-BATCHES` | Set by M8. |
 | [CHG-44](../spec/change-matrix.md#cases) | A batched copy's batch key changed: its content, destinations, constant-primvar signature, object color, or rank among coincident copies \| | behavior |  | M8 | 1 / M12 | `F-BATCHES` | Set by M8. |
 | [CHG-45](../spec/change-matrix.md#cases) | A group's size crossed the batch minimum \| | behavior |  | M8 | 1 / M12 | `F-BATCHES` | Set by M8. |
-| [CHG-46](../spec/change-matrix.md#cases) | A batch's shared mesh replaced at an unchanged key, as when a time-varying mesh's content changes at another time code \| | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [CHG-46](../spec/change-matrix.md#cases) | A batch's shared mesh replaced at an unchanged key, as when a time-varying mesh's content changes at another time code \| | behavior |  | M8 | 1 / M12 | `F-BATCHES` | Set by M8. |
 ## spec/support/transforms.md
 
 | ID | Requirement | Kind | Risk | Delivery | Phase / qualified by | Fixtures | Test or oracle |
@@ -505,16 +505,16 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [MCLS-54](../spec/support/geometry.md#face-subsets) | The family's type doesn't change the assignment. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-55](../spec/support/geometry.md#face-subsets) | A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (invalid-subset) and assigned as its subsets give. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
 | [MCLS-56](../spec/support/geometry.md#face-subsets) | Other families aren't read for slots. | behavior |  | M8 | 1 / M12 | `F-GEOM-SUBSETS` | Set by M8. |
-| [MCON-01](../spec/support/geometry.md#mesh-content) | Drawn copies whose meshes have equal content share one mesh datablock | behavior |  | M8 | 1 / M12 | `F-VARYING-MESH` | Set by M8. |
-| [MCON-02](../spec/support/geometry.md#mesh-content) | its points, faces, and corners, after faces are left out and left-handed faces reversed; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCON-03](../spec/support/geometry.md#mesh-content) | each face's material slot, from its subsets; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCON-04](../spec/support/geometry.md#mesh-content) | every transferred attribute, by name, Blender type, domain, and values | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCON-05](../spec/support/geometry.md#mesh-content) | its held display color; | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCON-06](../spec/support/geometry.md#mesh-content) | its Subdivision Surface modifier's settings, which the objects showing it take, and its doubleSided. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCON-07](../spec/support/geometry.md#mesh-content) | Values are compared as Blender holds them, so double-precision values that become equal 32-bit floats are equal content. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCON-08](../spec/support/geometry.md#mesh-content) | Content is compared by a hash and then value by value, so meshes whose hashes collide never share. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCON-09](../spec/support/geometry.md#mesh-content) | A mesh's content leaves out what differs per drawn copy | behavior |  | M8 | 1 / M12 | — | Set by M8. |
-| [MCON-10](../spec/support/geometry.md#mesh-content) | So a constant primvar never splits a mesh. | behavior |  | M8 | 1 / M12 | — | Set by M8. |
+| [MCON-01](../spec/support/geometry.md#mesh-content) | Drawn copies whose meshes have equal content share one mesh datablock | behavior |  | M8 | 1 / M12 | `F-VARYING-MESH`, `F-MESH-SHARING` | Set by M8. |
+| [MCON-02](../spec/support/geometry.md#mesh-content) | its points, faces, and corners, after faces are left out and left-handed faces reversed; | behavior |  | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
+| [MCON-03](../spec/support/geometry.md#mesh-content) | each face's material slot, from its subsets; | behavior |  | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
+| [MCON-04](../spec/support/geometry.md#mesh-content) | every transferred attribute, by name, Blender type, domain, and values | behavior |  | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
+| [MCON-05](../spec/support/geometry.md#mesh-content) | its held display color; | behavior |  | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
+| [MCON-06](../spec/support/geometry.md#mesh-content) | its Subdivision Surface modifier's settings, which the objects showing it take, and its doubleSided. | behavior |  | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
+| [MCON-07](../spec/support/geometry.md#mesh-content) | Values are compared as Blender holds them, so double-precision values that become equal 32-bit floats are equal content. | behavior |  | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
+| [MCON-08](../spec/support/geometry.md#mesh-content) | Content is compared by a hash and then value by value, so meshes whose hashes collide never share. | behavior |  | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
+| [MCON-09](../spec/support/geometry.md#mesh-content) | A mesh's content leaves out what differs per drawn copy | behavior |  | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
+| [MCON-10](../spec/support/geometry.md#mesh-content) | So a constant primvar never splits a mesh. | behavior |  | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
 | [MCON-11](../spec/support/geometry.md#mesh-content) | A mesh whose points, topology, or primvars vary over time also holds its source prim in its content, so it shares only among the copies of that prim. | behavior |  | M8 | 1 / M12 | `F-VARYING-MESH` | Set by M8. |
 ## spec/support/instancing.md
 
@@ -528,7 +528,7 @@ is filled in by its delivering milestone before implementation. **High** risk ma
 | [INST-07](../spec/support/instancing.md#supported-instancing) | Per-instance displayColor, inherited material assignments, and named primvars driving supported material inputs. | behavior | **high** | M10 | 1 / M12 | `F-NESTED-STRESS` | Set by M10. |
 | [INST-08](../spec/support/instancing.md#supported-instancing) | Point instancers: each point's copies of its prototype, with the point's transform and its visibility through the instancer's mask and invisibleIds, including point instancers inside native instances. | behavior |  | M6 | 1 / M12 | `F-POINT-INSTANCERS` | On F-POINT-INSTANCERS, the plan has a drawn copy for each point and mesh of its prototype, Pebble's native instance's included, and none for the instancers themselves or for a prototype prim at its own path (Unused included); each copy's world transform is the fixture's, as UsdGeom.PointInstancer composes it with its prototype root's transform, within the bounds comparison contract's tolerance; the points invisibleIds hides (Scatter's index 2, Tagged's id 7) display in neither destination and the rest in both; Kits' two instances each have Spray's two points. *Delivered by M6 with the user, 2026-11-07 (DECISIONS.md "Point instancers"), within M10's section.* |
 | [INST-09](../spec/support/instancing.md#supported-instancing) | A point instancer's per-point primvars, on its points' copies as an instance root's primvars are on its instance's. | behavior |  | M10 | 1 / M12 | `F-POINT-INSTANCERS` | Set by M10. |
-| [SHARE-01](../spec/support/instancing.md#geometry-sharing) | Within a binding, deduplicate geometry whenever sharing preserves correct display. | behavior | **high** | M8 | 1 / M12 | — | Set by M8. |
+| [SHARE-01](../spec/support/instancing.md#geometry-sharing) | Within a binding, deduplicate geometry whenever sharing preserves correct display. | behavior | **high** | M8 | 1 / M12 | `F-MESH-SHARING` | Set by M8. |
 | [SHARE-02](../spec/support/instancing.md#geometry-sharing) | Per-instance appearance must not collapse into a single shared appearance. | behavior | **high** | M10 | 1 / M12 | — | Set by M10. |
 | [SHARE-04](../spec/support/instancing.md#geometry-sharing) | Uses with equivalent geometry-resource requirements remain shared, including equivalent variants within cases that require distinct resources. | behavior | **high** | M10 | 1 / M12 | — | Set by M10. |
 | [SHARE-05](../spec/support/instancing.md#geometry-sharing) | Separate bindings do not share managed geometry resources. | behavior |  | M10 | 1 / M12 | — | Set by M10. |

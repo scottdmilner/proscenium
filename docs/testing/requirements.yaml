@@ -1576,6 +1576,7 @@ requirements:
         delivery: M8
       - id: CHG-46
         quote: "A batch's shared mesh replaced at an unchanged key, as when a time-varying mesh's content changes at another time code |"
+        fixtures: [F-BATCHES]
         delivery: M8
 
   # --- spec/support/transforms.md -------------------------------------------------------------
@@ -2115,25 +2116,34 @@ requirements:
     rows:
       - id: MCON-01
         quote: "Drawn copies whose meshes have equal content share one mesh datablock"
-        fixtures: [F-VARYING-MESH]
+        fixtures: [F-VARYING-MESH, F-MESH-SHARING]
       - id: MCON-02
         quote: "its points, faces, and corners, after faces are left out and left-handed faces reversed;"
+        fixtures: [F-MESH-SHARING]
       - id: MCON-03
         quote: "each face's material slot, from its subsets;"
+        fixtures: [F-MESH-SHARING]
       - id: MCON-04
         quote: "every transferred attribute, by name, Blender type, domain, and values"
+        fixtures: [F-MESH-SHARING]
       - id: MCON-05
         quote: "its held display color;"
+        fixtures: [F-MESH-SHARING]
       - id: MCON-06
         quote: "its Subdivision Surface modifier's settings, which the objects showing it take, and its doubleSided."
+        fixtures: [F-MESH-SHARING]
       - id: MCON-07
         quote: "Values are compared as Blender holds them, so double-precision values that become equal 32-bit floats are equal content."
+        fixtures: [F-MESH-SHARING]
       - id: MCON-08
         quote: "Content is compared by a hash and then value by value, so meshes whose hashes collide never share."
+        fixtures: [F-MESH-SHARING]
       - id: MCON-09
         quote: "A mesh's content leaves out what differs per drawn copy"
+        fixtures: [F-MESH-SHARING]
       - id: MCON-10
         quote: "So a constant primvar never splits a mesh."
+        fixtures: [F-MESH-SHARING]
       - id: MCON-11
         quote: "A mesh whose points, topology, or primvars vary over time also holds its source prim in its content, so it shares only among the copies of that prim."
         fixtures: [F-VARYING-MESH]
@@ -2177,6 +2187,7 @@ requirements:
     rows:
       - id: SHARE-01
         quote: "Within a binding, deduplicate geometry whenever sharing preserves correct display."
+        fixtures: [F-MESH-SHARING]
         delivery: M8
         risk: high
       - id: SHARE-02

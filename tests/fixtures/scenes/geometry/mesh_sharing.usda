@@ -1,0 +1,283 @@
+#usda 1.0
+# F-MESH-SHARING: pairs of meshes outside instances, each pair equal in content or differing in one aspect geometry.md's
+# Mesh Content covers, and a pair differing only in what each drawn copy holds. fixtures/geometry/sharing.py states
+# which meshes share one Blender mesh, and tests/bpy_free/test_mesh_sharing_fixture.py derives that from what this layer
+# authors. Each pair is a quad of its own width, so no two pairs share; every mesh's translate is its own, which is a
+# copy's, not its mesh's.
+(
+    defaultPrim = "World"
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+
+def Scope "Materials"
+{
+    def Material "Red"
+    {
+    }
+
+    def Material "Blue"
+    {
+    }
+}
+
+def Xform "World"
+{
+    # Equal: one mesh.
+    def Mesh "EqualA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "EqualB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    # A point differs: two meshes.
+    def Mesh "PointsA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (2, 0, 0), (2, 1, 0), (0, 1, 0)]
+    }
+
+    def Mesh "PointsB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (2, 0, 0), (2, 1, 1), (0, 1, 0)]
+    }
+
+    # LeftOutA repeats its face, which is left out (faces-left-out), so what it draws equals LeftOutB: one mesh.
+    def Mesh "LeftOutA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (3, 0, 0), (3, 1, 0), (0, 1, 0)]
+    }
+
+    def Mesh "LeftOutB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (3, 0, 0), (3, 1, 0), (0, 1, 0)]
+    }
+
+    # ReversedA is left-handed, so its face, reversed keeping its first corner, is ReversedB's: one mesh.
+    def Mesh "ReversedA"
+    {
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "leftHanded"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (4, 0, 0), (4, 1, 0), (0, 1, 0)]
+    }
+
+    def Mesh "ReversedB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        point3f[] points = [(0, 0, 0), (4, 0, 0), (4, 1, 0), (0, 1, 0)]
+    }
+
+    # SlotsA's face is in a materialBind subset, so its face's slot differs: two meshes.
+    def Mesh "SlotsA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (5, 0, 0), (5, 1, 0), (0, 1, 0)]
+
+        def GeomSubset "Painted" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0]
+            rel material:binding = </Materials/Red>
+        }
+    }
+
+    def Mesh "SlotsB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (5, 0, 0), (5, 1, 0), (0, 1, 0)]
+    }
+
+    # AttributeA has a per-point primvar AttributeB lacks: two meshes.
+    def Mesh "AttributeA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (6, 0, 0), (6, 1, 0), (0, 1, 0)]
+        float[] primvars:weight = [0, 1, 2, 3] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "AttributeB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (6, 0, 0), (6, 1, 0), (0, 1, 0)]
+    }
+
+    # Each mesh's one copy has a constant display color, held on its points: equal colors, one mesh.
+    def Mesh "HeldSameA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (7, 0, 0), (7, 1, 0), (0, 1, 0)]
+        color3f[] primvars:displayColor = [(1, 0, 0)] (
+            interpolation = "constant"
+        )
+    }
+
+    def Mesh "HeldSameB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (7, 0, 0), (7, 1, 0), (0, 1, 0)]
+        color3f[] primvars:displayColor = [(1, 0, 0)] (
+            interpolation = "constant"
+        )
+    }
+
+    # Held colors that differ: two meshes.
+    def Mesh "HeldDifferA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (8, 0, 0), (8, 1, 0), (0, 1, 0)]
+        color3f[] primvars:displayColor = [(1, 0, 0)] (
+            interpolation = "constant"
+        )
+    }
+
+    def Mesh "HeldDifferB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (8, 0, 0), (8, 1, 0), (0, 1, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 1)] (
+            interpolation = "constant"
+        )
+    }
+
+    # Unsubdivided beside USD's fallback, catmullClark: the modifier's settings differ, two meshes.
+    def Mesh "SchemeA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (9, 0, 0), (9, 1, 0), (0, 1, 0)]
+    }
+
+    def Mesh "SchemeB"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (9, 0, 0), (9, 1, 0), (0, 1, 0)]
+    }
+
+    # doubleSided differs: two meshes, though both show both sides in M8.
+    def Mesh "SidedA"
+    {
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = true
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (10, 0, 0), (10, 1, 0), (0, 1, 0)]
+    }
+
+    def Mesh "SidedB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (10, 0, 0), (10, 1, 0), (0, 1, 0)]
+    }
+
+    # A double primvar whose values are those of PrecisionB's float one as Blender holds them: one mesh.
+    def Mesh "PrecisionA"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (11, 0, 0), (11, 1, 0), (0, 1, 0)]
+        double[] primvars:weight = [0.1, 0.2, 0.3, 0.4] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "PrecisionB"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (11, 0, 0), (11, 1, 0), (0, 1, 0)]
+        float[] primvars:weight = [0.1, 0.2, 0.3, 0.4] (
+            interpolation = "vertex"
+        )
+    }
+
+    # Equal meshes differing in what their copies hold: transform, a constant primvar, material binding, and
+    # purpose. One mesh.
+    def Mesh "PerCopyA" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (12, 0, 0), (12, 1, 0), (0, 1, 0)]
+        float primvars:rough = 0.2 (
+            interpolation = "constant"
+        )
+        rel material:binding = </Materials/Red>
+        double3 xformOp:translate = (0, 30, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "PerCopyB" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (12, 0, 0), (12, 1, 0), (0, 1, 0)]
+        float primvars:rough = 0.9 (
+            interpolation = "constant"
+        )
+        rel material:binding = </Materials/Blue>
+        uniform token purpose = "render"
+        double3 xformOp:translate = (0, 32, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

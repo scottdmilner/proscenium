@@ -6,6 +6,7 @@ from fixtures.declarations import SUCCESS, SYNC, Case, Fixture, Operation, Outco
 
 from .batching import batches
 from .primvars import primvar_matrix
+from .sharing import mesh_sharing
 from .subdivision_surfaces import subdivision
 from .subsets import geom_subsets
 from .validity import mesh_validity
@@ -207,6 +208,35 @@ FIXTURES: tuple[Fixture, ...] = (
             Case("reopened", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("ROLE-06",), 1),
             # Pebble's invalid primvar is one diagnostic for its prim, counting its three copies.
             Case("once-per-prim", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("PVAR-22",), 1),
+            # Flutter's batch, synchronized at 0 and then 10: its key, carriers, and prototype kept, its mesh replaced.
+            Case("varying-prototype", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("CHG-46",), 1),
+        ),
+    ),
+    Fixture(
+        "F-MESH-SHARING",
+        "Mesh sharing: pairs equal in content or differing in one aspect of it",
+        ("M8",),
+        mesh_sharing,
+        (
+            # Equal meshes share one mesh, compared as Blender holds them: after faces left out and reversed, and
+            # double values as floats.
+            Case(
+                "equal-content",
+                SYNC,
+                Outcome.COMPLETED_WITH_ISSUES,
+                ("SHARE-01", "MCON-01", "MCON-02", "MCON-07"),
+                1,
+            ),
+            # Points, slots, attributes, held colors, the modifier's settings, and doubleSided each split a mesh.
+            Case(
+                "differing-content",
+                SYNC,
+                Outcome.COMPLETED_WITH_ISSUES,
+                ("MCON-02", "MCON-03", "MCON-04", "MCON-05", "MCON-06", "MCON-08"),
+                1,
+            ),
+            # What each copy holds, its transform, constant primvars, material, and purpose, never splits a mesh.
+            Case("per-copy", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("MCON-09", "MCON-10"), 1),
         ),
     ),
 )

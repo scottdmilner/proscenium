@@ -45,6 +45,10 @@ class BatchesScene:
     copies: frozenset[CopyIdentity]  # every mesh copy drawn, before and after every edit
     batches: Batches  # the first synchronization's
     edits: tuple[BatchEdit, ...]  # applied in order
+    # Flutter's batch, whose mesh's points vary: synchronized at each of resynchronized_time_codes in turn, it keeps
+    # its key, carriers, and prototype, and its mesh is replaced.
+    varying_batch: frozenset[CopyIdentity]
+    resynchronized_time_codes: tuple[float, ...]
 
 
 def copy(instance: str, mesh: str = "Mesh") -> CopyIdentity:
@@ -93,14 +97,14 @@ def batches(dest: Path) -> Generator[BatchesScene]:
     root = copy_scene(Scene.GEOMETRY, dest) / "batches.usda"
     instances = [f"Trio{i}" for i in (1, 2, 3)] + ["Pair1", "Pair2"] + [f"Gems{i}" for i in (1, 2, 3, 4)]
     instances += [f"Tinted{i}" for i in (1, 2, 3)] + [f"Twigs{i}" for i in (1, 2, 3, 4)]
-    instances += [f"Shells{i}" for i in (1, 2, 3, 4)]
+    instances += [f"Shells{i}" for i in (1, 2, 3, 4)] + [f"Flutter{i}" for i in (1, 2, 3)]
     kits = [f"Kit{i}" for i in (1, 2, 3)]
     copies = frozenset({copy(i) for i in instances} | {copy(k, mesh) for k in kits for mesh in ("Body", "Lid")})
     kit_bodies, kit_lids = _batch(*kits, mesh="Body"), _batch(*kits, mesh="Lid")
     trio, tinted = _batch("Trio1", "Trio2", "Trio3"), _batch("Tinted1", "Tinted2", "Tinted3")
     twigs, gems = _batch("Twigs1", "Twigs2", "Twigs4"), _batch("Gems1", "Gems3", "Gems4")
-    shells = _batch("Shells1", "Shells2", "Shells3")
-    first = frozenset({trio, gems, kit_bodies, kit_lids, tinted, twigs, shells})
+    shells, flutter = _batch("Shells1", "Shells2", "Shells3"), _batch("Flutter1", "Flutter2", "Flutter3")
+    first = frozenset({trio, gems, kit_bodies, kit_lids, tinted, twigs, shells, flutter})
     # The states the edits pass through, each from the one before it.
     without_trio = first - {trio}
     shells_joined = first - {shells} | {shells | _batch("Shells4")}
@@ -121,5 +125,11 @@ def batches(dest: Path) -> Generator[BatchesScene]:
         BatchEdit("gem-moves", _move("Gems2", (3.0, 4.0, 0.0)), gems_joined),
     )
     yield BatchesScene(
-        root_layer_path=root, stage=open_stage_without_cache(root), copies=copies, batches=first, edits=edits
+        root_layer_path=root,
+        stage=open_stage_without_cache(root),
+        copies=copies,
+        batches=first,
+        edits=edits,
+        varying_batch=flutter,
+        resynchronized_time_codes=(0.0, 10.0),
     )
