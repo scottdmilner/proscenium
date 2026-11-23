@@ -106,7 +106,7 @@ FIXTURES: tuple[Fixture, ...] = (
                 "uv-sets",
                 SYNC,
                 Outcome.COMPLETED_WITH_ISSUES,
-                ("GEOM-04", "GEOM-13", "GEOM-14", "GEOM-15", "PVAR-34"),
+                ("BIND-11", "GEOM-04", "GEOM-13", "GEOM-14", "GEOM-15", "GEOM-16", "PVAR-34"),
                 1,
             ),
             # Display color and opacity, per face and point, constant, and of another type.
@@ -150,11 +150,12 @@ FIXTURES: tuple[Fixture, ...] = (
                 "schemes",
                 SYNC,
                 Outcome.COMPLETED_WITH_ISSUES,
-                ("GEOM-09", "MCLS-32", "MCLS-33", "MCLS-34", "MCLS-35", "MCLS-36", "MCLS-37", "MCLS-38"),
+                ("GEOM-09", "MCLS-32", "MCLS-33", "MCLS-34", "MCLS-35", "MCLS-36", "MCLS-37", "MCLS-38")
+                + ("MCLS-57", "MCLS-58"),
                 1,
             ),
             # Creases per crease and per edge, sharpness of 10 and more, corners, and a pair no edge joins.
-            Case("creases", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-22", "MCLS-39", "MCLS-41"), 1),
+            Case("creases", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-22", "MCLS-39", "MCLS-40", "MCLS-41"), 1),
             # Tags USD rejects drop their kind; unknown tokens take their fallbacks.
             Case("invalid-tags", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-20", "MCLS-21", "MCLS-28"), 1),
             # Boundary and face-varying rules, and the inexact mappings, named in one diagnostic per prim.

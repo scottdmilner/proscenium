@@ -32,7 +32,7 @@
 # them; once it is listed in `started`, the checker requires an oracle on each of its
 # rows and a fixture on each of its behavior rows.
 
-started: [M1, M1b, M2, M3, M4, M5, M6, M7]
+started: [M1, M1b, M2, M3, M4, M5, M6, M7, M8]
 
 # Retired on 2026-11-03: SRC-01 (binding-owned file stage), ICON-32 and ICON-33
 # (file-stage live identity and lazy opening). Never reuse these IDs.
@@ -389,6 +389,7 @@ requirements:
         quote: "Never pass unsafe invalid geometry into Blender or silently present unsupported translation as exact."
         fixtures: [F-MESH-VALIDITY]
         delivery: M8
+        oracle: "On F-MESH-VALIDITY, the synchronization completes with issues, each mesh whose points, counts, or indices the classification rejects is the placeholder box or marker the generator names, with no Blender mesh of its data, and each mesh drawn inexactly reports the code the generator names."
 
   # --- spec/source-access.md ------------------------------------------------------------------
 
@@ -420,7 +421,9 @@ requirements:
         delivery: M6
       - id: BIND-11
         quote: "UV-set names, which decide which untyped primvars display as UV sets"
+        fixtures: [F-PRIMVAR-MATRIX]
         delivery: M8
+        oracle: "On F-PRIMVAR-MATRIX's uv-sets case, the binding's UV-set names decide the untyped primvars that are UV sets: with none, UvSets' uv0 is a FLOAT2 point attribute, and with (\"st\", \"uv*\") a UV map on corners, the typed UV sets the same under both."
       - id: BIND-07
         quote: "Multiple independent bindings, including bindings using the same source."
         fixtures: [F-MULTI-BINDING]
@@ -775,10 +778,12 @@ requirements:
         quote: "A batch's resources take their identity from the content its copies share, and a shared datablock's from its content."
         fixtures: [F-BATCHES]
         delivery: M8
+        oracle: "On F-BATCHES, each batch's carriers and prototype take an identity from the content and key its copies share, and a shared mesh's from its content: equal across a rebuild of the same stage, and changed by the edits that change a batch's key, while an edit within the key keeps it."
       - id: ROLE-06
         quote: "A batch's and a shared datablock's identities aren't persisted, so after reopening, a synchronization may replace their published resources as obsolete even where a prepared one has the same identity."
         fixtures: [F-BATCHES]
         delivery: M8
+        oracle: "On F-BATCHES, after saving the .blend and reopening it, a synchronization replaces each batch's resources and each shared mesh as obsolete, though the prepared ones have the same identities, and the display then equals a clean rebuild's."
       - id: ROLE-05
         quote: "A prepared resource that represents what a published one does, in the same role, has its identity"
         fixtures: [F-RETIREMENT-FAILURE]
@@ -1077,6 +1082,7 @@ requirements:
         fixtures: [F-BATCHES]
         delivery: M8
         risk: high
+        oracle: "On F-BATCHES, each batched instance's source path and instance context come from the plan's correspondence through its batch, as each unbatched copy's do through its object, before and after each edit moves copies between batches and objects."
       - id: INSP-06
         quote: "The browsing universe: which of the populated composed hierarchy"
         kind: contract
@@ -1223,6 +1229,7 @@ requirements:
         quote: "for an instance in a batch, the object is the batch's prototype, and the element is the instance whose world transform the matrix is"
         fixtures: [F-BATCHES]
         delivery: M8
+        oracle: "On F-BATCHES, a pick at each batched instance's matrix on the batch's prototype resolves to that instance's copy, with Gems1 and Gems2's coincident pair resolving to Gems1 in the batch and Gems2 as its own object."
 
   - section: spec/interaction-contract.md#selection
     delivery: M7
@@ -1258,6 +1265,7 @@ requirements:
         quote: "No display object covers both selected and unselected viewport elements"
         fixtures: [F-BATCHES]
         delivery: M8
+        oracle: "On F-BATCHES, selecting some instances of each batch leaves no carrier showing both a selected and an unselected instance."
 
   - section: spec/interaction-contract.md#persistent-selection
     delivery: M7
@@ -1425,6 +1433,7 @@ requirements:
         quote: "A mesh whose content changes keeps its topology and is updated in place when every copy using it changes to the same new content, no other mesh holds that content, and nothing unmanaged uses it"
         fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE's mesh steps, points-changed splits A from the mesh it shares with Renamed, building a mesh for A's new content, and points-changed-again then updates that mesh in place: the same datablock, only its positions written, taking the new content's identity; each result equals a clean rebuild."
 
   - section: spec/change-matrix.md#cases
     delivery: M7
@@ -1530,54 +1539,67 @@ requirements:
         quote: "A mesh's points changed |"
         fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE's mesh steps, A's points edits, and prototype-points' edit of the Crate's Box, which both instances draw, rewrite the meshes of the copies that show them and no other copy's, each result equal to a clean rebuild."
       - id: CHG-35
         quote: "A mesh's topology changed: its face counts, indices, or holes |"
         fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE's topology-changed step, A's quad becoming two triangles points A's object at a mesh of the new content, not one updated in place, and its corner values and face slots are those of the new topology; the result equals a clean rebuild."
       - id: CHG-36
         quote: "A mesh's normals, or a non-constant primvar of any category, changed, added, or removed |"
         fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE's normals-added and primvar-added steps, A's mesh gains custom_normal and a uv0 attribute, rewriting only A's mesh, and each result equals a clean rebuild."
       - id: CHG-37
         quote: "A mesh's materialBind subsets changed: their faces, or a subset added or removed |"
         fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE's subset-added step, A's Half subset gives its faces a new slot and A's object two material slots, rewriting only A's mesh and object, and the result equals a clean rebuild."
       - id: CHG-38
         quote: "A mesh's subdivision scheme or tags, orientation, or doubleSided changed |"
         fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE's scheme-changed and orientation-changed steps, A's object loses its Subdivision Surface modifier in place, and A's faces are then reversed, rewriting only A's mesh and object, each result equal to a clean rebuild."
       - id: CHG-39
         quote: "A constant primvar's value changed, on a gprim or an ancestor |"
         fixtures: [F-BATCHES, F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE's constant-value step, both of Group's meshes update their rough ID property in place, keeping their objects and meshes; on F-BATCHES's tint-value edit, Tinted's batch stays with its points rewritten."
       - id: CHG-40
         quote: "A constant primvar added or removed, or its type changed |"
         fixtures: [F-BATCHES, F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE's constant-added step, both of Group's meshes gain a rough ID property in place; on F-BATCHES's twig-retyped edit, Twigs3's rough becoming a float moves it from an object of its own into the Twigs batch."
       - id: CHG-41
         quote: "A constant displayColor or displayOpacity changed |"
         fixtures: [F-BATCHES, F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE's display-color step, Renamed's object color is set in place and the mesh only Renamed shows gains its held color; on F-BATCHES's trio-leaves, trio-returns, and shell-joins edits, an object color moves copies out of a batch and into one."
       - id: CHG-42
         quote: "A binding's UV-set names changed |"
         fixtures: [F-EDIT-SEQUENCE]
         delivery: M8
+        oracle: "On F-EDIT-SEQUENCE, setting the binding's UV-set names to (\"uv*\") after the mesh steps rewrites only A's mesh, the one copy whose uv0 becomes a UV set, and the result equals a clean rebuild under those names."
       - id: CHG-43
         quote: "A batched copy's transform, or its constant primvars' values, changed, or a copy joining or leaving a batch whose key is unchanged |"
         fixtures: [F-BATCHES]
         delivery: M8
+        oracle: "On F-BATCHES's tint-value edit, Tinted's batch keeps its carriers and prototype and rewrites its points with Tinted2's new rough; on gem-moves, Gems2 joining Gems' batch rewrites that batch's points and keeps the rest."
       - id: CHG-44
         quote: "A batched copy's batch key changed: its content, destinations, constant-primvar signature, object color, or rank among coincident copies |"
         fixtures: [F-BATCHES]
         delivery: M8
+        oracle: "On F-BATCHES's shell-joins, twig-retyped, and gem-moves edits, a copy whose object color, constant-primvar signature, or rank changes leaves its object and joins the batch of its new key, each result equal to a clean rebuild."
       - id: CHG-45
         quote: "A group's size crossed the batch minimum |"
         fixtures: [F-BATCHES]
         delivery: M8
+        oracle: "On F-BATCHES's trio-leaves edit, Trio's group falling to 2 retires its batch and builds an object for each of its three copies, and trio-returns retires those objects and builds the batch again."
       - id: CHG-46
         quote: "A batch's shared mesh replaced at an unchanged key, as when a time-varying mesh's content changes at another time code |"
         fixtures: [F-BATCHES]
         delivery: M8
+        oracle: "On F-BATCHES, synchronizing at 0 and then at 10 keeps Flutter's batch, its carriers, and its prototype object, and points the prototype at a mesh of Flutter's points at 10."
 
   # --- spec/support/transforms.md -------------------------------------------------------------
 
@@ -1607,10 +1629,12 @@ requirements:
         quote: "A copy whose world transform has a nonfinite element at a time code isn't drawn there"
         fixtures: [F-MESH-VALIDITY]
         delivery: M8
+        oracle: "On F-MESH-VALIDITY, NonfiniteTransform/Hidden, beneath a NaN translate, has no object, and every other mesh is drawn as the generator says."
       - id: XFORM-16
         quote: "invalid-transform, invalid data, warning"
         fixtures: [F-MESH-VALIDITY]
         delivery: M8
+        oracle: "On F-MESH-VALIDITY, NonfiniteTransform/Hidden reports invalid-transform, an invalid-data warning, once."
       - id: XFORM-06
         quote: "Evaluate supported time-varying values at the time code synchronized and at each one cached, including topology changes."
         fixtures: [F-TRANSFORMS, F-VISIBILITY-PURPOSE]
@@ -1620,6 +1644,7 @@ requirements:
         quote: "including topology changes."
         fixtures: [F-VARYING-MESH]
         delivery: M8
+        oracle: "On F-VARYING-MESH, each cached time code shows the topology USD gives there, in each cache grouping: ChangingTopology's two triangles from 10 and its quad again from 20, and GrowingPoints' quad of four points from 10 and its triangle again from 20."
       - id: XFORM-08
         quote: "the DECISIONS.md row \"Time-sampled data representation\" records the animation data used and why"
         oracle: "The M4 decision record: the DECISIONS.md row \"Time-sampled data representation\" states the representation adopted for cached time codes and the animation data it authors, and why, with the M4 plan's Phase E measurements of playback, construction, memory, and .blend size."
@@ -1694,50 +1719,67 @@ requirements:
       - id: GEOM-01
         quote: "Validated polygon topology and point positions."
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, Plain is drawn as authored, its one face's points (0, 1, 2, 3), and each mesh whose topology or points are invalid is the placeholder the generator names."
       - id: GEOM-02
         quote: "Authored normals and a documented generation fallback."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Normals, UniformNormals, and ConstantNormals carry custom_normal on corners, faces, and points with the values authored, unnormalized; SubdividedNormals has none; and Interpolations, without normals, has smooth faces and no custom_normal."
       - id: GEOM-03
         quote: "Orientation/winding and documented double-sidedness behavior."
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, LeftHanded's face is Blender's (0, 3, 2, 1) with its corner values reversed with it, and SingleSided and DoubleSided both show both sides, the plan holding each one's doubleSided."
       - id: GEOM-04
         quote: "Supported UV sets with their names and meaningful domains."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, UvSets' st, perfuv, and faceuv are UV maps named as their primvars with the values on corners the generator gives, its constant primvars ID properties, and st3 a FLOAT_VECTOR attribute with no-blender-equivalent."
       - id: GEOM-13
         quote: "A binding's UV-set names, a list of globs, also make a UV set of a float2[] primvar with vertex, varying, or faceVarying interpolation whose whole name matches one of them, case-insensitively."
         fixtures: [F-APPEARANCE-CASES, F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX's uv-sets case under (\"st\", \"uv*\"), UvSets' uv0 is a UV map with its values on corners, and on F-APPEARANCE-CASES' named-uvs case, NamedUVs/Untyped's ST is a UV set and its constant uv_shift isn't."
       - id: GEOM-14
         quote: "The default is an empty list, so only texCoord2f[] primvars are UV sets."
         fixtures: [F-APPEARANCE-CASES, F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX and F-APPEARANCE-CASES under the default UV-set names, only texCoord2f[] primvars are UV maps: UvSets' uv0 is a FLOAT2 point attribute and NamedUVs/Untyped has no UV map."
       - id: GEOM-15
         quote: "In a glob, * matches any run of characters, ? any one character, and every other character itself"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX's uv-sets case, \"uv*\" makes UvSets' uv0 a UV set, while uvFace, uniform, and uvShift, constant, stay as they are though their names match, and \"st\" matches st alone."
       - id: GEOM-16
         quote: "A binding's configuration holds the list as uv_set_names, each a non-empty string, sorted and each once"
+        fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX's uv-sets case, the binding's configuration set with names unsorted and repeated holds uv_set_names sorted and each once, an empty name is refused, and the record round-trips them; the default is an empty list."
       - id: GEOM-05
         quote: "displayColor and displayOpacity."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, DisplayVarying's displayColor and displayOpacity are a color attribute on corners and a float on points with the values authored, displayColor active; DisplayConstant's color and opacity are its object color and its held color."
       - id: GEOM-06
         quote: "Supported arbitrary primvars converted into native float, color, and vector attributes."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' float, vector, and color primvars become the FLOAT, FLOAT2, FLOAT_VECTOR, FLOAT4, and FLOAT_COLOR attributes the generator names, on their interpolations' domains."
       - id: GEOM-07
         quote: "Indexed and inherited primvars, and supported domain conversions."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Interpolations' fIndexed is expanded to its corners' values, and Parent/Child's tint and rough, constant on Parent, are its object's ID properties."
       - id: GEOM-08
         quote: "Face-level material assignments."
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, each mesh's material slots and each face's slot are those the generator gives, from its materialBind subsets."
       - id: GEOM-09
         quote: "Approximate subdivision, edge creases, and corner sharpness."
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, each subdivided mesh's object has the Subdivision Surface modifier of its scheme, and CreasesPerCrease's and CreasesPerEdge's edges and corners hold crease_edge and crease_vert values for their sharpnesses."
       - id: GEOM-10
         quote: "Topology-changing snapshots, discarding obsolete topology-dependent data."
         fixtures: [F-VARYING-MESH]
+        oracle: "On F-VARYING-MESH, ChangingTopology's triangles at 10 have only their own corner and face values, none of the quad's, and the quad's return at 20 has none of the triangles'."
       - id: GEOM-11
         quote: "Validate topology and attribute sizes before passing data to Blender."
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, the isolated layer's synchronization ends normally, though WrappingCounts' corner counts sum past 32 bits, and every invalid mesh is a placeholder, with no Blender mesh of its data."
       - id: GEOM-12
         quote: "Diagnose unsupported types, domains, lossy conversions, holes, and inexact subdivision mappings."
         fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
+        oracle: "On F-MESH-VALIDITY and F-SUBDIVISION, each mesh reports the codes the generator names, once per prim: hole-faces for holes, approximated-subdivision for inexact mappings, and invalid-mesh-tags for rejected tags."
 
   - section: spec/support/geometry.md#primvar-support-matrix
     kind: contract
@@ -1747,6 +1789,7 @@ requirements:
         quote: "Settle the primvar support matrix before implementation."
         delivery: M8
         qualified_by: M8
+        oracle: "The M8 decision record: Rules for Every Primvar and Primvar Categories in geometry.md, the M8 plan's A2 log, and DECISIONS.md \"Primvar support matrix\"; F-PRIMVAR-MATRIX builds a case for each rule and category."
       - id: PVAR-02
         quote: "Before choosing a display backend, M4 defines and freezes concrete cases"
         oracle: "The M4 decision record: Representation Feasibility Cases in geometry.md, the M4 plan's A3 log, and the DECISIONS.md row \"Support cases for backend feasibility\". F-APPEARANCE-CASES builds each case, and the chosen representation displays every one before M4 closes."
@@ -1771,14 +1814,17 @@ requirements:
         quote: "Meshes outside instances with equal topology, points, and primvars are equivalent uses and share one geometry resource."
         fixtures: [F-APPEARANCE-CASES]
         delivery: M8
+        oracle: "On F-APPEARANCE-CASES' equal-content case, EqualContent's MeshA and MeshB share one mesh datablock, and MeshC to MeshF, each differing in one aspect of its content, have one each."
       - id: PVAR-06
         quote: "Each UV set displays as a UV map with its primvar's name, so a primvar reader selects it by name"
         fixtures: [F-APPEARANCE-CASES]
         delivery: M8
+        oracle: "On F-APPEARANCE-CASES' named-uvs case, each UV set is a UV map named as its primvar, and NamedUVs/Typed's material samples its texture through perfuv by name."
       - id: PVAR-07
         quote: "Without a material, the mesh shows its display color and opacity, varying as their interpolation does."
         fixtures: [F-APPEARANCE-CASES]
         delivery: M8
+        oracle: "On F-APPEARANCE-CASES' mesh-display-color case, each unbound mesh shows its display color and opacity as the generator gives them, per face, point, or constant."
       - id: PVAR-08
         quote: "Copies of one prototype show their own roots' values, through nested instances, without collapsing into one appearance."
         fixtures: [F-APPEARANCE-CASES]
@@ -1802,63 +1848,83 @@ requirements:
       - id: PVAR-11
         quote: "Vertex and varying values are on points, uniform values on faces, and faceVarying values on corners."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Interpolations' fVertex and fVarying are on points, fUniform on faces, and fFaceVarying on corners."
       - id: PVAR-12
         quote: "A constant value is per drawn copy: an ID property on the copy's object, or an attribute of its instance when it is batched."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Constants' primvars are ID properties on its object with the values the generator gives, and so are Parent/Child's inherited tint and rough."
       - id: PVAR-13
         quote: "Varying values on a subdivision surface are interpolated as vertex values, an inexact subdivision mapping."
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, Varying's varying primvar is a point attribute with approximated-subdivision naming varying, and VaryingUnsubdivided's has no diagnostic."
       - id: PVAR-14
         quote: "an indexed primvar is expanded to its domain"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Interpolations' fIndexed is expanded to its corners, (5, 5, 5, 5, 6, 6, 6, 6), and Constants' cIndexed is 8."
       - id: PVAR-15
         quote: "Only constant primvars inherit, as in USD."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Parent/Child inherits Parent's constant tint and rough as ID properties, and none of Parent's non-constant primvars."
       - id: PVAR-16
         quote: "A non-constant primvar's value count, or its index count when indexed, matches its interpolation's element count, and every index is within its values."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Invalid's wrongSize, badIndex, and shortIndices aren't transferred, each with invalid-primvar."
       - id: PVAR-17
         quote: "A primvar with an elementSize other than 1 isn't transferred"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Invalid's pairs, of elementSize 2, isn't transferred, with unsupported-primvar."
       - id: PVAR-18
         quote: "Double- and half-precision values become 32-bit floats, as Blender holds them, without a diagnostic."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Interpolations' dVertex and hVertex and Types' cDouble, cHalf, d3, and qd are 32-bit float attributes, without a diagnostic."
       - id: PVAR-19
         quote: "Integers outside 32 bits keep their low 32 bits"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' i64Big and ui keep their low 32 bits, (7, 0) and (-1, 1), and Constants' cBig is 7, each with narrowed-primvar."
       - id: PVAR-20
         quote: "a primvar with one isn't transferred (untransferred-primvar)"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Invalid's sharp_face, proscenium_weight, and custom_normal, names Blender or Proscenium reserves, aren't transferred, each with untransferred-primvar."
       - id: PVAR-21
         quote: "yields that name to a primvar already named so"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Invalid's normals and velocities yield their Blender names, custom_normal and velocity, to its primvars already named so, each with name-collision: its velocity primvar is the velocity attribute, and its custom_normal primvar, a reserved name, isn't transferred."
       - id: PVAR-22
         quote: "Each is reported once per USD prim and primvar, counting the prim's drawn copies."
         fixtures: [F-BATCHES]
+        oracle: "On F-BATCHES, Pebble's wrongSize reports invalid-primvar once for its prim, counting its three copies."
       - id: PVAR-23
         quote: "invalid-primvar | invalid data | warning"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Invalid's wrongSize, badIndex, and shortIndices each report invalid-primvar, an invalid-data warning."
       - id: PVAR-24
         quote: "unsupported-primvar | unsupported | warning"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Invalid's pairs reports unsupported-primvar, an unsupported warning."
       - id: PVAR-25
         quote: "untransferred-primvar | unsupported | warning"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' i3 and tc, Float2Normals' normals, DisplayWrongType's displayColor, Invalid's reserved names, and Constants' cQuat, cMatrices, and 64-byte name each report untransferred-primvar, an unsupported warning."
       - id: PVAR-26
         quote: "unread-primvar | unsupported | info"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' s, t, a, and skel:jointIndices and Constants' cLabel and cTexture each report unread-primvar, unsupported at info."
       - id: PVAR-27
         quote: "name-collision | unsupported | warning"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Invalid's normals and velocities each report name-collision, an unsupported warning."
       - id: PVAR-28
         quote: "narrowed-primvar | lossy conversion | warning"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' i64Big and ui and Constants' cBig each report narrowed-primvar, a lossy-conversion warning."
       - id: PVAR-29
         quote: "no-blender-equivalent | unsupported | info"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Interpolations' accelerations and UvSets' st3 each report no-blender-equivalent, unsupported at info, and are transferred as FLOAT_VECTOR attributes."
       - id: PVAR-30
         quote: "approximated-subdivision | approximation | info"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, each mesh with an inexact mapping reports approximated-subdivision, an approximation at info, and every other mesh doesn't."
 
   - section: spec/support/geometry.md#primvar-categories
     delivery: M8
@@ -1867,54 +1933,71 @@ requirements:
       - id: PVAR-31
         quote: "The first category that matches a primvar decides it."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, a primvar matching several categories takes the first's form: Interpolations' velocities is velocity, not a generic vector, DisplayVarying's displayColor the display color, not a generic color, and Types' skel:jointIndices, an int[], unread as skinning, not an INT attribute."
       - id: PVAR-32
         quote: "Points | the points attribute, point3f[] | vertex, not indexed | position"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, every mesh's Blender positions are its points attribute's values."
       - id: PVAR-33
         quote: "Normals | normals, or primvars:normals, which wins"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Normals' normals is custom_normal on corners with the values authored, UniformNormals' on faces, and ConstantNormals' on every point; SubdividedNormals' are ignored without a diagnostic."
       - id: PVAR-34
         quote: "UV sets | texCoord2f[], and a float2[] primvar whose name matches the binding's UV-set names"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, UvSets' texCoord2f[] primvars are UV maps on corners, its constant ones ID properties, and uv0 a UV map only under the UV-set names."
       - id: PVAR-35
         quote: "Display color and opacity | displayColor (color3f[]) and displayOpacity (float[])"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, DisplayVarying's displayColor and displayOpacity are FLOAT_COLOR and FLOAT attributes, and DisplayWrongType's displayColor isn't transferred."
       - id: PVAR-36
         quote: "Velocities | velocities (vector3f[]) | vertex or varying | velocity on points"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Interpolations' velocities is the velocity attribute on points, and FaceVelocities', uniform, a FLOAT_VECTOR attribute named velocities on faces."
       - id: PVAR-37
         quote: "Accelerations | accelerations (vector3f[])"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Interpolations' accelerations is a FLOAT_VECTOR attribute on points, with no-blender-equivalent."
       - id: PVAR-38
         quote: "Skinning | any primvar in the skel: namespace"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' skel:jointIndices isn't transferred, with unread-primvar."
       - id: PVAR-39
         quote: "Colors | color3f[], color4f[], and their double and half forms"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' cVertex, cCorner, cDouble, and cHalf are FLOAT_COLOR attributes on their domains, cVertex's and cDouble's with alpha 1."
       - id: PVAR-40
         quote: "Floats | float[], double[], half[]"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Interpolations' float, double, and half primvars are FLOAT attributes."
       - id: PVAR-41
         quote: "Float vectors | 2-, 3-, and 4-vectors of floats"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' f2, f3, d3, bentNormal, and f4 are FLOAT2, FLOAT_VECTOR, and FLOAT4 attributes on points."
       - id: PVAR-42
         quote: "Quaternions | quatf[], quatd[], quath[]"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' q and qd are QUATERNION attributes on faces, their values real first."
       - id: PVAR-43
         quote: "Matrices | matrix2d[], matrix3d[], matrix4d[]"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' m4, m3, and m2 are FLOAT4X4 attributes on faces, m3 and m2 in the upper left of the identity."
       - id: PVAR-44
         quote: "Integers and booleans | bool[], uchar[], int[], uint[], int64[], uint64[], int2[]"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' b is a BOOLEAN attribute, u8, i, i64Small, i64Big, ui, and u64 INT attributes, and i2 an INT32_2D attribute, with the values the generator gives."
       - id: PVAR-45
         quote: "Text | strings, tokens, asset paths, and their arrays"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' s, t, and a and Constants' cLabel and cTexture aren't transferred, each with unread-primvar."
       - id: PVAR-46
         quote: "Constant primvars | every type above, constant, inherited"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Constants' scalar, one-element, array, vector, matrix, and indexed primvars are ID properties with the values the generator gives, and Parent/Child inherits Parent's."
       - id: PVAR-47
         quote: "Other | any type not above"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Types' i3, an int3[], and tc, a timecode[], aren't transferred, each with untransferred-primvar."
 
   - section: spec/support/geometry.md#mesh-classification
     delivery: M8
@@ -1924,21 +2007,27 @@ requirements:
         quote: "Also classify, for each case, whether the mesh remains supported with an approximation, becomes a placeholder, or fails:"
         kind: contract
         qualified_by: M8
+        oracle: "The M8 decision record: Mesh Classification in geometry.md, with Mesh Cases, Subdivision Surfaces, and Face Subsets, and the M8 plan's A3 log; F-MESH-VALIDITY, F-SUBDIVISION, and F-GEOM-SUBSETS build a mesh for each case."
       - id: MCLS-02
         quote: "Geometric primvars such as velocities when unused."
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Interpolations' velocities is transferred though nothing uses it, and no diagnostic names it."
       - id: MCLS-03
         quote: "No mesh fails a synchronization."
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, the synchronization completes with issues: no mesh, however invalid, fails it."
       - id: MCLS-04
         quote: "A mesh that can't be drawn becomes a placeholder"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, each mesh the classification can't draw is a box of its finite extent, else a marker, as the generator names."
       - id: MCLS-05
         quote: "Each case is decided at each time code"
         fixtures: [F-GEOM-SUBSETS, F-VARYING-MESH]
+        oracle: "On F-GEOM-SUBSETS, TimeSampledPartition's faces take their slots at 0 and at 10 as each sample gives; on F-VARYING-MESH, InvalidAtTen is a box from 10 to 20 and a mesh elsewhere."
       - id: MCLS-06
         quote: "Diagnostics are reported as for primvars, once per USD prim and code."
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, InvalidPrototype/Broken, drawn through two instances, is two placeholder copies and one invalid-mesh diagnostic for its prim."
 
   # The mesh classification MCLS-01 asks for (M8 Phase A3).
   - section: spec/support/geometry.md#mesh-cases
@@ -1948,78 +2037,103 @@ requirements:
       - id: MCLS-07
         quote: "Points missing, of a type other than point3f[], or empty while faces have corners | placeholder"
         fixtures: [F-MESH-VALIDITY, F-VARYING-MESH]
+        oracle: "On F-MESH-VALIDITY, NoPoints and DoublePoints are boxes and EmptyPoints a marker, each with invalid-mesh; on F-VARYING-MESH, the meshes whose points are only sampled are markers at the default time code."
       - id: MCLS-08
         quote: "A nonfinite point | placeholder | its usable bounds are its extent, when that is finite"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, NonfinitePoint is a box of its finite authored extent and NonfiniteUnbounded a marker, each with invalid-mesh."
       - id: MCLS-09
         quote: "Topology USD rejects: a negative corner count, corner counts not summing to the number of indices, or an index below zero or not below the point count | placeholder"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, NegativeCount, CountsDontSum, IndexOutOfRange, and NegativeIndex are boxes of their extents, each with invalid-mesh."
       - id: MCLS-10
         quote: "More points or corners than Blender's 32-bit indices hold | placeholder"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, under the isolated layer, WrappingCounts, whose counts sum past 32 bits, is a box of its extent with invalid-mesh."
       - id: MCLS-11
         quote: "A face of fewer than three corners | supported, the face left out"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, ShortFaces keeps source faces 0 and 4, its faces of 2, 0, and 1 corners left out, with invalid-faces."
       - id: MCLS-12
         quote: "per-face and per-corner primvars and subsets follow the faces kept"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, ShortFaces' face and corner values are those of its kept faces, (10, 14) and (0, 1, 2, 3, 7, 8, 9), and its Kept subset holds Blender face 1."
       - id: MCLS-13
         quote: "A face using a point twice, or on an earlier face's points in either winding"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, RepeatedPoint's face using point 1 twice, and DuplicateFaces' faces repeating face 0's points in either winding, are left out."
       - id: MCLS-14
         quote: "supported, the face left out, the first of each set kept"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, RepeatedPoint keeps only its triangle and DuplicateFaces its faces 0 and 3, each with faces-left-out."
       - id: MCLS-15
         quote: "A structurally valid degenerate face: zero area, coincident or collinear points, or nonplanar | supported | drawn as authored"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, Degenerate's collinear, coincident, and nonplanar faces are all drawn as authored, without a diagnostic."
       - id: MCLS-16
         quote: "Left-handed orientation | supported | each face reversed, keeping its first corner, its corners' values with it"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, LeftHanded's quad is Blender's (0, 3, 2, 1), keeping its first corner, and its corner values (0, 3, 2, 1) with it."
       - id: MCLS-17
         quote: "doubleSided false, USD's fallback | supported | both sides shown"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, SingleSided, at doubleSided's fallback, is drawn without a diagnostic and shows both sides."
       - id: MCLS-18
         quote: "the plan holds doubleSided, so materials can cull them"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, the plan holds SingleSided's doubleSided as false and DoubleSided's as true."
       - id: MCLS-19
         quote: "Hole faces | supported, holes drawn | kept as ordinary faces, each marked by the boolean face attribute proscenium_hole"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, Holes' and SubdividedHoles' three faces are all drawn, proscenium_hole (False, True, False)."
       - id: MCLS-20
         quote: "A tag USD rejects"
         fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
+        oracle: "On F-MESH-VALIDITY and F-SUBDIVISION, each mesh with a tag USD rejects is drawn without that kind of tag, as the generator gives."
       - id: MCLS-21
         quote: "every tag of that kind (holes, creases, or corners) is dropped, and a token takes its fallback"
         fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
+        oracle: "On F-MESH-VALIDITY, BadHoleIndex has no hole attribute; on F-SUBDIVISION, NegativeSharpness, ShortCrease, and SharpnessCount have no creases, CornerOutOfRange no corners, each other kind kept, and UnknownTokens takes each fallback."
       - id: MCLS-22
         quote: "A crease between two points no edge joins | supported | that pair isn't creased"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, CreaseNoEdge has no creased edge, without a diagnostic."
       - id: MCLS-23
         quote: "displayOpacity | supported | the display color's alpha, as authored, values outside 0 to 1 included"
         fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, DisplayVarying's displayOpacity holds 1.5 and -0.5 as authored, and DisplayConstant's opacity is its color's alpha, 0.25."
       - id: MCLS-24
         quote: "invalid-mesh | invalid data | warning"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, each placeholder mesh reports invalid-mesh, an invalid-data warning, once."
       - id: MCLS-25
         quote: "invalid-faces | invalid data | warning"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, ShortFaces reports invalid-faces, an invalid-data warning, once."
       - id: MCLS-26
         quote: "faces-left-out | unsupported | warning"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, RepeatedPoint and DuplicateFaces each report faces-left-out, an unsupported warning, once."
       - id: MCLS-27
         quote: "hole-faces | unsupported | warning"
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, Holes and SubdividedHoles each report hole-faces, an unsupported warning, and BadHoleIndex doesn't."
       - id: MCLS-28
         quote: "invalid-mesh-tags | invalid data | warning"
         fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
+        oracle: "On F-MESH-VALIDITY and F-SUBDIVISION, BadHoleIndex and each of F-SUBDIVISION's rejected-tag meshes report invalid-mesh-tags, an invalid-data warning, once."
       - id: MCLS-29
         quote: "overlapping-subsets | unsupported | warning"
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, Overlapping reports overlapping-subsets, an unsupported warning, once."
       - id: MCLS-30
         quote: "unsupported-subset | unsupported | warning"
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, PointSubset reports unsupported-subset, an unsupported warning, once."
       - id: MCLS-31
         quote: "invalid-subset | invalid data | warning"
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, OutOfRange and PartitionGap each report invalid-subset, an invalid-data warning, once."
 
   - section: spec/support/geometry.md#subdivision-surfaces
     delivery: M8
@@ -2028,57 +2142,79 @@ requirements:
       - id: MCLS-32
         quote: "A mesh's subdivisionScheme, whose fallback is catmullClark, makes it a subdivision surface unless it is none."
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, Fallbacks, with no scheme authored, is a Catmull-Clark subdivision surface, and Unsubdivided has no modifier."
       - id: MCLS-33
         quote: "none | the mesh as authored, without a modifier; of its subdivision tags only holes are read"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, Unsubdivided and VaryingUnsubdivided have no modifier, and Unsubdivided's creases and corners aren't read, without a diagnostic."
       - id: MCLS-34
         quote: "catmullClark | a Subdivision Surface modifier of type Catmull-Clark, with smooth faces"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, Fallbacks and every catmullClark mesh have a CATMULL_CLARK modifier and smooth faces."
       - id: MCLS-35
         quote: "bilinear | the modifier of type Simple, with flat faces"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, Bilinear has a SIMPLE modifier and flat faces."
       - id: MCLS-36
         quote: "loop | the modifier of type Catmull-Clark, approximating Loop's surface"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, Loop has a CATMULL_CLARK modifier, with approximated-subdivision naming loop."
       - id: MCLS-37
         quote: "The modifier is on every object that shows the mesh, a batch's prototype included, with viewport levels 0 and render levels 2."
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, every modifier has viewport levels 0 and render levels 2, on each object showing its mesh."
       - id: MCLS-38
         quote: "The modifier's adaptive subdivision is on, at Blender's default dicing in screen space"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, every modifier has use_adaptive_subdivision on and Blender's default adaptive_pixel_size."
       - id: MCLS-57
         quote: "Other render engines use the render levels."
+        fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, every modifier's render levels, which engines without adaptive subdivision use, are 2."
       - id: MCLS-58
         quote: "How finely a display subdivides is its choice, so neither the levels nor the dicing is diagnosed."
+        fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, no mesh's codes name its levels or dicing: a mesh with no inexact mapping or rejected tag reports nothing."
       - id: MCLS-39
         quote: "Creases become crease_edge on their edges, with one sharpness per crease or per edge, and corners crease_vert on their points."
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, CreasesPerCrease's bottom and left edges and CreasesPerEdge's bottom edges hold crease_edge, one value per crease or per edge, and CreasesPerCrease's points 2 and 8 crease_vert."
       - id: MCLS-40
         quote: "A sharpness becomes the crease value Blender's subdivision gives that sharpness"
+        fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, each creased edge's and cornered point's value is the one C's probe finds Blender's subdivision gives the sharpness the generator names."
       - id: MCLS-41
         quote: "one of 10 or more, which OpenSubdiv treats as infinitely sharp, becomes 1"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, CreasesPerCrease's left edge at 12 and its corner 8 at 10 hold crease 1."
       - id: MCLS-42
         quote: "interpolateBoundary sets the modifier's boundary smoothing: edgeAndCorner, its fallback, keeps corners, and edgeOnly smooths all."
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, Fallbacks' boundary_smooth is PRESERVE_CORNERS and EdgeOnly's ALL, without a diagnostic."
       - id: MCLS-43
         quote: "none has no Blender equivalent, so it smooths all (approximated-subdivision)."
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, BoundaryNone's boundary_smooth is ALL, with approximated-subdivision naming boundary none."
       - id: MCLS-44
         quote: "faceVaryingLinearInterpolation sets the modifier's UV smoothing, whose options are OpenSubdiv's"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, each FaceVarying mesh's uv_smooth is the one its rule gives, and Fallbacks' PRESERVE_CORNERS_AND_JUNCTIONS."
       - id: MCLS-45
         quote: "UV maps follow it."
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, the FaceVarying meshes' st UV maps and Fallbacks' st report no diagnostic under any rule."
       - id: MCLS-46
         quote: "Any other faceVarying primvar on a subdivision surface is an inexact subdivision mapping unless the rule is all"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, the FaceVarying meshes' cornerWeight reports approximated-subdivision naming face-varying under every rule but all, and FaceVaryingAll reports nothing."
       - id: MCLS-47
         quote: "triangleSubdivisionRule smooth has no Blender equivalent, so triangles subdivide by Catmull-Clark's rule"
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, SmoothTriangles has a CATMULL_CLARK modifier, with approximated-subdivision naming smooth triangles."
       - id: MCLS-48
         quote: "One approximated-subdivision per prim names each of its reasons."
         fixtures: [F-SUBDIVISION]
+        oracle: "On F-SUBDIVISION, ManyReasons reports one approximated-subdivision, naming loop, boundary none, and face-varying."
 
   - section: spec/support/geometry.md#face-subsets
     delivery: M8
@@ -2087,27 +2223,35 @@ requirements:
       - id: MCLS-49
         quote: "A face takes its subset's slot, and a face in none the mesh's own binding"
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, Partition's faces take Bottom's and Top's slots, and NonOverlapping's faces 1 and 3, in no subset, slot 0, the mesh's own binding."
       - id: MCLS-50
         quote: "Faces left out take their subsets' indices with them."
         fixtures: [F-MESH-VALIDITY]
+        oracle: "On F-MESH-VALIDITY, ShortFaces' Kept subset, on source face 4, holds Blender face 1 once faces 1 to 3 are left out."
       - id: MCLS-51
         quote: "A face in several subsets takes the first's by name (overlapping-subsets)."
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, Overlapping's face 1, in Zeta and Alpha, takes Alpha's slot, though Zeta is authored first."
       - id: MCLS-52
         quote: "A subset of elements other than faces is ignored (unsupported-subset)."
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, PointSubset's point subset gives no slot, and its face subset's face takes its own."
       - id: MCLS-53
         quote: "A subset with an index outside the mesh's faces is ignored (invalid-subset)."
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, OutOfRange's Broken subset gives no slot, and Valid's face 1 takes its own."
       - id: MCLS-54
         quote: "The family's type doesn't change the assignment."
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, Partition's, NonOverlapping's, and Overlapping's faces take their slots by their subsets alone, whatever their family's type."
       - id: MCLS-55
         quote: "A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (invalid-subset) and assigned as its subsets give."
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, PartitionGap, leaving face 3 unassigned, reports invalid-subset and assigns faces 0 to 2 as its subsets give; TimeSampledPartition, a partition at 0 and at 10, reports nothing."
       - id: MCLS-56
         quote: "Other families aren't read for slots."
         fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, OtherFamily's physics subset gives no slot, without a diagnostic."
 
   # What a mesh's content key covers (M8 Phase A6).
   - section: spec/support/geometry.md#mesh-content
@@ -2117,36 +2261,48 @@ requirements:
       - id: MCON-01
         quote: "Drawn copies whose meshes have equal content share one mesh datablock"
         fixtures: [F-VARYING-MESH, F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, each sharing pair's two copies use one mesh datablock; on F-VARYING-MESH, StillA and StillB share one."
       - id: MCON-02
         quote: "its points, faces, and corners, after faces are left out and left-handed faces reversed;"
         fixtures: [F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, EqualA and EqualB, LeftOutA and LeftOutB, and ReversedA and ReversedB each share a mesh, and PointsA and PointsB don't."
       - id: MCON-03
         quote: "each face's material slot, from its subsets;"
         fixtures: [F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, SlotsA, whose face is in a materialBind subset, and SlotsB have a mesh each."
       - id: MCON-04
         quote: "every transferred attribute, by name, Blender type, domain, and values"
         fixtures: [F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, AttributeA, with a per-point weight AttributeB lacks, and AttributeB have a mesh each."
       - id: MCON-05
         quote: "its held display color;"
         fixtures: [F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, HeldSameA and HeldSameB, of equal held colors, share a mesh, and HeldDifferA and HeldDifferB have one each."
       - id: MCON-06
         quote: "its Subdivision Surface modifier's settings, which the objects showing it take, and its doubleSided."
         fixtures: [F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, SchemeA and SchemeB, unsubdivided and Catmull-Clark, and SidedA and SidedB, differing in doubleSided, have a mesh each."
       - id: MCON-07
         quote: "Values are compared as Blender holds them, so double-precision values that become equal 32-bit floats are equal content."
         fixtures: [F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, PrecisionA, whose weight is double, and PrecisionB, whose is float, share a mesh."
       - id: MCON-08
         quote: "Content is compared by a hash and then value by value, so meshes whose hashes collide never share."
         fixtures: [F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, every pair whose content differs has two meshes, its content compared value by value."
+        note: "No scene can make two meshes' hashes collide, so the value-by-value comparison behind a collision is left to the content table's own test in B5, with a hash made to collide."
       - id: MCON-09
         quote: "A mesh's content leaves out what differs per drawn copy"
         fixtures: [F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, PerCopyA and PerCopyB, differing in transform, constant rough, material binding, and purpose, share a mesh, each copy's object holding its own."
       - id: MCON-10
         quote: "So a constant primvar never splits a mesh."
         fixtures: [F-MESH-SHARING]
+        oracle: "On F-MESH-SHARING, PerCopyA's and PerCopyB's constant rough, 0.2 and 0.9, are ID properties on their objects, and they share a mesh."
       - id: MCON-11
         quote: "A mesh whose points, topology, or primvars vary over time also holds its source prim in its content, so it shares only among the copies of that prim."
         fixtures: [F-VARYING-MESH]
+        oracle: "On F-VARYING-MESH, TwinA and TwinB, equal at every time code but varying, have a mesh each, while StillA and StillB share one."
 
   # --- spec/support/instancing.md -------------------------------------------------------------
 
@@ -2190,6 +2346,7 @@ requirements:
         fixtures: [F-MESH-SHARING]
         delivery: M8
         risk: high
+        oracle: "On F-MESH-SHARING, the meshes sharing a datablock are exactly the generator's groups, and every other mesh has one of its own."
       - id: SHARE-02
         quote: "Per-instance appearance must not collapse into a single shared appearance."
         risk: high
@@ -2519,6 +2676,7 @@ requirements:
     rows:
       - id: AINT-01
         quote: "Matching model bounds do not establish correctness inside a model."
+        oracle: "Beside the bounds check, M8's fixtures check inside each model: F-MESH-VALIDITY's faces kept and their winding, F-PRIMVAR-MATRIX's attributes and UV sets, F-GEOM-SUBSETS' face slots, and F-BATCHES' instances, each read from the display."
       - id: AINT-02
         quote: "Material fixtures use headless render assertions on controlled scenes"
         delivery: M9
@@ -2575,10 +2733,12 @@ requirements:
         quote: "a subdivision surface is compared as its control cage on both sides"
         delivery: M8
         qualified_by: M12
+        oracle: "The check takes a subdivision surface's copy as its control cage on both sides: on F-SUBDIVISION's display, each subdivided mesh's display box is its cage's points', and its expected box its authored points' under its world transform."
       - id: ABND-06
         quote: "lies within its USD-computed extent under its world transform and spans at least 90% of it on every axis"
         delivery: M8
         qualified_by: M12
+        oracle: "The check accepts an approximated prim whose display lies within its USD-computed extent under its world transform and spans at least 90% of it on every axis, and fails one spanning 85% on an axis or reaching past the extent (tests/bpy_free/test_bounds_check.py)."
       - id: ABND-07
         quote: "a bounding-box placeholder's eight corners are its usable bounds' corners under its world transform, compared corner by corner"
         delivery: M7

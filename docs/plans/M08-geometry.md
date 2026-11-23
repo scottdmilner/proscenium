@@ -250,6 +250,8 @@ Each phase ends with a review by the user before the next starts. Each phase lis
   - **`F-BATCHES` gains Flutter,** a prototype whose points are sampled at 0 and 10, drawn by three instances, for CHG-46: its batch keeps its key at both time codes, since a varying mesh keys on its source, while its mesh is replaced.
   - **MCON-08, hashes that collide, has no scene that makes a collision.** `F-MESH-SHARING`'s differing pairs show that unequal content never shares; that a collision doesn't either is left to the content table's own test in B5, which the second commit's oracle says.
 
+  The second commit assigns the five rows left to fixtures that already hold them: BIND-11 and GEOM-16 to `F-PRIMVAR-MATRIX`'s uv-sets case, and MCLS-57 and MCLS-58 to `F-SUBDIVISION`'s schemes case and MCLS-40 to its creases case. Each of the 154 rows gains an oracle: each behavior row's names the fixture's meshes and what the display holds for them, the contract rows PVAR-01 and MCLS-01 name their decision records, and the process rows AINT-01, ABND-05, and ABND-06 name the checks. MCON-08's note says where the collision is checked. M8 joins `started`.
+
 ### Phase B — Mesh content in the snapshot and plan
 
 1. **The schema-translator seam** (settled 7), as a refactor with no change in behavior that lands before any mesh content does:
