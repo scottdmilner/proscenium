@@ -422,18 +422,20 @@ class CookPass {
     return started;
   }
 
-  // Runs one chain node through its context. Returns whether the chain goes on past it: not when it can't run, has an
-  // error, from the checks or from computing its value outputs, or has a link that brings nothing, or when it reports
-  // an error as it authors.
+  // Runs one chain node through its context. Returns whether the chain goes on past it: not when it can't run, has a
+  // link that brings nothing, or has an error, from computing its value outputs or as it authors. A node whose link
+  // brings nothing doesn't run, so all that computing its value outputs reported is dropped, even what the missing
+  // value didn't cause, and its link's warning says why.
   bool Author(std::size_t index, const SdfLayerHandle& scratch, EditTable& editTable) {
     const TreeNode& node = tree_.nodes[index];
+    if (!node.runnable) return false;
+    if (!ReportLinksBringingNothing(index)) return false;
     // What computing its value outputs reported (ComputeValues), now that the chain reaches it.
     if (const auto held = held_.byNode.find(node.id); held != held_.byNode.end()) {
       std::vector<NodeDiagnostic>& reported = diagnostics_.byNode[node.id];
       reported.insert(reported.end(), held->second.begin(), held->second.end());
     }
-    if (!node.runnable || diagnostics_.HasError(node.id)) return false;
-    if (!ReportLinksBringingNothing(index)) return false;
+    if (diagnostics_.HasError(node.id)) return false;
     const auto* role = std::get_if<AuthoringRole>(&node.registration->behavior);
     if (role == nullptr) return true;
     Call(index, [&](const TreeInputReader& inputs) {

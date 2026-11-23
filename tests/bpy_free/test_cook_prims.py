@@ -375,3 +375,12 @@ def test_chain_node_whose_link_brings_nothing_stops_its_chain(tmp_path: Path) ->
     assert '"NoPath"' in warning.message
     assert warning.source_path == "/Tree/Hungry.inputs:parent"
     assert '"Hungry"' in _only(result, "StarvedEnd").message
+
+
+def test_chain_node_whose_link_brings_nothing_reports_only_its_links_warning(tmp_path: Path) -> None:
+    # Ravenous doesn't run, so its invalid Name, found with its Prim output before any task, isn't reported.
+    result = _cook(tmp_path, "chain_errors.usda")
+    warning = _only(result, "Ravenous")
+    assert (warning.severity, warning.code) == (WARNING, DiagnosticCode.NO_UPSTREAM_VALUE)
+    assert warning.source_path == "/Tree/Ravenous.inputs:parent"
+    assert '"Ravenous"' in _only(result, "FamishedEnd").message
