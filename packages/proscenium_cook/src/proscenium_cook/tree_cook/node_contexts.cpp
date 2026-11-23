@@ -5,11 +5,14 @@
 #include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/primSpec.h>
 
+#include "value_types.h"
+
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
 
 VtValue TreeInputReader::Read(const TfToken& attributeName) const {
+  // A link that brings a value: the first one's, traced back through muted nodes.
   const std::vector<OutputRef> sources = graph_.Sources(node_, attributeName);
   if (!sources.empty()) return valueOf_(sources.front());
   const TreeNode& node = tree_.nodes[node_];
@@ -17,13 +20,24 @@ VtValue TreeInputReader::Read(const TfToken& attributeName) const {
   // no pass-through, stays empty: a link overrides the authored value and the default.
   const bool linked = node.links.find(attributeName) != node.links.end();
   if (linked) return {};
+  // An unlinked input or a property the node authors: its own value.
   if (const SdfAttributeSpecHandle attribute = node.spec->GetAttributes().get(attributeName);
       attribute && attribute->HasDefaultValue()) {
     return attribute->GetDefaultValue();
   }
+  // Unauthored, it reads as its definition's default. An attribute no definition has reads as nothing.
   const AttributeDefinition* attributeDefinition =
       node.definition ? node.definition->FindAttribute(attributeName) : nullptr;
-  return attributeDefinition ? attributeDefinition->defaultValue : VtValue();
+  if (attributeDefinition == nullptr) return {};
+  // A fixed type's default is its definition's.
+  if (attributeDefinition->typeProperty.IsEmpty()) return attributeDefinition->defaultValue;
+  // A dynamic type whose type property names no socket type, an error of its own, reads as nothing.
+  const SdfValueTypeName socketType = node.SocketType(*attributeDefinition);
+  if (!socketType) return {};
+  // A type that is the definition's takes the definition's default.
+  if (socketType == node.definition->SocketType(*attributeDefinition)) return attributeDefinition->defaultValue;
+  // Any other type takes its own type's default, as the tree authors it, such as (0, 0, 0) for a float3.
+  return TreeValueType(socketType).GetDefaultValue();
 }
 
 std::vector<VtValue> TreeInputReader::ReadAll(const TfToken& attributeName) const {

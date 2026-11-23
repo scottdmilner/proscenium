@@ -18,6 +18,7 @@
 #include <variant>
 
 #include "nodes/node_registry.h"
+#include "value_types.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -125,7 +126,7 @@ AttributeDefinition ReadAttributeDefinition(const SdfAttributeSpecHandle& attrib
   }
   attributeDefinition.multiInput = ReadFlag(customData, "multiInput", where, problems);
   attributeDefinition.optional = ReadFlag(customData, "optional", where, problems);
-  attributeDefinition.dynamicType = ReadFlag(customData, "dynamicType", where, problems);
+  attributeDefinition.typeProperty = TfToken(ReadString(customData, "dynamicType", where, problems));
   attributeDefinition.mutePassThrough = TfToken(ReadString(customData, "mutePassThrough", where, problems));
   attributeDefinition.takesEditableLayer = ReadFlag(customData, "takesEditableLayer", where, problems);
   attributeDefinition.closedMenu = ReadFlag(customData, "closedMenu", where, problems);
@@ -146,7 +147,36 @@ AttributeDefinition ReadAttributeDefinition(const SdfAttributeSpecHandle& attrib
   if (attributeDefinition.closedMenu && attributeDefinition.allowedTokens.empty()) {
     problems.push_back(where + ": only a menu is closed");
   }
+  if (!attributeDefinition.typeProperty.IsEmpty() && attributeDefinition.kind != SocketKind::kValue) {
+    problems.push_back(where + ": only a value is dynamically typed");
+  }
   return attributeDefinition;
+}
+
+// Each dynamically typed value's type property is a closed token menu among the definition's properties, each of whose
+// tokens names a socket type, and the value is defined with the type the tree authors for its default's
+// (value_types.h).
+void CheckDynamicTypes(const NodeDefinition& definition, std::vector<std::string>& problems) {
+  for (const AttributeDefinition& attribute : definition.attributes) {
+    if (attribute.typeProperty.IsEmpty() || attribute.kind != SocketKind::kValue) continue;
+    const std::string where = definition.typeName.GetString() + "." + attribute.attributeName.GetString();
+    const AttributeDefinition* typeProperty = definition.FindAttribute(attribute.typeProperty);
+    if (typeProperty == nullptr || typeProperty->role != AttributeRole::kProperty ||
+        typeProperty->valueType != SdfValueTypeNames->Token || !typeProperty->closedMenu) {
+      problems.push_back(where + ": dynamicType names no closed token menu among its properties, " +
+                         attribute.typeProperty.GetString());
+      continue;
+    }
+    for (const TfToken& token : typeProperty->allowedTokens) {
+      if (!SocketValueType(token)) {
+        problems.push_back(where + ": its type menu's \"" + token.GetString() + "\" names no socket type");
+      }
+    }
+    const SdfValueTypeName socketType = definition.SocketType(attribute);
+    if (!socketType || TreeValueType(socketType) != attribute.valueType) {
+      problems.push_back(where + ": its type must be the one its type property's default names");
+    }
+  }
 }
 
 // Every mutePassThrough names an input of its output's kind and type.
@@ -308,6 +338,7 @@ NodeDefinition ReadDefinition(const SdfPrimSpecHandle& prim, std::vector<std::st
   if (definition.version == 0) problems.push_back(type + ": node:version must be an int of at least 1");
   CheckPassThroughs(definition, problems);
   CheckEditableLayers(definition, problems);
+  CheckDynamicTypes(definition, problems);
   ReadRole(prim, definition, problems);
   return definition;
 }
@@ -326,10 +357,16 @@ bool ValueConverts(const SdfValueTypeName& from, const SdfValueTypeName& to) {
   return std::find(widenings.begin(), widenings.end(), pair) != widenings.end();
 }
 
-// A socket kind's name with its article, such as "an EditableLayer".
-std::string WithArticle(SocketKind kind) {
-  const std::string name = SocketKindName(kind);
-  return (std::string("AEIOU").find(name.front()) == std::string::npos ? "a " : "an ") + name;
+// A name with its article, such as "an EditableLayer" or "an int3"; a u sounds as in uint: "a uint".
+std::string WithArticle(const std::string& name) {
+  return (std::string("AEIOaeio").find(name.front()) == std::string::npos ? "a " : "an ") + name;
+}
+
+std::string WithArticle(SocketKind kind) { return WithArticle(std::string(SocketKindName(kind))); }
+
+// Whether a socket type holds text: a string, a token, or an asset's path.
+bool IsText(const SdfValueTypeName& type) {
+  return type == SdfValueTypeNames->String || type == SdfValueTypeNames->Token || type == SdfValueTypeNames->Asset;
 }
 
 }  // namespace
@@ -355,6 +392,15 @@ const AttributeDefinition* NodeDefinition::EditableLayer(AttributeRole attribute
         return attributeDefinition.role == attributeRole && attributeDefinition.kind == SocketKind::kEditableLayer;
       });
   return found == attributes.end() ? nullptr : &*found;
+}
+
+SdfValueTypeName NodeDefinition::SocketType(const AttributeDefinition& attribute, const TfToken& typeToken) const {
+  if (attribute.typeProperty.IsEmpty()) return attribute.valueType;
+  if (!typeToken.IsEmpty()) return SocketValueType(typeToken);
+  // Unauthored on a node, the type property reads as its definition's default.
+  const AttributeDefinition* typeProperty = FindAttribute(attribute.typeProperty);
+  const VtValue fallback = typeProperty != nullptr ? typeProperty->defaultValue : VtValue();
+  return fallback.IsHolding<TfToken>() ? SocketValueType(fallback.UncheckedGet<TfToken>()) : SdfValueTypeName();
 }
 
 NodeDefinitions::NodeDefinitions(const std::string& path) {
@@ -400,18 +446,21 @@ std::vector<TfToken> NodeDefinitions::TypeNames() const {
   return names;
 }
 
-std::string LinkProblem(const AttributeDefinition& output, const AttributeDefinition& input) {
+std::string LinkProblem(const AttributeDefinition& output, const SdfValueTypeName& outputType,
+                        const AttributeDefinition& input, const SdfValueTypeName& inputType) {
   if (output.kind != input.kind) {
     if (output.kind == SocketKind::kPrim && input.kind == SocketKind::kPrims) return {};  // a single-path expression
     // The Viewer, partway down a chain: it gets a copy of the zone's layer there (docs/phase3/node-tree.md "Viewer").
     if (output.kind == SocketKind::kEditableLayer && input.takesEditableLayer) return {};
     return WithArticle(output.kind) + " output can't link to " + WithArticle(input.kind) + " input";
   }
-  if (input.kind != SocketKind::kValue || input.dynamicType || ValueConverts(output.valueType, input.valueType)) {
-    return {};
-  }
-  return "a " + output.valueType.GetAsToken().GetString() + " output can't link to a " +
-         input.valueType.GetAsToken().GetString() + " input without losing precision; use a Convert node";
+  if (input.kind != SocketKind::kValue || !outputType || !inputType || ValueConverts(outputType, inputType)) return {};
+  const std::string problem = WithArticle(outputType.GetAsToken().GetString()) + " output can't link to " +
+                              WithArticle(inputType.GetAsToken().GetString()) + " input";
+  // Convert converts between numbers of one width, as USD's casts do; text converts to nothing.
+  const bool numbers =
+      !IsText(outputType) && !IsText(inputType) && outputType.GetDimensions() == inputType.GetDimensions();
+  return problem + (numbers ? " without losing precision; use a Convert node" : "");
 }
 
 }  // namespace proscenium

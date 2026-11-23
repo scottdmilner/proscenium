@@ -27,14 +27,26 @@ def _definitions() -> tree_cook.NodeDefinitions:
     return tree_cook.NodeDefinitions(str(NODE_DEFINITIONS_PATH))
 
 
-def link_problem(output_type: str, output_attribute: str, input_type: str, input_attribute: str) -> str | None:
+def link_problem(
+    output_type: str,
+    output_attribute: str,
+    input_type: str,
+    input_attribute: str,
+    *,
+    output_value_type: str = "",
+    input_value_type: str = "",
+) -> str | None:
     """Why the cook rejects a link from one node type's output to another's input, or None when it takes it.
 
-    Attributes are named in full, such as outputs:layer. This is the check the cook gives incompatible-link for, so a
-    front end can mark the link invalid as it's made. Raises ValueError for a type or attribute the definitions don't
-    have.
+    Attributes are named in full, such as outputs:layer. A dynamically typed value takes the socket type its node's
+    Type names, such as float3, as output_value_type or input_value_type; "" means its definition's. This is the check
+    the cook gives incompatible-link for, so a front end can mark the link invalid as it's made. Raises ValueError for
+    a type or attribute the definitions don't have, or a value type no socket carries.
     """
-    return _definitions().link_problem(output_type, output_attribute, input_type, input_attribute) or None
+    problem = _definitions().link_problem(
+        output_type, output_attribute, input_type, input_attribute, output_value_type, input_value_type
+    )
+    return problem or None
 
 
 class TreeCook:

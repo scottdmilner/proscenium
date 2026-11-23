@@ -51,23 +51,35 @@ bp::list TypeNames(const NodeDefinitions& definitions) {
   return names;
 }
 
-// The attribute a node type's definition has, for LinkBetween; throws std::invalid_argument for neither.
-const AttributeDefinition& DefinedAttribute(const NodeDefinitions& definitions, const std::string& typeName,
-                                            const std::string& attributeName) {
+// One end of a link for LinkBetween: a node type's attribute, and the socket type it carries, the one valueType names
+// for a dynamically typed value, or its definition's when valueType is empty. Throws std::invalid_argument for a type
+// or attribute the definitions don't have, or a valueType no socket carries.
+struct LinkEnd {
+  const AttributeDefinition& attribute;
+  SdfValueTypeName socketType;
+};
+
+LinkEnd DefinedEnd(const NodeDefinitions& definitions, const std::string& typeName, const std::string& attributeName,
+                   const std::string& valueType) {
   const NodeDefinition* definition = definitions.Find(TfToken(typeName));
   if (definition == nullptr) throw std::invalid_argument("no node type " + typeName);
   const AttributeDefinition* attribute = definition->FindAttribute(TfToken(attributeName));
   if (attribute == nullptr) throw std::invalid_argument(typeName + " has no attribute " + attributeName);
-  return *attribute;
+  const SdfValueTypeName socketType = definition->SocketType(*attribute, TfToken(valueType));
+  if (!valueType.empty() && !socketType) throw std::invalid_argument(valueType + " is no value socket's type");
+  return {*attribute, socketType};
 }
 
-// Why the cook rejects a link from one type's output to another's input (LinkProblem); empty when it takes it.
+// Why the cook rejects a link from one type's output to another's input (LinkProblem); empty when it takes it. A
+// dynamically typed value's socket type is the one its node's Type names, which the front end passes.
 std::string LinkBetween(const NodeDefinitions& definitions, const std::string& outputType,
                         const std::string& outputAttribute, const std::string& inputType,
-                        const std::string& inputAttribute) {
+                        const std::string& inputAttribute, const std::string& outputValueType,
+                        const std::string& inputValueType) {
   return Guarded([&] {
-    return LinkProblem(DefinedAttribute(definitions, outputType, outputAttribute),
-                       DefinedAttribute(definitions, inputType, inputAttribute));
+    const LinkEnd output = DefinedEnd(definitions, outputType, outputAttribute, outputValueType);
+    const LinkEnd input = DefinedEnd(definitions, inputType, inputAttribute, inputValueType);
+    return LinkProblem(output.attribute, output.socketType, input.attribute, input.socketType);
   });
 }
 
@@ -130,7 +142,8 @@ PXR_BOOST_PYTHON_MODULE(_cook) {
       .def("__init__", bp::make_constructor(&LoadNodeDefinitions))
       .def("type_names", &TypeNames)
       .def("link_problem", &LinkBetween,
-           (bp::arg("output_type"), bp::arg("output_attribute"), bp::arg("input_type"), bp::arg("input_attribute")));
+           (bp::arg("output_type"), bp::arg("output_attribute"), bp::arg("input_type"), bp::arg("input_attribute"),
+            bp::arg("output_value_type") = "", bp::arg("input_value_type") = ""));
   bp::class_<TreeCook, std::shared_ptr<TreeCook>, bp::noncopyable>("TreeCook", bp::no_init)
       .def("__init__", bp::make_constructor(&NewTreeCook))
       .def("cook", &Cook, (bp::arg("viewer")));

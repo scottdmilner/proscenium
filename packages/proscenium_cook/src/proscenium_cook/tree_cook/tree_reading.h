@@ -8,6 +8,7 @@
 #include <pxr/usd/sdf/layer.h>
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/primSpec.h>
+#include <pxr/usd/sdf/valueTypeName.h>
 
 #include <cstddef>
 #include <map>
@@ -42,6 +43,10 @@ struct TreeNode {
   bool onCycle = false;  // set by NodeGraph
   // Whether it can run: its type is known, it's off every cycle, and the checks found no error on it.
   bool runnable = false;
+
+  // The socket type the node gives a value attribute of its definition: a dynamic type's is the one the token its
+  // type property authors names, or its definition's default (NodeDefinition::SocketType).
+  [[nodiscard]] PXR_NS::SdfValueTypeName SocketType(const AttributeDefinition& attribute) const;
 };
 
 // The tree's nodes, in node-ID order, and the diagnostics reading them gave.

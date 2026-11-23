@@ -62,6 +62,13 @@ def test_definitions_without_implementations_are_refused(tmp_path: Path) -> None
         ("ZonePartnerSameEdge", "must be the zone's other end, naming this type as its partner"),
         ("EditableLayerOutputTaken", "only a Layer input also takes an Editable Layer"),
         ("ClosedMenuWithoutItems", "only a menu is closed"),
+        ("DynamicTypeFlag", "customData dynamicType must be a string"),
+        ("DynamicTypeOnSocket", "only a value is dynamically typed"),
+        ("DynamicTypeWithoutMenu", "dynamicType names no closed token menu among its properties"),
+        ("DynamicTypeOpenMenu", "dynamicType names no closed token menu among its properties"),
+        ("DynamicTypeMenuOfArrays", 'its type menu\'s "float3[]" names no socket type'),
+        ("DynamicTypeOtherThanDefault", "its type must be the one its type property's default names"),
+        ("DynamicTypeAssetNotString", "its type must be the one its type property's default names"),
         # Registered types defined against their implementations' roles:
         ("NoRole", 'customData role must be "value", "authoring", "zone", or "task"'),
         ("ZoneRoleOutsideZone", "a zone's begin or end, and only one, has the zone role"),

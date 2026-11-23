@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "node_ids.h"
+#include "value_types.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -179,6 +180,14 @@ void CheckValue(const TreeNode& node, const SdfAttributeSpecHandle& attribute,
   }
 }
 
+// The type the node authors an attribute as: its definition's, or for a dynamic type, the tree's type for the socket
+// type its type property names; empty for one that names none, which has its own error.
+SdfValueTypeName AuthoredType(const TreeNode& node, const AttributeDefinition& attributeDefinition) {
+  if (attributeDefinition.typeProperty.IsEmpty()) return attributeDefinition.valueType;
+  const SdfValueTypeName socketType = node.SocketType(attributeDefinition);
+  return socketType ? TreeValueType(socketType) : SdfValueTypeName();
+}
+
 // The shared checks on a node of a known type: its version, and each property against its definition.
 void CheckAgainstDefinition(const TreeNode& node, CookDiagnostics& diagnostics) {
   CheckVersion(node, diagnostics);
@@ -199,10 +208,11 @@ void CheckAgainstDefinition(const TreeNode& node, CookDiagnostics& diagnostics) 
     if (attributeDefinition == nullptr) {
       diagnostics.AddNode(node.id, Severity::kError, DiagnosticCode::kUnknownAttribute,
                           node.typeName.GetString() + " has no attribute " + name, attribute->GetPath());
-    } else if (attribute->GetTypeName() != attributeDefinition->valueType) {
+    } else if (const SdfValueTypeName expected = AuthoredType(node, *attributeDefinition);
+               expected && attribute->GetTypeName() != expected) {
       diagnostics.AddNode(node.id, Severity::kError, DiagnosticCode::kWrongAttributeType,
                           name + " is a " + attribute->GetTypeName().GetAsToken().GetString() + ", not a " +
-                              attributeDefinition->valueType.GetAsToken().GetString(),
+                              expected.GetAsToken().GetString(),
                           attribute->GetPath());
     } else {
       CheckValue(node, attribute, *attributeDefinition, diagnostics);
@@ -245,7 +255,8 @@ void ReadLinks(std::vector<TreeNode>& nodes, CookDiagnostics& diagnostics) {
           continue;
         }
         if (input != nullptr && output != nullptr) {
-          const std::string problem = LinkProblem(*output, *input);
+          const std::string problem =
+              LinkProblem(*output, source->SocketType(*output), *input, node.SocketType(*input));
           if (!problem.empty()) {
             diagnostics.AddNode(node.id, Severity::kError, DiagnosticCode::kIncompatibleLink,
                                 attribute->GetName() + ": " + problem, inputPath);
@@ -265,6 +276,20 @@ void ReadLinks(std::vector<TreeNode>& nodes, CookDiagnostics& diagnostics) {
 }
 
 }  // namespace
+
+SdfValueTypeName TreeNode::SocketType(const AttributeDefinition& attribute) const {
+  TfToken typeToken;
+  if (!attribute.typeProperty.IsEmpty()) {
+    // An authored token; another type has its own error, so it names no socket type.
+    const SdfAttributeSpecHandle authored = spec->GetAttributes().get(attribute.typeProperty);
+    if (authored && authored->HasDefaultValue()) {
+      const VtValue token = authored->GetDefaultValue();
+      if (!token.IsHolding<TfToken>()) return {};
+      typeToken = token.UncheckedGet<TfToken>();
+    }
+  }
+  return definition->SocketType(attribute, typeToken);
+}
 
 TreeNodes ReadTree(const SdfLayerHandle& layer, const NodeDefinitions& definitions, CookDiagnostics& diagnostics) {
   TreeNodes tree;

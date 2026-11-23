@@ -1,10 +1,11 @@
 #usda 1.0
 # Test-only node definitions, for tools/node_attributes.py's tests: TestSockets has an input and an output of each
 # socket kind (and one named for a C++ keyword), TestValues a property of each value-type family the note lists (with a
-# role, an array, and a menu), an optional property, and a value and a dynamically typed input and output, and
-# TestNoInputs no input and one output. TestSockets is an authoring node with a diagnostic code of its own, TestValues
-# a value node, and TestNoInputs a task with a file hook, and the layer has one code of the cook's own. No
-# implementation registers these types, so the cook's loader refuses them (tests/bpy_free/test_cook_node_definitions.py).
+# role, an array, and a menu), an optional property, and a value and a dynamically typed input and output, whose type
+# follows props:valueType, and TestNoInputs no input and one output. TestSockets is an authoring node with a diagnostic
+# code of its own, TestValues a value node, and TestNoInputs a task with a file hook, and the layer has one code of the
+# cook's own. No implementation registers these types, so the cook's loader refuses them
+# (tests/bpy_free/test_cook_node_definitions.py).
 (
     customLayerData = {
         dictionary diagnostics = {
@@ -116,6 +117,12 @@ class "TestValues" (
     token props:mode = "block" (
         allowedTokens = ["value", "block"]
     )
+    token props:valueType = "float" (
+        allowedTokens = ["float", "double3"]
+        customData = {
+            bool closedMenu = 1
+        }
+    )
     asset props:assetValue
     half2 props:half2Value
     float3 props:float3Value
@@ -141,13 +148,13 @@ class "TestValues" (
     )
     float inputs:value (
         customData = {
-            bool dynamicType = 1
+            string dynamicType = "props:valueType"
         }
     )
     float3 outputs:float3Value
     float outputs:value (
         customData = {
-            bool dynamicType = 1
+            string dynamicType = "props:valueType"
         }
     )
 }

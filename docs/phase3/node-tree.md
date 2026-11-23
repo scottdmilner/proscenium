@@ -839,7 +839,6 @@ Following "Phase 3 ordering", the cook can be written and tested without `bpy` a
 ## Open questions
 
 - **Names.** Is "New Layer Zone" the zone's name; "Layer", "Editable Layer", and "File" the sockets'; "Substitution Zone" the zone that reads a root and substitutes into it, and "item" each file it substitutes; and "Context Hint" the input's?
-- **Value socket count:** about 30 socket types, one per stored type. A single Value socket that carries any type, checked when linked, would be one socket type, at the cost of showing no type until the tree cooks.
 - **Drawing a Context Hint link:** a dashed link drawn by the editor, or a hollow socket shape ([The Zone's Stage](#the-zones-stage))?
 - **Verification:** whether it runs on every cook or only on request. It looks up only the zone's own edits ([Provenance](#provenance)), but each output stage it looks them up in composes the whole stage.
 - **Coordinate conversion:** whether the editor's Stage Outputs request the binding's conversion on. The spec's default is off, and the editor's choice as a caller changes nothing in the spec.

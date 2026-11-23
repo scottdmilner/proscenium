@@ -14,7 +14,11 @@
       is its USD value type. Layer and EditableLayer sockets are opaque; File, Prim, and Prims are strings.
     - multiInput: true for a Layer input that takes several links, in connection order.
     - optional: true for a property that is unauthored unless set, which a node reads as an AuthoredField.
-    - dynamicType: true for a value whose type follows another property, which a node reads as a VtValue.
+    - dynamicType: for a value whose type follows another property, that property's name, such as "props:type": a
+      closed token menu of USD value types. Its socket is the stored type the token names, with any role dropped
+      (docs/phase3/node-tree.md "Values and USD types"), and a node reads it as a VtValue. The attribute is defined
+      with the type its property's default names, and the tree authors it with the type its own token names, an
+      asset as a string.
     - mutePassThrough, on an output: the input whose value a muted node passes through it.
     - takesEditableLayer: true for a Layer input that also takes an Editable Layer link, partway down a chain: the
       Viewer's.

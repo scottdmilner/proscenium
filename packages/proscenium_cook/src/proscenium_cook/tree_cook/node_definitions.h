@@ -40,13 +40,18 @@ struct AttributeDefinition {
   bool takesEditableLayer = false;     // a Layer input that also takes an Editable Layer link: the Viewer's
   bool closedMenu = false;             // a menu USD takes no other value for: a token outside it is an error
   bool optional = false;               // unauthored unless set: read as an AuthoredField
-  bool dynamicType = false;            // its type follows another property: read as a VtValue
   PXR_NS::TfToken mutePassThrough;     // for an output: the input a muted node passes through it; empty for none
+  // A dynamically typed value's type property, such as props:type, whose token names its socket type; empty for a
+  // fixed type. A node reads the value as a VtValue.
+  PXR_NS::TfToken typeProperty;
 };
 
 // Why a link from output to input is invalid, such as a Layer output into a Prim input, or a value that would lose
 // precision; empty when it's valid. A Prim links to a Prims, and an Editable Layer to a Layer input that takes one.
-std::string LinkProblem(const AttributeDefinition& output, const AttributeDefinition& input);
+// Values compare outputType and inputType, the socket types the two nodes give them (NodeDefinition::SocketType); an
+// empty one, from a Type that names no socket type, has its own error, so the link has none.
+std::string LinkProblem(const AttributeDefinition& output, const PXR_NS::SdfValueTypeName& outputType,
+                        const AttributeDefinition& input, const PXR_NS::SdfValueTypeName& inputType);
 
 // Which end of a zone a node type is, from its definition's customData zone; kNone for a node that isn't one.
 enum class ZoneEdge : std::uint8_t { kNone, kBegin, kEnd };
@@ -69,6 +74,12 @@ struct NodeDefinition {
 
   // The node's Editable Layer input or output, the link its chain follows; null when it has none.
   [[nodiscard]] const AttributeDefinition* EditableLayer(AttributeRole attributeRole) const;
+
+  // The socket type a value attribute carries (value_types.h): a fixed type's own, or, for a dynamic type, the one
+  // typeToken names, its type property's token on a node, or its type property's default's when typeToken is empty.
+  // Empty for a typeToken no socket carries.
+  [[nodiscard]] PXR_NS::SdfValueTypeName SocketType(const AttributeDefinition& attribute,
+                                                    const PXR_NS::TfToken& typeToken = {}) const;
 };
 
 // Every node type's definition, keyed by type name.

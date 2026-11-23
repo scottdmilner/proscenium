@@ -48,6 +48,7 @@ EXPECTED_INPUTS = {
         "timeCodeValue": "PXR_NS::SdfTimeCode",
         "stringValue": "std::string",
         "mode": "PXR_NS::TfToken",
+        "valueType": "PXR_NS::TfToken",
         "assetValue": "PXR_NS::SdfAssetPath",
         "half2Value": "PXR_NS::GfVec2h",
         "float3Value": "PXR_NS::GfVec3f",

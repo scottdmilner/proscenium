@@ -203,6 +203,108 @@ class "ClosedMenuWithoutItems"
     )
 }
 
+# A dynamically typed value's: dynamicType as a flag rather than its type property's name; on a socket that isn't a
+# value; naming no property; naming an open menu; a menu with a type no socket carries, an array; a value defined
+# with another type than its type property's default names; and an asset default, which the tree authors as a string.
+
+class "DynamicTypeFlag"
+{
+    int node:version = 1
+    float props:value (
+        customData = {
+            bool dynamicType = 1
+        }
+    )
+}
+
+class "DynamicTypeOnSocket"
+{
+    int node:version = 1
+    token props:type = "float" (
+        allowedTokens = ["float"]
+        customData = {
+            bool closedMenu = 1
+        }
+    )
+    string inputs:prims (
+        customData = {
+            string dynamicType = "props:type"
+            string socket = "Prims"
+        }
+    )
+}
+
+class "DynamicTypeWithoutMenu"
+{
+    int node:version = 1
+    float props:value (
+        customData = {
+            string dynamicType = "props:type"
+        }
+    )
+}
+
+class "DynamicTypeOpenMenu"
+{
+    int node:version = 1
+    token props:type = "float" (
+        allowedTokens = ["float"]
+    )
+    float props:value (
+        customData = {
+            string dynamicType = "props:type"
+        }
+    )
+}
+
+class "DynamicTypeMenuOfArrays"
+{
+    int node:version = 1
+    token props:type = "float" (
+        allowedTokens = ["float", "float3[]"]
+        customData = {
+            bool closedMenu = 1
+        }
+    )
+    float props:value (
+        customData = {
+            string dynamicType = "props:type"
+        }
+    )
+}
+
+class "DynamicTypeOtherThanDefault"
+{
+    int node:version = 1
+    token props:type = "float" (
+        allowedTokens = ["float", "double"]
+        customData = {
+            bool closedMenu = 1
+        }
+    )
+    double props:value (
+        customData = {
+            string dynamicType = "props:type"
+        }
+    )
+}
+
+class "DynamicTypeAssetNotString"
+{
+    int node:version = 1
+    token props:type = "asset" (
+        allowedTokens = ["asset"]
+        customData = {
+            bool closedMenu = 1
+        }
+    )
+    asset props:value (
+        customData = {
+            string dynamicType = "props:type"
+        }
+    )
+}
+
 class "NoRole"
 {
     int node:version = 1

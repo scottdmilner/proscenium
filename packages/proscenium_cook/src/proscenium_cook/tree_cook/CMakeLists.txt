@@ -86,6 +86,7 @@ Python_add_library(_cook MODULE WITH_SOABI
   task_graph.cpp
   tree_cook.cpp
   tree_reading.cpp
+  value_types.cpp
   zone_chains.cpp
 )
 proscenium_compile_settings(_cook)
