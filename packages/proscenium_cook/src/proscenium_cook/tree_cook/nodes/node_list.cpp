@@ -10,6 +10,7 @@
 #include "nodes/node_registry.h"
 #include "nodes/prim_attributes.h"
 #include "nodes/stage_output_attributes.h"
+#include "nodes/value_attributes.h"
 #include "nodes/viewer_attributes.h"
 
 namespace proscenium {
@@ -22,6 +23,7 @@ const std::vector<NodeRegistration>& NodeRegistry() {
       {"NewLayerZoneEnd", ZoneRole{nullptr, nullptr, FinishNewLayerZoneEnd, ComputeNewLayerZoneEndOutputs}},
       {"Prim", ValueRole{ComputePrimOutputs}},
       {"StageOutput", TaskRole{RunStageOutput, nullptr}},
+      {"Value", ValueRole{ComputeValueOutputs}},
       {"Viewer", TaskRole{RunViewer, nullptr}},
   };
   return registry;

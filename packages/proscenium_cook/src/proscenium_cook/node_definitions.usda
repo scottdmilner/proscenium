@@ -240,6 +240,34 @@ class "Prim" (
     )
 }
 
+class "Value" (
+    customData = {
+        string role = "value"
+    }
+    doc = "A constant of the USD value type its Type names, output through that type's socket."
+)
+{
+    int node:version = 1
+    token props:type = "float" (
+        allowedTokens = ["bool", "uchar", "int", "uint", "int64", "uint64", "half", "float", "double", "timecode", "string", "token", "asset", "half2", "half3", "half4", "float2", "float3", "float4", "double2", "double3", "double4", "int2", "int3", "int4"]
+        customData = {
+            bool closedMenu = 1
+        }
+        doc = "The value's USD value type, with no role: float3 holds a color3f or a point3f."
+    )
+    float props:value = 0 (
+        customData = {
+            string dynamicType = "props:type"
+        }
+        doc = "The constant, of the type Type names: an asset is its path, as typed."
+    )
+    float outputs:value (
+        customData = {
+            string dynamicType = "props:type"
+        }
+    )
+}
+
 class "CreatePrim" (
     customData = {
         dictionary diagnostics = {
