@@ -140,8 +140,9 @@ def _meshes_outside_instances(stage: Any, count: int) -> list[str]:
 def child(config: dict[str, Any]) -> None:
     """One run, its result written where the config says."""
     import bpy
+    from workspace_paths import workspace_sources
 
-    sys.path.insert(0, str(ROOT / "src"))
+    sys.path[:0] = workspace_sources()
     import memory
     from pxr import Gf, Usd, UsdGeom
 

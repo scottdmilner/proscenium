@@ -1944,6 +1944,31 @@ Why retiring a display can take minutes ([Retiring a large display](#retiring-a-
 - **Removing the meshes before their objects crashed Blender** (one run); `datablock_removal` removes users first, so retirement never does.
 - **Setting properties on each object** as preparation does (its matrix, display type, and hide flags) added 0.3 s at 10,000 with no others; queued notifiers aren't the cause there. Whether a window's event loop changes any of this wasn't tested, nor what in Blender's removal does the per-pair work.
 
+### The schema-translator seam (M8 Phase B)
+
+What B1's refactor costs ([M8 plan](../plans/M08-geometry.md#phase-b-log)). The planner hands each schema translator its copies in one pass, between placing the copies and appending their resources, and the application layer builds each bounds mesh through its translator's builder. The baseline is the branch's base, `main` at `a9aa990`, built from its own sources in a separate tree. The two were measured alternately in one session: two rounds of `measure/evaluation_cost.py --scenes alab --repeats 3` each, then `measure/synchronization_profile.py --scenes alab --undo on --runtimes binary --no-full-rebuild --repeats 3` each. Both ran in the binary (Blender 5.2.2) on an Apple M1 Max with 32 GB, on AC power (2026-11-23). Other processes kept the load average at 24 to 40 when each run began, against 3.8 to 25 for M7's runs, so these numbers compare with each other, not with M7's. Each value is a median over three processes, with its range.
+
+Before these runs, both trees' measure scripts got one fix: they put only `src/` on Blender's `sys.path`, which hasn't held `proscenium_sync` since the workspace was split into packages. Now each also adds every `packages/*/src`.
+
+| ALab (ms) | B1, round 1 | B1, round 2 | M7, round 1 | M7, round 2 |
+|---|---|---|---|---|
+| Planning, first | 25 (25–30) | 33 (22–38) | 34 (26–35) | 28 (25–48) |
+| Planning, again | 20 (17–25) | 21 (18–22) | 21 (18–26) | 19 (18–19) |
+| Planning with conversion | 18 (17–35) | 18 (17–19) | 20 (17–32) | 17 (17–18) |
+| Batch groups | 3.1 (3.1–3.3) | 3.7 (3.0–4.1) | 3.1 (2.9–25) | 3.0 (3.0–3.3) |
+
+| ALab synchronizations (ms) | B1 | M7 |
+|---|---|---|
+| First | 1,992 (1,905–2,706) | 1,895 (1,821–3,234) |
+| its `prepare` | 752 (747–1,122) | 775 (761–833) |
+| Unchanged | 108 (107–108) | 154 (103–235) |
+| Move one object | 112 (112–230) | 158 (110–214) |
+
+**Findings:**
+- **The seam costs nothing measurable.** Planning took 17 to 33 ms in both trees, each round's medians within the other's ranges. `prepare`, which now calls a builder per bounds mesh, took 752 ms against 775 ms. An unchanged synchronization took 108 ms against 154 ms, but M7's range (103–235 ms) holds B1's, so the difference is the load's, not the code's.
+- **Memory is unchanged.** The plan added 6 MB to the heap at first and 4 MB again in both trees. The first synchronization's undo push was 300 MB in both, and the three held plans freed 11 MB in both when released.
+- **Not measured:** a quiet machine, `updates-N`, Linux and Windows.
+
 ### Distribution (M1b Phase F)
 
 The bridge shipped as users would get it from a GitHub release: Proscenium's extension zip for one platform, installed from disk into the Blender binary. Reproduce with:

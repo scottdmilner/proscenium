@@ -8,6 +8,7 @@
 #   sheared after, so its box exists before its shear does;
 # - Scatter is a point instancer without ids: two points, a third from 10 until 20, and the second point's
 #   prototype Stone, not Pebble, from 10 until 20;
+# - Drifts is a mesh with no authored extent, so a bounds mesh with no vertices, whose translate moves it;
 # - Still is a mesh nothing varies on.
 # Default values equal the samples at 0, so the default time code shows what 0 does.
 (
@@ -146,6 +147,19 @@ def Xform "World"
                 point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
             }
         }
+    }
+
+    def Mesh "Drifts"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        double3 xformOp:translate = (0, 12, 0)
+        double3 xformOp:translate.timeSamples = {
+            0: (0, 12, 0),
+            20: (10, 12, 0),
+        }
+        uniform token[] xformOpOrder = ["xformOp:translate"]
     }
 
     def Mesh "Still"

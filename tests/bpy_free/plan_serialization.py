@@ -28,8 +28,8 @@ BUFFERS = (
     "copy_object_resource_indices",
     "copy_bounds_mesh_resource_indices",
     "copy_shear_parent_resource_indices",
-    "copy_geometry_indices",
-    "copy_placeholder_bounds_indices",
+    "copy_translator_indices",
+    "copy_content_indices",
     "placeholder_bounds",
     "copy_visible_in_viewport",
     "copy_visible_in_render",
@@ -57,8 +57,9 @@ def contents(plan: planner.Plan) -> dict[str, Any]:
             [c.object_resource_index, c.source_path, list(c.instance_context)] for c in plan.correspondence
         ],
         "buffers": {name: memoryview(getattr(plan, name)).tolist() for name in BUFFERS},
-        "geometries": [
-            [g.representative_source_path, memoryview(g.extent).tolist(), g.content_key] for g in plan.geometries
+        "translators": list(plan.translator_names),
+        "mesh contents": [
+            [c.representative_source_path, memoryview(c.extent).tolist(), c.content_key] for c in plan.mesh_contents
         ],
         "diagnostics": [
             [d.code, d.source_path, d.message, d.property_path, d.asset_identifier, d.fallback_description]
@@ -66,7 +67,8 @@ def contents(plan: planner.Plan) -> dict[str, Any]:
         ],
         "batch groups": [
             [
-                g.geometry_index,
+                g.translator_index,
+                g.content_index,
                 g.visible_in_viewport,
                 g.visible_in_render,
                 g.coincident_copy_index,

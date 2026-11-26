@@ -1,18 +1,19 @@
 """The application layer: display plans applied to Blender as objects (pipeline.md#blender-application).
 
 prepare makes drawn copies' partitions, each one copy's: its object drawing its bounding box and the bounds mesh it
-draws, the eight corners of its local bounds, a mesh's provisional geometry description's or a placeholder's, or no
-vertices when the plan has none; an empty marker's object, which holds no data; and a sheared copy's unselectable
-empty, its shear parent. Each object is hidden in each destination it doesn't display in. Objects and their bounds
-meshes are named so each lands at the end of Blender's sorted lists (_MANAGED_NAME). They're prepared in a staging
-collection no scene links, so nothing prepared is visible, and preparation only creates datablocks: it never changes
-one the published generation reaches (TXN-05). Each is held in the prepared work as soon as it exists
-(preparation_resources), its partition's others made just before or after it (TXN-08).
+draws, which its schema translator's builder makes (translators), the eight corners of its local bounds, a mesh's
+provisional content's or a placeholder's, or no vertices when the plan has none; an empty marker's object, which holds
+no data; and a sheared copy's unselectable empty, its shear parent. Each object is hidden in each destination it
+doesn't display in. Objects and their bounds meshes are named so each lands at the end of Blender's sorted lists
+(_MANAGED_NAME). They're prepared in a staging collection no scene links, so nothing prepared is visible, and
+preparation only creates datablocks: it never changes one the published generation reaches (TXN-05). Each is held in
+the prepared work as soon as it exists (preparation_resources), its partition's others made just before or after it
+(TXN-08).
 
-It reads what it applies from the plan's copy table, its buffers, and converts only the resources and geometry
-descriptions of the copies it prepares (Plan.resources_at, Plan.geometries_at), so preparing some partitions costs what
-they hold. Each buffer view is released before prepare returns or raises, so nothing it borrowed outlives the
-synchronization (SNAP-13). It reads nothing from USD: the plan has already decided what it shows (APP-08).
+It reads what it applies from the plan's copy table, its buffers, and converts only the resources and local bounds of
+the copies it prepares (Plan.resources_at, Plan.local_bounds_at), so preparing some partitions costs what they hold.
+Each buffer view is released before prepare returns or raises, so nothing it borrowed outlives the synchronization
+(SNAP-13). It reads nothing from USD: the plan has already decided what it shows (APP-08).
 
 A Blender operation making or setting a resource that fails, a runtime failure, raises ResourceOperationError naming
 the resource, so the transaction's diagnostic can (APP-05); the transaction itself finds a destination removed during
@@ -37,8 +38,10 @@ from mathutils import Matrix
 
 from proscenium_sync.persistence import manifests
 
+from . import translators
+
 if TYPE_CHECKING:
-    from collections.abc import Buffer, Callable, Iterable, Iterator, Sequence
+    from collections.abc import Buffer, Iterable, Iterator, Sequence
 
     from proscenium_sync import planner
 
@@ -126,7 +129,9 @@ def prepare(
             for i, r in resources.items()
         }
         keys = dict(zip(identities, manifests.existing_or_new_entry_keys(published, identities.values()), strict=True))
-        bounds = local_bounds(plan, copies, view)
+        bounds = local_bounds(plan, copies)
+        translator_indices = view(plan.copy_translator_indices)
+        builders = translators.builders_for(plan.translator_names)
         worlds = view(plan.copy_world_matrices)
         viewport, render = view(plan.copy_visible_in_viewport), view(plan.copy_visible_in_render)
         shears = view(plan.copy_shear_split_indices)
@@ -142,10 +147,11 @@ def prepare(
             try:
                 if mesh_index != _NO_RESOURCE:
                     making = mesh_index
-                    mesh = bpy.data.meshes.new(object_name)
+                    builder = builders[translator_indices[copy]]
+                    mesh = builder.new(object_name)
                     work.track(keys[mesh_index], identities[mesh_index].role, mesh)
                     made.append((mesh_index, mesh))
-                    mesh.from_pydata(corners(bounds[copy]), [], [])
+                    builder.fill(mesh, bounds[copy])
                 making = object_index
                 obj = bpy.data.objects.new(object_name, mesh)
                 work.track(keys[object_index], identities[object_index].role, obj)
@@ -215,37 +221,12 @@ def _staged_hide_flags(work: PreparationResources) -> dict[str, list[bool]]:
     return hidden
 
 
-def local_bounds(
-    plan: planner.Plan, copy_indices: Sequence[int], view: Callable[[Buffer], memoryview]
-) -> dict[int, Sequence[float]]:
+def local_bounds(plan: planner.Plan, copy_indices: Sequence[int]) -> dict[int, Sequence[float]]:
     """By copy index, each copy's local bounds as (min x, y, z, max x, y, z), or empty for none.
 
-    Reads only the copies' own geometry descriptions; view opens a view of a plan's buffer, released with the caller's.
+    Reads only the copies' own contents.
     """
-    geometries, placeholders = view(plan.copy_geometry_indices), view(plan.copy_placeholder_bounds_indices)
-    placeholder_bounds = view(plan.placeholder_bounds)
-    used = sorted({g for c in copy_indices if (g := geometries[c]) >= 0})
-    extents: dict[int, Sequence[float]] = {}
-    for geometry_index, geometry in zip(used, plan.geometries_at(used), strict=True):
-        with memoryview(geometry.extent) as extent:
-            extents[geometry_index] = extent.tolist()
-    found: dict[int, Sequence[float]] = {}
-    for c in copy_indices:
-        if (g := geometries[c]) >= 0:
-            found[c] = extents[g]
-        elif (p := placeholders[c]) >= 0:
-            found[c] = placeholder_bounds[6 * p : 6 * p + 6].tolist()
-        else:
-            found[c] = []
-    return found
-
-
-def corners(bounds: Sequence[float]) -> list[tuple[float, float, float]]:
-    """The eight corners of (min x, y, z, max x, y, z), or none for no bounds."""
-    if not bounds:
-        return []
-    low, high = bounds[:3], bounds[3:]
-    return [(x, y, z) for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]
+    return dict(zip(copy_indices, plan.local_bounds_at(copy_indices), strict=True))
 
 
 def matrix_from_buffer(matrices: memoryview, index: int) -> Matrix:

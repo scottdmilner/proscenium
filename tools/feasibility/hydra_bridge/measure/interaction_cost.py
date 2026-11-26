@@ -59,8 +59,9 @@ def child(config: dict[str, Any]) -> None:
     """One run, its result written where the config says."""
     import bpy
     from mathutils import Matrix, Vector
+    from workspace_paths import workspace_sources
 
-    sys.path.insert(0, str(ROOT / "src"))
+    sys.path[:0] = workspace_sources()
     from pxr import Usd
 
     from proscenium.interface import source_select_tool

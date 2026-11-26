@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from pxr import Sdf
 
 from fixtures import evaluation
 from proscenium_sync.results import Diagnostic, DiagnosticCategory, DiagnosticCode, Severity
@@ -91,4 +92,20 @@ def test_inexact_filter_conversions_are_approximations(unsupported: evaluation.U
     assert all(d.category is DiagnosticCategory.APPROXIMATION for d in approximated.values())
     shown = copies(plan_at(unsupported.stage, 0.0))
     for path in unsupported.approximated | unsupported.exact_conversions:
-        assert shown[path].geometry_index >= 0, path  # a provisional mesh, not a placeholder
+        assert shown[path].translator == "mesh", path  # a provisional mesh, not a placeholder
+
+
+def test_planning_reports_its_problems_in_source_order(unsupported: evaluation.UnsupportedScene) -> None:
+    # Whichever translator finds a problem, the plan reports it in source order (pipeline.md, Aggregate repeated
+    # problems): each problem's reports in source order, and problems in the order of their first. The placeholders'
+    # untranslated types and the shapes' approximated geometry interleave in source order.
+    codes = {DiagnosticCode.UNTRANSLATED_TYPE, DiagnosticCode.APPROXIMATED_GEOMETRY}
+    found = [d for d in planning.plan_diagnostics(BINDING, plan_at(unsupported.stage, 0.0)) if d.code in codes]
+    problems: dict[tuple[DiagnosticCode, str], list[Sdf.Path]] = {}
+    for diagnostic in found:
+        problems.setdefault((diagnostic.code, diagnostic.message), []).append(Sdf.Path(diagnostic.source_path))
+    assert {code for code, _ in problems} == codes  # both reported, so their order could be wrong
+    for sources in problems.values():
+        assert sources == sorted(sources)
+    firsts = [sources[0] for sources in problems.values()]
+    assert firsts == sorted(firsts)

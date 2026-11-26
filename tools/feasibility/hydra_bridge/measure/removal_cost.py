@@ -101,8 +101,9 @@ def _one_call_each(remove: Callable[[Sequence[bpy.types.ID]], None], datablocks:
 def child(config: dict[str, Any]) -> None:
     """One run, its result written where the config says."""
     import bpy
+    from workspace_paths import workspace_sources
 
-    sys.path[:0] = [config["module_dir"], str(ROOT / "src")]
+    sys.path[:0] = [config["module_dir"], *workspace_sources()]
     import _hydra_bridge as native  # ty: ignore[unresolved-import] - built into build/hydra-bridge
     import object_display
     from pxr import Usd

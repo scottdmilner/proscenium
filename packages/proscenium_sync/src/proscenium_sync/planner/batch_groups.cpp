@@ -29,17 +29,19 @@ BatchGroups GroupForBatches(const Plan& plan, std::size_t minimum) {
   std::vector<int> single;
   const std::size_t copies = plan.copyObjectResourceIndices.size();
   for (std::size_t copy = 0; copy < copies; ++copy) {
-    const int geometry = plan.copyGeometryIndices[copy];
-    if (geometry < 0) {  // a placeholder or marker
+    const int content = plan.copyContentIndices[copy];
+    if (!Batches(CopyTranslator(plan, copy)) || content < 0) {  // such as a placeholder or marker
       single.push_back(static_cast<int>(copy));
       continue;
     }
     BatchGroup group;
-    group.geometryIndex = geometry;
+    group.translatorIndex = plan.copyTranslatorIndices[copy];
+    group.contentIndex = content;
     group.visibleInViewport = plan.copyVisibleInViewport[copy];
     group.visibleInRender = plan.copyVisibleInRender[copy];
     std::string key;
-    Append(key, group.geometryIndex);
+    Append(key, group.translatorIndex);
+    Append(key, group.contentIndex);
     Append(key, group.visibleInViewport);
     Append(key, group.visibleInRender);
     // The world transform as the plan holds it, the float32 values Blender stores, so coincident copies are told apart

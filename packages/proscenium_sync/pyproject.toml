@@ -78,6 +78,19 @@ type = "protected"
 protected_modules = ["proscenium_sync.results.*"]
 allowed_importers = ["proscenium_sync.results"]
 
+# The schema translators' builders are reached through their registry, synchronization/translators/__init__.py, and
+# none imports another (docs/plans/M08-geometry.md, settled 7).
+[[tool.importlinter.contracts]]
+name = "Schema builders are reached through their registry"
+type = "protected"
+protected_modules = ["proscenium_sync.synchronization.translators.*"]
+allowed_importers = ["proscenium_sync.synchronization.translators"]
+
+[[tool.importlinter.contracts]]
+name = "Schema builders don't import each other"
+type = "independence"
+modules = ["proscenium_sync.synchronization.translators.mesh", "proscenium_sync.synchronization.translators.placeholder"]
+
 # The bpy-free code imports no Blender module, even through another module. Every list of Blender's modules is the
 # same, which tests/bpy_free/test_import_contracts.py checks: TOML can't share one between files.
 [[tool.importlinter.contracts]]

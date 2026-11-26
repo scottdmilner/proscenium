@@ -66,23 +66,30 @@ def mismatch_diagnostics(
 
 
 def _copies(plan: planner.Plan) -> dict[CopyIdentity, tuple[object, ...]]:
-    """Each drawn copy's displayed values, by identity: its world matrix, participation, bounds, geometry, and shear."""
+    """Each drawn copy's displayed values, by identity.
+
+    Its world matrix, participation, translator, whether it holds data, its local bounds and content key, and its
+    shear.
+    """
     matrices = _values(plan.copy_world_matrices)
     viewport, render = _values(plan.copy_visible_in_viewport), _values(plan.copy_visible_in_render)
-    bounds_indices, bounds = _values(plan.copy_placeholder_bounds_indices), _values(plan.placeholder_bounds)
-    geometry_indices = _values(plan.copy_geometry_indices)
-    geometries = [(g.content_key, tuple(_values(g.extent))) for g in plan.geometries]
+    names, translators = plan.translator_names, _values(plan.copy_translator_indices)
+    data = _values(plan.copy_bounds_mesh_resource_indices)
+    every = range(plan.copy_count)
+    bounds, keys = plan.local_bounds_at(every), plan.content_keys_at(every)
     shear_indices = _values(plan.copy_shear_split_indices)
     parents, bases = _values(plan.shear_parent_world_matrices), _values(plan.shear_object_basis_matrices)
     copies: dict[CopyIdentity, tuple[object, ...]] = {}
     for index, entry in enumerate(plan.correspondence):
-        bound, geometry, shear = bounds_indices[index], geometry_indices[index], shear_indices[index]
+        shear = shear_indices[index]
         copies[(entry.source_path, tuple(entry.instance_context))] = (
             _matrix(matrices, index),
             viewport[index],
             render[index],
-            None if bound < 0 else tuple(bounds[6 * bound : 6 * bound + 6]),
-            None if geometry < 0 else geometries[geometry],
+            names[translators[index]],
+            data[index] >= 0,
+            bounds[index],
+            keys[index],
             None if shear < 0 else (_matrix(parents, shear), _matrix(bases, shear)),
         )
     return copies

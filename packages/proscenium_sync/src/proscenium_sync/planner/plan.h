@@ -7,11 +7,12 @@
 // holding an object and its bounds mesh, which the stub application layer draws as its bounds, but for an empty
 // marker's, which holds no data, and a shear parent when its world transform shears: a Blender object holds only
 // location, rotation, and scale, so the object and its parent each hold one, and their product is the world transform
-// (XFORM-03). A mesh's copies share its provisional geometry description; any other gprim's copy is a placeholder. A
-// copy takes each destination's participation from its effective visibility and purpose; an invisible copy stays in the
-// plan, shown in neither, and a copy whose purpose neither destination includes is left out, as is a guide no opinion
-// makes explicitly visible. Per-copy content crosses as structure-of-arrays buffers in Blender's element types, so a
-// consumer reads each once per plan; paths stay tuples.
+// (XFORM-03). What a copy draws is its schema translator's (translators/translators.h): a mesh's copies share its
+// provisional content, and any other gprim's copy is a placeholder. A copy takes each destination's participation from
+// its effective visibility and purpose; an invisible copy stays in the plan, shown in neither, and a copy whose purpose
+// neither destination includes is left out, as is a guide no opinion makes explicitly visible. Per-copy content
+// crosses as structure-of-arrays buffers in Blender's element types, so a consumer reads each once per plan; paths stay
+// tuples.
 #pragma once
 
 #include <pxr/base/gf/matrix4d.h>
@@ -30,6 +31,7 @@
 
 #include "diagnostics.h"
 #include "snapshot.h"
+#include "translators/translators.h"
 
 namespace proscenium {
 
@@ -81,16 +83,6 @@ struct CorrespondenceEntry {
   PXR_NS::SdfPathVector instanceContext;
 };
 
-// Provisional (M8 replaces it): a mesh's geometry, shared by every drawn copy of the mesh.
-struct GeometryDescription {
-  PXR_NS::SdfPath representativeSourcePath;  // its first drawn copy's path, in source order
-  // Local bounds as (min x, min y, min z, max x, max y, max z); empty when Hydra gives the mesh none.
-  PXR_NS::VtFloatArray extent;
-  // Provisional: the source path, one per mesh Hydra draws, so a prototype's mesh is shared by its copies. M8 keys
-  // a mesh by its content.
-  std::string contentKey;
-};
-
 struct Plan {
   PXR_NS::UsdTimeCode timeCode;
   PlanningContext context;
@@ -104,11 +96,8 @@ struct Plan {
   // bounds mesh, -1 for an empty marker's, and its shear parent, -1 for none.
   PXR_NS::VtIntArray copyBoundsMeshResourceIndices;
   PXR_NS::VtIntArray copyShearParentResourceIndices;
-  PXR_NS::VtIntArray copyGeometryIndices;  // its geometry description, in geometries; -1 for none
-  // Its placeholder, in placeholderBounds; -1 for none, and for a copy with neither a geometry nor bounds (C5 makes
-  // it a marker).
-  PXR_NS::VtIntArray copyPlaceholderBoundsIndices;
-  PXR_NS::VtFloatArray placeholderBounds;     // 6 each, as GeometryDescription::extent
+  PXR_NS::VtIntArray copyTranslatorIndices;   // its schema translator, a Translator
+  PXR_NS::VtIntArray copyContentIndices;      // its content, in its translator's table in contents; -1 for none
   PXR_NS::VtBoolArray copyVisibleInViewport;  // whether it displays in the viewport
   PXR_NS::VtBoolArray copyVisibleInRender;    // whether it displays in the final render
   PXR_NS::VtIntArray copyShearSplitIndices;   // its shear split, in the two arrays below; -1 for none
@@ -118,8 +107,12 @@ struct Plan {
   PXR_NS::VtFloatArray shearObjectBasisMatrices;
   // In the order found. A problem repeated across a prim's copies is reported once; Python aggregates any other repeat.
   std::vector<Diagnostic> diagnostics;
-  std::vector<GeometryDescription> geometries;
+  // Each translator's content table, opaque outside the registry, which reads it through translators.h.
+  std::shared_ptr<const TranslatorContents> contents;
 };
+
+// The copy's schema translator.
+Translator CopyTranslator(const Plan& plan, std::size_t copy);
 
 using PlanPtr = std::shared_ptr<const Plan>;
 

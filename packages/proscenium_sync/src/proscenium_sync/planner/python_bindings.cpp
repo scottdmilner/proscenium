@@ -19,10 +19,13 @@
 #include "correspondence.h"
 #include "plan.h"
 #include "plan_diff.h"
+#include "plan_view.h"
 #include "python_error_translation.h"
 #include "scene_index_chain.h"
 #include "snapshot.h"
 #include "stage_handle.h"
+#include "translators/translator_bindings.h"
+#include "translators/translators.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -31,13 +34,9 @@ namespace bp = pxr_boost::python;
 namespace proscenium {
 namespace {
 
-// Python's handles on the immutable snapshot and plan, which they keep alive.
+// Python's handle on the immutable snapshot, which it keeps alive; plan_view.h has the plan's.
 struct SnapshotView {
   SnapshotPtr data;
-};
-
-struct PlanView {
-  PlanPtr data;
 };
 
 // The OpenUSD release the module was compiled against, comparable with the host's pxr.Usd.GetVersion().
@@ -100,12 +99,44 @@ std::shared_ptr<PlanSettings> NewPlanSettings(const bp::object& viewport, const 
 }
 
 // The elements at the given positions, in that order, so a caller converts only those it reads. Throws
-// std::out_of_range for a position past the end.
+// std::out_of_range for a position negative or past the end.
 template <class T>
 bp::tuple ElementsAt(const std::vector<T>& elements, const bp::object& indices) {
   bp::list items;
-  for (bp::stl_input_iterator<std::size_t> index(indices), end; index != end; ++index)
-    items.append(elements.at(*index));
+  ForEachPosition(indices, elements.size(), [&](std::size_t index) { items.append(elements[index]); });
+  return bp::tuple(items);
+}
+
+// Each translator's name, by its index in the copy table.
+bp::tuple TranslatorNames() {
+  bp::list names;
+  for (const Translator translator : kTranslators) names.append(TranslatorName(translator));
+  return bp::tuple(names);
+}
+
+// Each copy's local bounds, as its content gives them, a tuple of six floats or an empty one for none. Throws
+// std::out_of_range for a copy negative or past the end.
+bp::tuple LocalBoundsAt(const PlanView& plan, const bp::object& indices) {
+  const Plan& p = *plan.data;
+  bp::list items;
+  ForEachPosition(indices, p.copyContentIndices.size(), [&](std::size_t copy) {
+    const LocalBounds bounds = ContentBounds(*p.contents, CopyTranslator(p, copy), p.copyContentIndices[copy]);
+    bp::list values;
+    if (bounds.present)
+      for (const float value : bounds.values) values.append(value);
+    items.append(bp::tuple(values));
+  });
+  return bp::tuple(items);
+}
+
+// Each copy's content key, which copies share content by; empty for a content no copy shares. Throws
+// std::out_of_range for a copy negative or past the end.
+bp::tuple ContentKeysAt(const PlanView& plan, const bp::object& indices) {
+  const Plan& p = *plan.data;
+  bp::list items;
+  ForEachPosition(indices, p.copyContentIndices.size(), [&](std::size_t copy) {
+    items.append(ContentKey(*p.contents, CopyTranslator(p, copy), p.copyContentIndices[copy]));
+  });
   return bp::tuple(items);
 }
 
@@ -191,17 +222,11 @@ void WrapPlan() {
       .add_property(
           "source_path", +[](const CorrespondenceEntry& e) { return e.sourcePath.GetString(); })
       .add_property("instance_context", +[](const CorrespondenceEntry& e) { return PathStrings(e.instanceContext); });
-  // Arrays cross as copy-on-write copies, sharing the plan's storage.
-  bp::class_<GeometryDescription>("GeometryDescription", bp::no_init)
-      .add_property(
-          "representative_source_path",
-          +[](const GeometryDescription& g) { return g.representativeSourcePath.GetString(); })
-      .add_property(
-          "extent", +[](const GeometryDescription& g) { return g.extent; })
-      .add_property("content_key", +[](const GeometryDescription& g) { return g.contentKey; });
   bp::class_<BatchGroup>("BatchGroup", bp::no_init)
       .add_property(
-          "geometry_index", +[](const BatchGroup& g) { return g.geometryIndex; })
+          "translator_index", +[](const BatchGroup& g) { return g.translatorIndex; })
+      .add_property(
+          "content_index", +[](const BatchGroup& g) { return g.contentIndex; })
       .add_property(
           "visible_in_viewport", +[](const BatchGroup& g) { return g.visibleInViewport; })
       .add_property(
@@ -209,14 +234,14 @@ void WrapPlan() {
       .add_property(
           "coincident_copy_index", +[](const BatchGroup& g) { return g.coincidentCopyIndex; })
       .add_property("copy_indices", +[](const BatchGroup& g) { return g.copyIndices; });
-  bp::class_<PlanView>("Plan", bp::no_init)
-      .def("batch_groups", &PlanBatchGroups, bp::arg("minimum"))
+  bp::class_<PlanView> plan("Plan", bp::no_init);
+  WrapTranslatorContents(plan);
+  plan.def("batch_groups", &PlanBatchGroups, bp::arg("minimum"))
       .def(
           "resources_at", +[](const PlanView& p, const bp::object& i) { return ElementsAt(p.data->resources, i); },
           bp::arg("resource_indices"))
-      .def(
-          "geometries_at", +[](const PlanView& p, const bp::object& i) { return ElementsAt(p.data->geometries, i); },
-          bp::arg("geometry_indices"))
+      .def("local_bounds_at", &LocalBoundsAt, bp::arg("copy_indices"))
+      .def("content_keys_at", &ContentKeysAt, bp::arg("copy_indices"))
       .add_property(
           "time_code", +[](const PlanView& p) { return p.data->timeCode; })
       .add_property(
@@ -237,11 +262,11 @@ void WrapPlan() {
           "copy_shear_parent_resource_indices",
           +[](const PlanView& p) { return p.data->copyShearParentResourceIndices; })
       .add_property(
-          "copy_geometry_indices", +[](const PlanView& p) { return p.data->copyGeometryIndices; })
+          "translator_names", +[](const PlanView&) { return TranslatorNames(); })
       .add_property(
-          "copy_placeholder_bounds_indices", +[](const PlanView& p) { return p.data->copyPlaceholderBoundsIndices; })
+          "copy_translator_indices", +[](const PlanView& p) { return p.data->copyTranslatorIndices; })
       .add_property(
-          "placeholder_bounds", +[](const PlanView& p) { return p.data->placeholderBounds; })
+          "copy_content_indices", +[](const PlanView& p) { return p.data->copyContentIndices; })
       .add_property(
           "copy_visible_in_viewport", +[](const PlanView& p) { return p.data->copyVisibleInViewport; })
       .add_property(
@@ -252,8 +277,6 @@ void WrapPlan() {
           "shear_parent_world_matrices", +[](const PlanView& p) { return p.data->shearParentWorldMatrices; })
       .add_property(
           "shear_object_basis_matrices", +[](const PlanView& p) { return p.data->shearObjectBasisMatrices; })
-      .add_property(
-          "geometries", +[](const PlanView& p) { return ToTuple(p.data->geometries); })
       .add_property("diagnostics", +[](const PlanView& p) { return ToTuple(p.data->diagnostics); });
   bp::def("plan", &MakePlan, (bp::arg("snapshot"), bp::arg("settings"), bp::arg("context")));
   bp::class_<PlanDiff>("PlanDiff", bp::no_init)

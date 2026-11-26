@@ -25,8 +25,9 @@ struct PlanDiff {
   // Per new copy: the previous plan's copy with its identity, or -1 for one to build. An identity the new plan repeats
   // matches once; the planner gives each copy its own.
   PXR_NS::VtIntArray previousCopyIndices;
-  // New copies with a counterpart whose partition holds other resources, a bounds mesh or shear parent that appears or
-  // vanishes, so the partition is prepared anew: a Blender object's type is fixed, and its parent would change.
+  // New copies with a counterpart of another translator, or whose partition holds other resources, a bounds mesh or
+  // shear parent that appears or vanishes, so the partition is prepared anew: another translator's builder makes its
+  // datablock, a Blender object's type is fixed, and its parent would change.
   PXR_NS::VtIntArray rebuiltCopyIndices;
   // New copies with a counterpart whose partition holds the same resources, updated in place where they differ; a copy
   // can be in more than one list. Moved: its world matrix, and a sheared copy's split, differ. Bounds changed: its

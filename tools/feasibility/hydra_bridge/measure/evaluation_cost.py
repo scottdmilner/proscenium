@@ -8,7 +8,7 @@ the evaluation stage under load-all, as a synchronization does, then ITERATIONS 
 captures the scene's time code (a file's start time code), releases the chain, plans the snapshot under the default
 settings and a unit scale of 1, plans it again with coordinate conversion on and drops that plan, reads the plan
 across the boundary once, and groups its copies in batches of at least BATCH_MINIMUM, then drops the snapshot and
-plan. Reading the plan is every tuple property converted once (each description's extent with it), every buffer
+plan. Reading the plan is every tuple property converted once (each mesh content's extent with it), every buffer
 viewed, and the buffers the stub application layer turns into lists turned into lists. Then per copy (F3): every
 field of the tuples' elements read, each copy's object index from a fresh read of the correspondence tuple and from
 the copy_object_resource_indices buffer, the same content, and each copy's world matrix made from the buffer as the
@@ -47,12 +47,12 @@ STAGES += [
     "objects from the buffer",
 ]
 STAGES += ["matrices from the buffer", "batch groups", "drop"]
-TUPLES = ["resources", "correspondence", "geometries", "diagnostics"]
+TUPLES = ["resources", "correspondence", "mesh_contents", "diagnostics"]
 BUFFERS = [
     "copy_world_matrices",
     "copy_object_resource_indices",
-    "copy_geometry_indices",
-    "copy_placeholder_bounds_indices",
+    "copy_translator_indices",
+    "copy_content_indices",
     "placeholder_bounds",
     "copy_visible_in_viewport",
     "copy_visible_in_render",
@@ -62,8 +62,8 @@ BUFFERS = [
 ]
 LISTED = [
     "copy_object_resource_indices",
-    "copy_geometry_indices",
-    "copy_placeholder_bounds_indices",
+    "copy_translator_indices",
+    "copy_content_indices",
     "placeholder_bounds",
     "copy_visible_in_viewport",
 ]
@@ -102,8 +102,9 @@ def child(config: dict[str, Any]) -> None:
     import bpy
     import memory
     from mathutils import Matrix
+    from workspace_paths import workspace_sources
 
-    sys.path.insert(0, str(ROOT / "src"))
+    sys.path[:0] = workspace_sources()
     from pxr import Usd, UsdGeom
 
     from proscenium_sync.planner import _planner
@@ -148,7 +149,7 @@ def child(config: dict[str, Any]) -> None:
         del converted
         mark("drop converted")
         read = {name: getattr(plan, name) for name in TUPLES}
-        extents = [memoryview(g.extent) for g in read["geometries"]]
+        extents = [memoryview(c.extent) for c in read["mesh_contents"]]
         mark("read tuples")
         views = {name: memoryview(getattr(plan, name)) for name in BUFFERS}
         mark("read buffers")
@@ -179,7 +180,7 @@ def child(config: dict[str, Any]) -> None:
         counts = {
             "copies": plan.copy_count,
             "resources": len(read["resources"]),
-            "geometries": len(read["geometries"]),
+            "mesh contents": len(read["mesh_contents"]),
             "placeholders": len(views["placeholder_bounds"]) // 6,
             "shears": len(views["shear_object_basis_matrices"]) // 16,
             "diagnostics": len(read["diagnostics"]),

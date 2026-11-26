@@ -40,7 +40,7 @@ def test_each_point_draws_its_prototype(points: evaluation.PointInstancerScene) 
         assert_world(copy, points.world_matrices_by_source[path])
         hidden = path in points.invisible
         assert (copy.visible_in_viewport, copy.visible_in_render) == (not hidden, not hidden), path
-        assert copy.geometry_index >= 0, path  # a mesh's copy
+        assert copy.translator == "mesh", path  # a mesh's copy
     assert shown.keys().isdisjoint(points.prototypes)
     # Only UsdImaging's warning about Wisp, which no point draws, named by its own path on the stage.
     assert [(d.code, d.source_path) for d in plan.diagnostics] == [("usd-warning", "/World/Scatter/Protos/Wisp")]

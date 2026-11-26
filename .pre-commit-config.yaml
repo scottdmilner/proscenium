@@ -65,6 +65,14 @@ repos:
         language: system
         files: ^(\.clang-tidy|packages/proscenium_sync/src/proscenium_sync/planner/(.*\.(cpp|h)|(inspection/)?CMakeLists\.txt)|packages/proscenium_cook/src/proscenium_cook/tree_cook/(.*\.(cpp|h)|CMakeLists\.txt)|tools/feasibility/hydra_bridge/(src/.*\.(cpp|h)|CMakeLists\.txt)|tools/(clang_tidy|build/native_build|build/blender_deps)\.py)$
         pass_filenames: false
+      # The planner's copy pipeline reaches each schema translator only through the registry (docs/plans/M08-geometry.md,
+      # settled 7).
+      - id: translator-includes
+        name: schema translator includes
+        entry: uv run --frozen --no-sync python tools/translator_includes.py
+        language: system
+        files: ^(packages/proscenium_sync/src/proscenium_sync/planner/.*\.(cpp|h)|tools/translator_includes\.py)$
+        pass_filenames: false
       # The cook's generated attribute headers match its node definitions (docs/plans/cook-module.md).
       - id: node-attributes
         name: node attribute headers

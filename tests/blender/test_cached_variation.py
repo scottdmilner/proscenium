@@ -138,12 +138,19 @@ def test_each_cached_frame_shows_its_transforms_visibility_and_shear(
     # after 10, Grows' bounds, through its frames modifier, Flicker, a marker given a box for [10, 20) whose shear
     # parent, needed after 10, parents both its objects, and Scatter's points, whose third appears and whose second
     # takes Stone for [10, 20), built by the call, show what a clean synchronization at that time code, or the latest
-    # cached before, does; Still is never keyed.
+    # cached before, does; Still is never keyed. Drifts, a mesh with no extent, keeps its mesh object alone, keyed
+    # moving: with no bounds it still has content, so it isn't given a marker, which would show the same.
     with time_variations.time_variations(tmp_path) as scene:
         handle = _synchronized(bindings, scene.stage, scene.synchronized)
         for call in scene.cache_groupings[grouping]:
             assert handle.cache(call).state is not ResultState.FATAL_FAILURE, call
         assert time_variations.STILL not in _animated(handle)
+        drifts = entries_by_source(handle.binding_id)[time_variations.DRIFTS].values()
+        assert {(e.role, e.object_index_in_copy) for e in drifts} == {
+            (RepresentationRole.OBJECT, 0),
+            (RepresentationRole.BOUNDS_MESH, 0),
+            (RepresentationRole.ACTION, 0),
+        }
         cached = sorted({scene.synchronized, *(t for call in scene.cache_groupings[grouping] for t in call)})
         frames = [*((t, t) for t in cached), (11.0, 10.0), (17.0, 15.0), (-3.0, 0.0)]  # before 0, 0's (XFORM-13)
         for frame, time_code in frames:

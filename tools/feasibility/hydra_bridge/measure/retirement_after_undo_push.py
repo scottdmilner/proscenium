@@ -41,8 +41,9 @@ def _scene_used(bpy: Any, datablocks: list[Any]) -> list[Any]:
 def child(config: dict[str, Any]) -> None:
     """One run, its result written where the config says."""
     import bpy
+    from workspace_paths import workspace_sources
 
-    sys.path.insert(0, str(ROOT / "src"))
+    sys.path[:0] = workspace_sources()
     from pxr import Usd
 
     from proscenium_sync.bindings import binding_service as api

@@ -32,7 +32,7 @@ from mathutils import Matrix
 
 from proscenium_sync.persistence import manifests
 
-from . import application, attribute_samples
+from . import application, attribute_samples, translators
 
 if TYPE_CHECKING:
     from collections.abc import Buffer, Callable, Collection, Iterable, Mapping, Sequence
@@ -65,6 +65,19 @@ class _PlanViews:
     bases: memoryview
     viewport: memoryview
     render: memoryview
+
+
+@dataclass(frozen=True, slots=True)
+class _Drawn:
+    """What a copy draws at a time code: its translator's builder, its local bounds, and whether it has content.
+
+    Bounds are empty for none, as a mesh with no extent has, which still has content; a copy without content is a
+    marker, whose object holds no data.
+    """
+
+    builder: translators.Builder
+    bounds: Sequence[float]
+    has_content: bool
 
 
 def key_time_codes(  # noqa: PLR0913 - the plans, what they key, and the generation they key
@@ -144,7 +157,12 @@ class _CallKeying:
             for copy, resource in enumerate(resources)
             if varying.sources is None or resource.source_entity_path in varying.sources
         ]
-        bounds = application.local_bounds(plan, [c for c, _ in copies], view)
+        bounds = application.local_bounds(plan, [c for c, _ in copies])
+        builders, translator_indices = (
+            translators.builders_for(plan.translator_names),
+            view(plan.copy_translator_indices),
+        )
+        contents = view(plan.copy_content_indices)
         for copy, resource in copies:
             identity = manifests.CopyResourceIdentity(
                 manifests.RepresentationRole(resource.role), resource.source_entity_path, resource.object_index_in_copy
@@ -161,7 +179,8 @@ class _CallKeying:
             if appeared:  # it didn't exist where the generation showed itself
                 _key_hide_flags(action, obj, self.shown_before, (True, True), self.work)
             # The copy's object of the form the plan draws it in at time_code, a box or a marker, and the other's.
-            shown, other = self._forms(obj, identity, object_key, action, bounds[copy])
+            drawn = _Drawn(builders[translator_indices[copy]], bounds[copy], contents[copy] >= 0)
+            shown, other = self._forms(obj, (identity, object_key), action, drawn)
             self._key_copy(time_code, views, copy, (obj, identity, object_key), action, (shown, other))
             if bounds[copy]:  # a box, whose bounds may differ from its mesh's
                 shown_key = object_key if shown is obj else self.keys[identity._replace(object_index_in_copy=1)]
@@ -203,24 +222,30 @@ class _CallKeying:
     def _forms(
         self,
         obj: bpy.types.Object,
-        identity: manifests.CopyResourceIdentity,
-        object_key: str,
+        published_object: tuple[manifests.CopyResourceIdentity, str],
         action: bpy.types.Action,
-        bounds: Sequence[float],
+        drawn: _Drawn,
     ) -> tuple[bpy.types.Object, bpy.types.Object | None]:
-        """The copy's object of the form bounds draw it in, and its other form's object, or None for none.
+        """The copy's object of the form it's drawn in, and its other form's object, or None for none.
 
-        A placeholder is a box with bounds and a marker without; obj is the form the generation drew. The other form's
-        object is made the first time bounds call for it, with bounds' corners if a box.
+        A copy with content is drawn with data, and one without, a marker, with none: a placeholder is a box with
+        bounds and a marker without, and a mesh, with or without bounds, is always its mesh. obj is the form the
+        generation drew. The other form's object is made the first time the copy calls for it.
+
+        Keying a mesh's bounds relies on a mesh having bounds at every time code or at none: one with no extent
+        authored has none at any, and Hydra reads a blocked sample, or the default time code with only samples, as
+        zeros, while a cache call refuses a source changed since its generation. So a mesh's bounds mesh, eight corners
+        or no vertices, never needs the other. Phase F replaces bounds keying with each translator's own.
         """
+        identity, object_key = published_object
         other_identity = identity._replace(object_index_in_copy=1)
         other_key = self.keys.get(other_identity)
         other = None if other_key is None else self.datablock(other_key)
         assert other is None or isinstance(other, bpy.types.Object)  # a copy's object
-        if isinstance(obj.data, bpy.types.Mesh) == bool(bounds):
+        if isinstance(obj.data, bpy.types.Mesh) == drawn.has_content:
             return obj, other
         if other is None:
-            other = _new_other_form(self, obj, (identity, object_key), action, bounds)
+            other = _new_other_form(self, obj, published_object, action, drawn)
         return other, obj
 
     def entry(self, entry_key: str) -> manifests.ManifestEntry | manifests.ManifestEntryChange:
@@ -328,7 +353,7 @@ class _CallKeying:
         mesh = obj.data
         assert isinstance(mesh, bpy.types.Mesh)
         path = attribute_samples.sample_input_path()
-        own = _corners(obj) == application.corners(bounds)
+        own = _corners(obj) == translators.corners(bounds)
         sampled = obj.modifiers.get(attribute_samples.MODIFIER) is not None
         if own:
             if sampled:
@@ -343,7 +368,7 @@ class _CallKeying:
             for shown_at in self.shown_before:  # its own positions, as it showed them
                 _insert_key(action, obj, path, 0, shown_at, attribute_samples.BASE, self.work)
         sample = attribute_samples.sample_count(mesh, _POSITION)
-        values = [value for corner in application.corners(bounds) for value in corner]
+        values = [value for corner in translators.corners(bounds) for value in corner]
         sample_name = f"{_POSITION}{attribute_samples.FRAME_SEPARATOR}{sample}"
         self.work.rollback_actions.append(functools.partial(attribute_samples.remove_attribute, mesh, sample_name))
         attribute_samples.add_sample(mesh, _POSITION, _POSITION_TYPE, _POSITION_DOMAIN, values)
@@ -415,12 +440,12 @@ def _new_other_form(
     obj: bpy.types.Object,
     published_object: tuple[manifests.CopyResourceIdentity, str],
     action: bpy.types.Action,
-    bounds: Sequence[float],
+    drawn: _Drawn,
 ) -> bpy.types.Object:
     """The copy's object of the form obj isn't, made, held, linked, and keyed hidden where obj showed itself.
 
-    A box, with bounds' corners in its bounds mesh, if obj is a marker, else a marker. It takes obj's parent, place 1
-    among the copy's objects, and the copy's action.
+    One with data, whose bounds mesh the copy's builder makes and fills from its bounds, if obj is a marker, else a
+    marker. It takes obj's parent, place 1 among the copy's objects, and the copy's action.
     """
     identity, object_key = published_object
     name = call.names.next_name(identity.entity.rsplit("/", 1)[-1])
@@ -429,12 +454,12 @@ def _new_other_form(
     entry = call.entry(object_key)
     uses = [call.keys[identity._replace(role=manifests.RepresentationRole.ACTION)]]
     mesh = None
-    if bounds:  # a box
+    if drawn.has_content:  # a box
         mesh_identity = other_identity._replace(role=manifests.RepresentationRole.BOUNDS_MESH)
         mesh_key = call.keys[mesh_identity] = manifests.new_entry_key()
-        mesh = bpy.data.meshes.new(name)
+        mesh = drawn.builder.new(name)
         call.work.track(mesh_key, mesh_identity.role, mesh)
-        mesh.from_pydata(application.corners(bounds), [], [])
+        drawn.builder.fill(mesh, drawn.bounds)
         call.changes[mesh_key] = manifests.ManifestEntryChange(entry.source_entity_paths, mesh_identity.role, [], 1)
         uses.append(mesh_key)
     other = bpy.data.objects.new(name, mesh)
@@ -455,7 +480,7 @@ def _new_other_form(
 
 
 def _corners(obj: bpy.types.Object) -> list[tuple[float, float, float]]:
-    """The corners obj's bounds mesh holds, as application.corners orders them."""
+    """The corners obj's bounds mesh holds, as translators.corners orders them."""
     mesh = obj.data
     assert isinstance(mesh, bpy.types.Mesh)
     return [tuple(v.co[:]) for v in mesh.vertices]  # ty: ignore[invalid-return-type] - three floats each

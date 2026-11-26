@@ -42,10 +42,10 @@ def _contents(plan: planner.Plan) -> tuple[Any, ...]:
         [(c.object_resource_index, c.source_path) for c in plan.correspondence],
         [
             memoryview(b).tolist()
-            for b in (plan.copy_world_matrices, plan.copy_object_resource_indices, plan.copy_geometry_indices)
+            for b in (plan.copy_world_matrices, plan.copy_object_resource_indices, plan.copy_translator_indices)
         ],
-        [memoryview(b).tolist() for b in (plan.copy_placeholder_bounds_indices, plan.placeholder_bounds)],
-        [(g.representative_source_path, memoryview(g.extent).tolist(), g.content_key) for g in plan.geometries],
+        [memoryview(b).tolist() for b in (plan.copy_content_indices, plan.placeholder_bounds)],
+        [(c.representative_source_path, memoryview(c.extent).tolist(), c.content_key) for c in plan.mesh_contents],
     )
 
 
@@ -74,10 +74,10 @@ def test_lent_buffers_outlive_the_plan_snapshot_chain_and_stage(transforms: eval
     stage = open_stage_without_cache(transforms.root_layer_path)
     chain = planner.SceneIndexChain(stage)
     plan = planner.plan(chain.capture(Usd.TimeCode(0.0)), SETTINGS, CONTEXT)
-    extents = [g.extent for g in plan.geometries]
+    extents = [c.extent for c in plan.mesh_contents]
     # The Tetra's extent.
     assert extents and all(memoryview(e).tolist() == [0.0, 0.0, 0.0, 1.0, 1.0, 1.0] for e in extents)
-    lent = [*extents, plan.copy_world_matrices, plan.copy_object_resource_indices, plan.copy_geometry_indices]
+    lent = [*extents, plan.copy_world_matrices, plan.copy_object_resource_indices, plan.copy_content_indices]
     values = [memoryview(b).tolist() for b in lent]
     chain.release()
     del plan, chain, stage

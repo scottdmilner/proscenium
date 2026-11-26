@@ -52,11 +52,11 @@ def test_placeholders_show_authored_or_computed_bounds(unsupported: evaluation.U
     shown = copies(plan_at(unsupported.stage, 0.0))
     for path, expected in unsupported.placeholders.items():
         assert path in shown, path
-        assert shown[path].geometry_index == -1, path  # not a mesh
+        assert shown[path].translator == "placeholder", path  # not a mesh
         if expected.local_bounds is None:  # a marker
-            assert shown[path].placeholder_bounds_index == -1, path
+            assert shown[path].content_index == -1, path
         else:
-            assert shown[path].placeholder_bounds_index >= 0, path
+            assert shown[path].content_index >= 0, path
             assert_box(shown[path], expected.world_matrix, *expected.local_bounds)
 
 
@@ -108,7 +108,7 @@ def test_implicit_shapes_and_nurbs_meshes_show_computed_bounds(unsupported: eval
     # USD's computed one, which M7's application draws as their box.
     shown = copies(plan_at(unsupported.stage, 0.0))
     for path in SHAPES:
-        assert shown[path].geometry_index >= 0, path  # a mesh
+        assert shown[path].translator == "mesh", path
         assert_box(shown[path], *_usd_box(unsupported.stage, path, 0.0))
 
 
@@ -149,7 +149,11 @@ def test_a_blocked_extent_sample_draws_a_marker(tmp_path: Path) -> None:
                 }
                 expected = {source for source, _ in scene.boxes(time_code)}
                 for chain, plan in planned.items():
-                    boxes = {source for source, copy in copies(plan).items() if copy.placeholder_bounds_index >= 0}
+                    boxes = {
+                        source
+                        for source, copy in copies(plan).items()
+                        if copy.translator == "placeholder" and copy.content_index >= 0
+                    }
                     assert boxes == expected, (chain, time_code)
         finally:
             kept.release()

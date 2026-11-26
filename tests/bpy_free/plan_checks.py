@@ -26,9 +26,9 @@ class PlannedDrawnCopy:
     object_resource_index: int  # in resources
     bounds_mesh_resource_index: int | None  # in resources: one of the object's uses; None for an empty marker's
     world_matrix: Gf.Matrix4d  # USD's row-vector convention
-    geometry_index: int  # in geometries; -1 for none
-    placeholder_bounds_index: int  # in placeholder_bounds; -1 for none
-    local_bounds: tuple[float, ...]  # local: its geometry's extent, else its placeholder's bounds; empty for none
+    translator: str  # its schema translator's name: "mesh" or "placeholder"
+    content_index: int  # in its translator's table; -1 for none, as for a marker
+    local_bounds: tuple[float, ...]  # local: its content's, a mesh's extent or a placeholder's bounds; empty for none
     visible_in_viewport: bool  # displays in the viewport
     visible_in_render: bool  # displays in the final render
     # A sheared copy's shear parent's world matrix, and its object's basis.
@@ -48,9 +48,11 @@ def copies(plan: planner.Plan) -> dict[str, PlannedDrawnCopy]:
     """Each drawn copy by its source, read from the plan's copy table."""
     objects = memoryview(plan.copy_object_resource_indices).tolist()
     worlds = memoryview(plan.copy_world_matrices).tolist()
-    geometries = memoryview(plan.copy_geometry_indices).tolist()
-    placeholders = memoryview(plan.copy_placeholder_bounds_indices).tolist()
-    bounds = memoryview(plan.placeholder_bounds).tolist()
+    names = plan.translator_names
+    translators = memoryview(plan.copy_translator_indices).tolist()
+    contents = memoryview(plan.copy_content_indices).tolist()
+    mesh_extents = [tuple(memoryview(c.extent).tolist()) for c in plan.mesh_contents]
+    placeholder_bounds = memoryview(plan.placeholder_bounds).tolist()
     viewport, render = (
         memoryview(plan.copy_visible_in_viewport).tolist(),
         memoryview(plan.copy_visible_in_render).tolist(),
@@ -58,15 +60,16 @@ def copies(plan: planner.Plan) -> dict[str, PlannedDrawnCopy]:
     shears = memoryview(plan.copy_shear_split_indices).tolist()
     parent_worlds = memoryview(plan.shear_parent_world_matrices).tolist()
     bases = memoryview(plan.shear_object_basis_matrices).tolist()
-    extents = [tuple(memoryview(g.extent).tolist()) for g in plan.geometries]
     sources = {c.object_resource_index: c.source_path for c in plan.correspondence}
     resources = plan.resources
     shown: dict[str, PlannedDrawnCopy] = {}
-    for copy, (obj, geometry, placeholder) in enumerate(zip(objects, geometries, placeholders, strict=True)):
-        if geometry >= 0:
-            local = extents[geometry]
+    for copy, (obj, translator, content) in enumerate(zip(objects, translators, contents, strict=True)):
+        if content < 0:
+            local = ()
+        elif names[translator] == "mesh":
+            local = mesh_extents[content]
         else:
-            local = tuple(bounds[6 * placeholder : 6 * placeholder + 6]) if placeholder >= 0 else ()
+            local = tuple(placeholder_bounds[6 * content : 6 * content + 6])
         bounds_mesh = next(
             (u for u in resources[obj].dependency_resource_indices if resources[u].role == "bounds mesh"), None
         )
@@ -74,7 +77,7 @@ def copies(plan: planner.Plan) -> dict[str, PlannedDrawnCopy]:
         split = None if shear < 0 else (_matrix(parent_worlds, shear), _matrix(bases, shear))
         shown_in = bool(viewport[copy]), bool(render[copy])
         shown[sources[obj]] = PlannedDrawnCopy(
-            obj, bounds_mesh, _matrix(worlds, copy), geometry, placeholder, local, *shown_in, split
+            obj, bounds_mesh, _matrix(worlds, copy), names[translator], content, local, *shown_in, split
         )
     return shown
 

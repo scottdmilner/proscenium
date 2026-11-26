@@ -199,6 +199,22 @@ def test_a_meshs_extent_blocked_and_restored_changes_its_bounds(scene: EditSeque
     assert _changes(blocked, plan_at(scene.stage, 0.0)) == _expected(bounds_changed=a)
 
 
+def test_a_copy_whose_translator_changes_is_rebuilt(scene: EditSequenceScene) -> None:
+    # A retyped to BasisCurves keeps its authored extent, so its bounds and its partition's resources are the same, but
+    # the placeholder's builder makes its datablock, not the mesh's.
+    a = frozenset({(edit_sequence.A, ())})
+    previous = plan_at(scene.stage, 0.0)
+    scene.stage.GetPrimAtPath(edit_sequence.A).SetTypeName("BasisCurves")
+    plan = plan_at(scene.stage, 0.0)
+    index = [entry.source_path for entry in plan.correspondence].index(edit_sequence.A)
+    old = [entry.source_path for entry in previous.correspondence].index(edit_sequence.A)
+    assert plan.local_bounds_at([index]) == previous.local_bounds_at([old])  # the checks below could pass by bounds
+    translators = (previous.translator_names[_indices(previous.copy_translator_indices)[old]],)
+    translators += (plan.translator_names[_indices(plan.copy_translator_indices)[index]],)
+    assert translators == ("mesh", "placeholder")
+    assert _changes(previous, plan) == _expected(rebuilt=a)
+
+
 @pytest.fixture
 def same_values(tmp_path: Path) -> Iterator[SameValuesScene]:
     with incremental.same_values(tmp_path) as scene:

@@ -213,7 +213,9 @@ def run_prototype(config: dict[str, Any], markers: Markers) -> dict[str, Any]:
     binding_id = None
     if config["mode"] in ("ownership", "uncached"):
         # The display goes into a binding's destination, with the measured stage attached; C5 writes its manifest.
-        sys.path.insert(0, str(HERE.parents[3] / "src"))
+        from workspace_paths import workspace_sources
+
+        sys.path[:0] = workspace_sources()
         import proscenium
         from proscenium_sync import runtime
         from proscenium_sync.bindings import BINDINGS

@@ -24,12 +24,12 @@ from proscenium_sync.persistence.cleanup_ledgers import OriginatingOperation
 from proscenium_sync.persistence.manifests import CopyResourceIdentity, Manifest, RepresentationRole
 from proscenium_sync.results import DiagnosticCode
 from proscenium_sync.source_access.binding_settings import PayloadPolicy
-from proscenium_sync.synchronization import application, datablock_removal, preparation_resources
+from proscenium_sync.synchronization import application, datablock_removal, preparation_resources, translators
 from support.blend import save_and_reopen
 from support.usd import open_stage_without_cache
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from pxr import Gf
@@ -92,6 +92,16 @@ def _values(objects: list[bpy.types.Object]) -> list[object]:
 def _records() -> list[object]:
     """The records on the scene and the collections, as stored."""
     return [{k: v.to_dict() for k, v in id_.items()} for id_ in (*bpy.data.scenes, *bpy.data.collections)]
+
+
+def test_every_translator_has_one_builder(tmp_path: Path) -> None:
+    # A translator is a pair: the planner names each, and each builder names its translator, so the copy pipeline finds
+    # every copy's builder by its translator's name.
+    with transaction.retirement_failure(tmp_path) as scene:
+        names = _plan(scene.caller, 0.0).translator_names
+    assert sorted(names) == sorted(translators.BUILDERS)
+    assert all(name == builder.translator for name, builder in translators.BUILDERS.items())
+    assert [b.translator for b in translators.builders_for(names)] == list(names)
 
 
 def test_a_drawn_copy_per_partition_in_no_scene(bindings: Bindings, tmp_path: Path) -> None:
@@ -185,7 +195,7 @@ def test_each_copy_is_hidden_where_it_does_not_display(bindings: Bindings, tmp_p
 
 def test_each_provisional_mesh_copy_draws_its_extent(bindings: Bindings, tmp_path: Path) -> None:
     # On F-UNITS-UP-AXIS' Z-up stage in meters: each mesh's copy, the one inside a native instance included, is an
-    # object at its world transform drawing the mesh's authored extent, its provisional geometry description's.
+    # object at its world transform drawing the mesh's authored extent, its provisional mesh content's.
     with evaluation.units_up_axis(tmp_path) as scene:
         work = _prepared(_binding(bindings), _plan(scene.stages["z-up-m"], 0.0))
         shown = _shown(work)
@@ -264,8 +274,9 @@ def test_each_prepared_resource_is_held(bindings: Bindings, tmp_path: Path) -> N
         assert _records() == before
 
 
-# Preparation's fallible steps after a resource is made, by the function each runs: its call-th call fails.
-_STEPS = [("corners", call) for call in range(1, 5)] + [("matrix_from_buffer", call) for call in range(1, 5)]
+# Preparation's fallible steps after a resource is made, by the function each runs: its call-th call fails. "fill" is
+# a schema translator's builder filling the mesh it made.
+_STEPS = [("fill", call) for call in range(1, 5)] + [("matrix_from_buffer", call) for call in range(1, 5)]
 
 
 @pytest.mark.parametrize(("step", "call"), _STEPS)
@@ -286,7 +297,7 @@ def test_a_failure_after_a_resource_is_made_finds_it_held(
             _datablocks() - before - ({work.staging_collection} if work.staging_collection else set())
         )  # made once needed
         assert made == set(work.datablocks.values())
-        assert len(made) == 2 * call - (step == "corners")  # a placeholder's mesh is made before its corners
+        assert len(made) == 2 * call - (step == "fill")  # a copy's mesh is made before it's filled
         assert preparation_resources.dispose(work) == ()
         assert _datablocks() == before
         assert _ledger() == {}
@@ -407,17 +418,23 @@ def _fail_disposal(
 
 
 def _fail_on_call(monkeypatch: pytest.MonkeyPatch, step: str, call: int) -> None:
-    """Make application's function step raise on its call-th call."""
-    original = getattr(application, step)
+    """Make application's function step, or for "fill" every builder's, raise on its call-th call, counted together."""
     calls = []
 
-    def failing(*args: object) -> object:
-        calls.append(args)
-        if len(calls) == call:
-            raise RuntimeError("injected")
-        return original(*args)
+    def failing_version(original: Callable[..., object]) -> Callable[..., object]:
+        def failing(*args: object) -> object:
+            calls.append(args)
+            if len(calls) == call:
+                raise RuntimeError("injected")
+            return original(*args)
 
-    monkeypatch.setattr(application, step, failing)
+        return failing
+
+    if step != "fill":
+        monkeypatch.setattr(application, step, failing_version(getattr(application, step)))
+        return
+    for builder in {type(b) for b in translators.BUILDERS.values()}:
+        monkeypatch.setattr(builder, "fill", failing_version(builder.fill))
 
 
 def _key(work: PreparationResources, datablock: bpy.types.ID) -> str:

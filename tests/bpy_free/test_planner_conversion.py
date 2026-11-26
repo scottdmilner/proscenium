@@ -76,10 +76,9 @@ def test_conversion_prefixes_the_correction(units: evaluation.UnitsScene, stage:
         assert_world(copy, units.world_matrices_by_source[path] * correction)
         assert copy.local_bounds == (*units.bounds[0], *units.bounds[1]), path  # local bounds unchanged
     assert {
-        p: (c.local_bounds, c.visible_in_viewport, c.visible_in_render, c.geometry_index) for p, c in converted.items()
+        p: (c.local_bounds, c.visible_in_viewport, c.visible_in_render, c.content_index) for p, c in converted.items()
     } == {
-        p: (c.local_bounds, c.visible_in_viewport, c.visible_in_render, c.geometry_index)
-        for p, c in copies(off).items()
+        p: (c.local_bounds, c.visible_in_viewport, c.visible_in_render, c.content_index) for p, c in copies(off).items()
     }
     assert [(c.source_path, c.instance_context) for c in on.correspondence] == [
         (c.source_path, c.instance_context) for c in off.correspondence

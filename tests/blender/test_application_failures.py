@@ -2,10 +2,10 @@
 
 Each failure comes once the fixture's count of resources is prepared, by each of ApplicationFailureKind in turn, on a
 first synchronization and a later one. A runtime failure is a Blender operation making a datablock raising: Blender's
-collections can't be patched, so the test hands the application layer a stand-in for bpy whose meshes and objects
-collections raise on the next new datablock. A state change removes the destination collection while preparation
-continues. The plan authorizes no fallback, so each is fatal (APP-06), with one diagnostic naming its kind and where
-it came from (APP-05).
+collections can't be patched, so the test hands the application layer a stand-in for bpy whose objects collection, and
+each schema translator's builder a stand-in for its meshes collection, raise on the next new datablock. A state change
+removes the destination collection while preparation continues. The plan authorizes no fallback, so each is fatal
+(APP-06), with one diagnostic naming its kind and where it came from (APP-05).
 """
 
 from __future__ import annotations
@@ -23,12 +23,12 @@ from proscenium_sync.bindings import binding_service as bindings_module
 from proscenium_sync.results import DiagnosticCode, ResultState
 from proscenium_sync.runtime import pending_cleanup
 from proscenium_sync.source_access.binding_settings import PayloadPolicy
-from proscenium_sync.synchronization import application, preparation_resources
+from proscenium_sync.synchronization import application, preparation_resources, translators
 
 from .published_state import datablocks, published_generation
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Sequence
     from pathlib import Path
 
     from proscenium_sync.bindings import BindingHandle, Bindings
@@ -74,8 +74,30 @@ class _BpyWithFailingDatablocks:
         self.types = bpy.types
 
 
+class _BuilderWithFailingMeshes:
+    """A schema translator's builder whose new makes its mesh in a failing meshes collection."""
+
+    _builder: translators.Builder
+    _meshes: _FailingDatablocks
+
+    def __init__(self, builder: translators.Builder, meshes: _FailingDatablocks) -> None:
+        self._builder = builder
+        self._meshes = meshes
+
+    def new(self, name: str) -> bpy.types.Mesh:
+        mesh = self._meshes.new(name)
+        assert isinstance(mesh, bpy.types.Mesh)
+        return mesh
+
+    def fill(self, datablock: bpy.types.Mesh, bounds: Sequence[float]) -> None:
+        self._builder.fill(datablock, bounds)
+
+
 def _inject_runtime_failure(monkeypatch: pytest.MonkeyPatch, prepared: int, _destination: bpy.types.Collection) -> None:
-    monkeypatch.setattr(application, "bpy", _BpyWithFailingDatablocks(prepared))
+    failing = _BpyWithFailingDatablocks(prepared)
+    monkeypatch.setattr(application, "bpy", failing)
+    for name, builder in dict(translators.BUILDERS).items():
+        monkeypatch.setitem(translators.BUILDERS, name, _BuilderWithFailingMeshes(builder, failing.data.meshes))
 
 
 def _inject_state_change(monkeypatch: pytest.MonkeyPatch, prepared: int, destination: bpy.types.Collection) -> None:

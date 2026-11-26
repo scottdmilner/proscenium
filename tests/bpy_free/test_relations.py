@@ -49,8 +49,8 @@ def _unmoved(copy: PlannedDrawnCopy) -> tuple[object, ...]:
         copy.local_bounds,
         copy.visible_in_viewport,
         copy.visible_in_render,
-        copy.geometry_index,
-        copy.placeholder_bounds_index,
+        copy.translator,
+        copy.content_index,
         copy.shear_transform_split is None,
     )
 
@@ -203,7 +203,7 @@ def test_relation_6_instanceable(stress: appearance.StressScene) -> None:
 
     Input: instanceable turned off on every instance root, nested ones included. Effect: the same drawn copies, each
     keeping its source path, world transform, participation, and bounds; only instance contexts, now empty, and
-    provisional sharing differ, geometry descriptions and so batch groups. On F-NESTED-STRESS "instanceable".
+    provisional sharing differ, mesh contents and so batch groups. On F-NESTED-STRESS "instanceable".
     """
     stage = stress.stage
     before = plan_at(stage, 0.0)
@@ -224,4 +224,4 @@ def test_relation_6_instanceable(stress: appearance.StressScene) -> None:
             instanced[path].visible_in_render,
         ), path
     assert all(c.instance_context == () for c in after.correspondence)
-    assert len(after.geometries) > len(before.geometries)  # a mesh per prim, none shared by instancing
+    assert len(after.mesh_contents) > len(before.mesh_contents)  # a mesh per prim, none shared by instancing

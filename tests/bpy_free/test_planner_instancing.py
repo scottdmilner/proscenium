@@ -87,12 +87,12 @@ def test_copies_of_a_mesh_share_its_geometry_description(stress: appearance.Stre
     sharing: dict[int, list[str]] = {}
     for path, copy in shown.items():
         assert stress.stage.GetPrimAtPath(path).GetTypeName() == "Mesh", path
-        assert (copy.geometry_index >= 0, copy.placeholder_bounds_index) == (True, -1), path
-        sharing.setdefault(copy.geometry_index, []).append(path)
-    assert sorted(sharing) == list(range(len(plan.geometries)))
-    assert len(plan.geometries) < len(shown)  # some copies share, so the checks below could fail
-    for geometry, paths in sharing.items():
-        description = plan.geometries[geometry]
+        assert (copy.translator, copy.content_index >= 0) == ("mesh", True), path
+        sharing.setdefault(copy.content_index, []).append(path)
+    assert sorted(sharing) == list(range(len(plan.mesh_contents)))
+    assert len(plan.mesh_contents) < len(shown)  # some copies share, so the checks below could fail
+    for content, paths in sharing.items():
+        description = plan.mesh_contents[content]
         assert description.representative_source_path == min(paths)  # its first copy's, in source order
         assert description.content_key == description.representative_source_path
         prims = [stress.stage.GetPrimAtPath(p) for p in paths]

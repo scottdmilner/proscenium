@@ -31,24 +31,25 @@ namespace {
 
 // What the planner reads of a drawn copy of a gprim.
 struct DrawnGprim {
-  SdfPath source;                   // on the composed stage, never a Hydra path
-  SdfPathVector instanceContext;    // native-instance roots, outermost first
-  GfMatrix4d world{1.0};            // USD's row-vector convention
-  std::optional<GfRange3d> bounds;  // local; absent when Hydra gives the gprim no extent
-  const PrimRecord* prim;           // the Hydra prim it is a copy of
-  const DrawnCopy* copy;            // the resolver's, which outlives it
-  const PrimRecord* mesh;           // the same, for a mesh; null for any other gprim
-  TfToken purpose;                  // USD's name
-  bool visible;                     // effectively, for its own purpose
-  bool explicitGuide;               // a guide whose nearest guideVisibility opinion is visible
-  TfToken usdType;                  // for a gprim other than a mesh; else empty
+  SdfPath source;                 // on the composed stage, never a Hydra path
+  SdfPathVector instanceContext;  // native-instance roots, outermost first
+  GfMatrix4d world{1.0};          // USD's row-vector convention
+  const PrimRecord* prim;         // the Hydra prim it is a copy of
+  const DrawnCopy* copy;          // the resolver's, which outlives it
+  Translator translator;          // its prim's, chosen once per prim
+  TfToken purpose;                // USD's name
+  bool visible;                   // effectively, for its own purpose
+  bool explicitGuide;             // a guide whose nearest guideVisibility opinion is visible
 };
 
-// (min x, min y, min z, max x, max y, max z) appended to `values`.
-void AppendBounds(const GfRange3d& bounds, VtFloatArray& values) {
-  for (const GfVec3d& corner : {bounds.GetMin(), bounds.GetMax()})
-    for (std::size_t i = 0; i < GfVec3d::dimension; ++i) values.push_back(static_cast<float>(corner[i]));
-}
+// A drawn gprim a destination shows, as the copy pipeline places it before its translator translates it.
+struct PlacedCopy {
+  const DrawnGprim* gprim;
+  GfMatrix4d world;  // corrected and affine
+  bool sheared;
+  bool inViewport;
+  bool inRender;
+};
 
 // The matrix's 16 elements appended to `values` in USD's row-major layout, which is Blender's column-major one: USD
 // multiplies row vectors and Blender column vectors, so each holds the other's transpose.
@@ -137,12 +138,6 @@ SdfPathVector PointInstancers(const PrimTable& table) {
   for (const PrimRecord& prim : table.prims)
     if (prim.instancer && prim.instancer->instanceLocations.empty()) paths.push_back(prim.hydraPath);
   return paths;
-}
-
-// Whether a filter's conversion of a prim of USD type `type` to a mesh is exact: a cube's and a plane's are; a
-// sphere's, cylinder's, cone's, capsule's, and NURBS patch's are tessellated (SNAP-16).
-bool ImplicitMeshConversionIsExact(const TfToken& type) {
-  return type == UsdGeomTokens->Cube || type == UsdGeomTokens->Plane;
 }
 
 // The composed-stage source of the prim drawn in `copy`: an instance-proxy path inside instances. Outside instancing,
@@ -296,14 +291,14 @@ std::vector<DrawnGprim> DrawnGprims(const PrimTable& table, InstanceResolver& in
     // A reset inside the prototype drops the instance's transform too (WORKAROUND for OpenUSD #862). Every copy has
     // the same Hydra namespace root, so it is checked once.
     const bool resets = instances.ResetsBelow(prim.hydraPath, copies.front().hydraNamespaceRoot);
-    const PrimRecord* mesh = prim.hydraPrimType == HdPrimTypeTokens->mesh ? &prim : nullptr;
+    const Translator translator = ChooseTranslator(prim);
     const TfToken purpose = UsdPurpose(prim);
     for (const DrawnCopy& copy : copies) {
       const TfToken* opinion = PurposeVisibilityOpinion(table, prim, copy);
       const bool explicitGuide = purpose == UsdGeomTokens->guide && opinion && *opinion == UsdGeomTokens->visible;
       gprims.push_back({DrawnCopySourcePath(prim, copy), copy.instanceContext,
-                        resets ? local : local * copy.instanceWorldMatrix, prim.extent, &prim, &copy, mesh, purpose,
-                        EffectivelyVisible(table, prim, copy), explicitGuide, prim.usdType});
+                        resets ? local : local * copy.instanceWorldMatrix, &prim, &copy, translator, purpose,
+                        EffectivelyVisible(table, prim, copy), explicitGuide});
     }
   }
   std::sort(gprims.begin(), gprims.end(), [](const DrawnGprim& a, const DrawnGprim& b) { return a.source < b.source; });
@@ -311,6 +306,10 @@ std::vector<DrawnGprim> DrawnGprims(const PrimTable& table, InstanceResolver& in
 }
 
 }  // namespace
+
+Translator CopyTranslator(const Plan& plan, std::size_t copy) {
+  return static_cast<Translator>(plan.copyTranslatorIndices[copy]);
+}
 
 const char* RoleName(Role role) {
   switch (role) {
@@ -342,15 +341,15 @@ PlanningContext::PlanningContext(double scale, int version) : unitScale(scale), 
 PlanPtr BuildPlan(const Snapshot& snapshot, const PlanSettings& settings, const PlanningContext& context) {
   if (context.representationVersion != 1)
     throw std::invalid_argument("The planner plans representation version 1 only");
-  // An empty plan at the snapshot's time code; the loop below fills every other member.
+  // An empty plan at the snapshot's time code; the steps below fill every other member.
   auto plan = std::make_shared<Plan>(
-      Plan{snapshot.timeCode, context, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}});
+      Plan{snapshot.timeCode, context, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}});
   // The viewport's purposes always include guide, so a guide explicitly made visible can display there (VIS-04).
   TfTokenVector viewport = settings.viewportPurposes;
   if (!Includes(viewport, UsdGeomTokens->guide)) viewport.push_back(UsdGeomTokens->guide);
 
   // 1. What the snapshot draws: its prims as a table, native instances resolved into each gprim's copies, and a drawn
-  //    copy per gprim per copy, in source order, with its world transform, purpose, and visibility.
+  //    copy per gprim per copy, in source order, with its world transform, purpose, visibility, and translator.
   const PrimTable table = ReadPrims(snapshot);
   InstanceResolver instances(table, /*honorResets=*/true);
   const std::vector<DrawnGprim> gprims = DrawnGprims(table, instances);
@@ -363,12 +362,13 @@ PlanPtr BuildPlan(const Snapshot& snapshot, const PlanSettings& settings, const 
   DrawnCopyDiagnosticAggregator planned(subjects, plan->diagnostics);
   // The matrix taking the stage's units and up axis to the target scene's; the identity with conversion off.
   const GfMatrix4d correction = CoordinateConversionMatrix(snapshot, settings, context);
-  plan->copyWorldMatrices.reserve(16 * gprims.size());
-  // Each mesh's description, made for its first copy in source order, so its source is deterministic.
-  std::unordered_map<const PrimRecord*, int> geometries;
 
-  // 3. Each drawn gprim a destination shows becomes a drawn copy: one element appended to every copy-table buffer,
-  //    its resources, and its correspondence entry, all in the same order.
+  // 3. The copy pipeline places each drawn gprim a destination shows, in source order.
+  std::vector<PlacedCopy> placed;
+  placed.reserve(gprims.size());
+  // Planning's problems with each placed copy, placing's then its translator's, reported in source order after 4.
+  std::vector<std::vector<Diagnostic>> found;
+  found.reserve(gprims.size());
   for (const DrawnGprim& gprim : gprims) {
     // 3a. Participation. A copy neither destination's purposes include is left out of the plan; an invisible one
     //     stays, shown in neither. A guide shows only where it is explicitly visible, so one that isn't is never
@@ -376,115 +376,101 @@ PlanPtr BuildPlan(const Snapshot& snapshot, const PlanSettings& settings, const 
     const bool inViewport = Includes(viewport, gprim.purpose);
     const bool inRender = Includes(settings.renderPurposes, gprim.purpose);
     if ((!inViewport && !inRender) || (gprim.purpose == UsdGeomTokens->guide && !gprim.explicitGuide)) continue;
-    plan->copyVisibleInViewport.push_back(gprim.visible && inViewport);
-    plan->copyVisibleInRender.push_back(gprim.visible && inRender);
 
     // 3b. The world transform, corrected and made affine, and whether it shears, which a Blender object can't hold.
     //     Bounds and instances inherit the correction through the world transform; local geometry is unchanged.
     const GfMatrix4d corrected = gprim.world * correction;
+    std::vector<Diagnostic>& placing = found.emplace_back();
     if (corrected.GetColumn(3) != AffineColumn())
-      planned.Add({DiagnosticCode::kProjectiveTransform,
-                   {},
-                   "The world transform's projective part is dropped, so it is placed by its affine part",
-                   {},
-                   {},
-                   {},
-                   {},
-                   0},
-                  *gprim.prim, *gprim.copy, gprim.source);
+      placing.push_back({DiagnosticCode::kProjectiveTransform,
+                         {},
+                         "The world transform's projective part is dropped, so it is placed by its affine part",
+                         {},
+                         {},
+                         {},
+                         {},
+                         0});
     const GfMatrix4d world = WithoutProjectiveComponent(corrected);
-    const bool sheared = Sheared(world);
+    placed.push_back({&gprim, world, Sheared(world), gprim.visible && inViewport, gprim.visible && inRender});
+  }
 
-    // 3c. What stands for its geometry, with its diagnostics. Each behavior is decided on its own (MODEL-03): content
-    // the planner doesn't translate keeps its transform, participation, and correspondence. A mesh is a provisional
-    // geometry description; a filter's inexact conversion to one is an approximation. Any other gprim is a placeholder,
-    // a bounds box from its usable bounds (MODEL-04), or with none, an empty marker (MODEL-05), its untranslated-type
-    // diagnostic naming which.
-    const GfRange3d* bounds = gprim.bounds ? &*gprim.bounds : nullptr;  // null when Hydra gives it none
-    const bool marker = !gprim.mesh && !bounds;
-    if (gprim.mesh && !gprim.usdType.IsEmpty() && !ImplicitMeshConversionIsExact(gprim.usdType))
-      planned.Add({DiagnosticCode::kApproximatedGeometry,
-                   {},
-                   "Its type, " + gprim.usdType.GetString() + ", is drawn as a mesh approximating its surface",
-                   {},
-                   {},
-                   {},
-                   {},
-                   0},
-                  *gprim.prim, *gprim.copy, gprim.source);
-    if (!gprim.mesh) {
-      const TfToken& type = gprim.usdType.IsEmpty() ? gprim.prim->hydraPrimType : gprim.usdType;
-      planned.Add(
-          {DiagnosticCode::kUntranslatedType,
-           {},
-           "Its type, " + type.GetString() + ", isn't translated, so " +
-               (marker ? "an empty marker stands in, since it has no usable bounds" : "a box of its bounds stands in"),
-           {},
-           {},
-           marker ? "empty marker" : "bounding box",
-           {},
-           0},
-          *gprim.prim, *gprim.copy, gprim.source);
+  // 4. What each copy draws is its translator's: each translator is given its copies, in source order, in one pass,
+  //    and fills its own content table. Each behavior is decided on its own (MODEL-03): content a translator doesn't
+  //    translate keeps the pipeline's transform, participation, and correspondence.
+  const std::shared_ptr<TranslatorContents> contents = NewTranslatorContents();
+  plan->contents = contents;
+  std::vector<int> contentIndices(placed.size(), -1);  // per placed copy
+  for (const Translator translator : kTranslators) {
+    std::vector<std::size_t> positions;  // in placed
+    std::vector<TranslatorCopy> copies;
+    for (std::size_t i = 0; i < placed.size(); ++i) {
+      if (placed[i].gprim->translator != translator) continue;
+      positions.push_back(i);
+      copies.push_back({*placed[i].gprim->prim, placed[i].gprim->source});
     }
-    // 3d. The copy's resources, appended to Plan::resources in copy order: its object first, then what the object
-    //     uses, a bounds mesh unless it's a marker, whose object holds no data, and a shear parent if it shears.
-    //     Each resource's source entity is the copy's source path, an instance-proxy path inside instances, which
-    //     with its role gives its identity.
+    if (copies.empty()) continue;
+    Translation translation = Translate(translator, copies, *contents);
+    for (std::size_t i = 0; i < positions.size(); ++i) contentIndices[positions[i]] = translation.contentIndices[i];
+    for (TranslatorDiagnostic& diagnostic : translation.diagnostics)
+      found[positions[diagnostic.copy]].push_back(std::move(diagnostic.diagnostic));
+  }
+  for (std::size_t i = 0; i < placed.size(); ++i)
+    for (Diagnostic& diagnostic : found[i])
+      planned.Add(std::move(diagnostic), *placed[i].gprim->prim, *placed[i].gprim->copy, placed[i].gprim->source);
+
+  // 5. Each placed copy becomes a drawn copy: one element appended to every copy-table buffer, its resources, and its
+  //    correspondence entry, all in the same order.
+  plan->copyWorldMatrices.reserve(16 * placed.size());
+  for (std::size_t i = 0; i < placed.size(); ++i) {
+    const PlacedCopy& copy = placed[i];
+    const DrawnGprim& gprim = *copy.gprim;
+    plan->copyVisibleInViewport.push_back(copy.inViewport);
+    plan->copyVisibleInRender.push_back(copy.inRender);
+
+    // 5a. The copy's resources, appended to Plan::resources in copy order: its object first, then what the object
+    //     uses, a bounds mesh if it has content, which a marker hasn't, and a shear parent if it shears. Each
+    //     resource's source entity is the copy's source path, an instance-proxy path inside instances, which with its
+    //     role gives its identity.
     const std::size_t object = plan->resources.size();
     std::vector<std::size_t> uses;  // the object's dependencies: the owned resources, which follow it
     std::vector<PlannedResource> owned;
-    if (!marker) owned.push_back({Role::kBoundsMesh, gprim.source, 0, {gprim.source}, {}});
-    if (sheared) owned.push_back({Role::kShearParent, gprim.source, 0, {gprim.source}, {}});
+    if (contentIndices[i] >= 0) owned.push_back({Role::kBoundsMesh, gprim.source, 0, {gprim.source}, {}});
+    if (copy.sheared) owned.push_back({Role::kShearParent, gprim.source, 0, {gprim.source}, {}});
     uses.reserve(owned.size());
-    for (std::size_t i = 0; i < owned.size(); ++i) uses.push_back(object + 1 + i);
+    for (std::size_t j = 0; j < owned.size(); ++j) uses.push_back(object + 1 + j);
     plan->resources.push_back({Role::kObject, gprim.source, 0, {gprim.source}, std::move(uses)});
     plan->resources.insert(plan->resources.end(), owned.begin(), owned.end());
     // The display element and the source entity it shows, which interaction maps picks through.
     plan->correspondence.push_back({object, gprim.source, gprim.instanceContext});
 
-    // 3e. The copy table's transforms: the whole world matrix, and for a sheared copy its split, the parent's world
+    // 5b. The copy table's transforms: the whole world matrix, and for a sheared copy its split, the parent's world
     //     matrix and the object's basis below it, at the next index of the two split buffers.
-    AppendWorld(world, plan->copyWorldMatrices);
+    AppendWorld(copy.world, plan->copyWorldMatrices);
     int shear = -1;
-    if (sheared) {
+    if (copy.sheared) {
       shear = static_cast<int>(plan->shearParentWorldMatrices.size() / 16);
-      const auto [parentWorld, objectBasis] = ShearSplit(world);
+      const auto [parentWorld, objectBasis] = ShearSplit(copy.world);
       AppendWorld(parentWorld, plan->shearParentWorldMatrices);
       AppendWorld(objectBasis, plan->shearObjectBasisMatrices);
     }
     plan->copyShearSplitIndices.push_back(shear);
 
-    // 3f. The copy table's resource indices, so application finds the copy's partition without reading resources:
-    //     its object, and from the owned resources 3d appended after it, its bounds mesh and shear parent, -1 for none.
+    // 5c. The copy table's resource indices, so application finds the copy's partition without reading resources:
+    //     its object, and from the owned resources 5a appended after it, its bounds mesh and shear parent, -1 for none.
     plan->copyObjectResourceIndices.push_back(static_cast<int>(object));
     int boundsMesh = -1;
     int shearParent = -1;
-    for (std::size_t i = 0; i < owned.size(); ++i)
-      (owned[i].role == Role::kBoundsMesh ? boundsMesh : shearParent) = static_cast<int>(object + 1 + i);
+    for (std::size_t j = 0; j < owned.size(); ++j)
+      (owned[j].role == Role::kBoundsMesh ? boundsMesh : shearParent) = static_cast<int>(object + 1 + j);
     plan->copyBoundsMeshResourceIndices.push_back(boundsMesh);
     plan->copyShearParentResourceIndices.push_back(shearParent);
 
-    // 3g. Its local bounds: a mesh's copies share the mesh's geometry description, made at its first copy; a
-    //     placeholder's bounds are its own, six floats at the next index; a marker has neither, so both are -1.
-    int geometry = -1;
-    int placeholder = -1;
-    if (gprim.mesh) {
-      const auto [found, added] = geometries.try_emplace(gprim.mesh, static_cast<int>(plan->geometries.size()));
-      if (added) {
-        GeometryDescription description{gprim.source, {}, gprim.source.GetString()};
-        if (bounds) AppendBounds(*bounds, description.extent);
-        plan->geometries.push_back(std::move(description));
-      }
-      geometry = found->second;
-    } else if (bounds) {
-      placeholder = static_cast<int>(plan->placeholderBounds.size() / 6);
-      AppendBounds(*bounds, plan->placeholderBounds);
-    }
-    plan->copyGeometryIndices.push_back(geometry);
-    plan->copyPlaceholderBoundsIndices.push_back(placeholder);
+    // 5d. What it draws: its translator, and its content in that translator's table.
+    plan->copyTranslatorIndices.push_back(static_cast<int>(gprim.translator));
+    plan->copyContentIndices.push_back(contentIndices[i]);
   }
 
-  // 4. Finishing the diagnostics: each of planning's reports names its first copy and counts its copies, then a problem
+  // 6. Finishing the diagnostics: each of planning's reports names its first copy and counts its copies, then a problem
   //    repeated past kListedPerProblem diagnostics keeps its first ones and a count of the rest.
   planned.FinalizeDiagnosticCoverage();
   SummarizeRepeatedDiagnostics(plan->diagnostics);

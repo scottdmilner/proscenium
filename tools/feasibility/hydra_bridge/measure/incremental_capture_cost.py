@@ -52,7 +52,9 @@ def run_once(blender: str, config: dict[str, Any], work: Path, timeout: float) -
 
 def child(config: dict[str, Any]) -> None:
     """One run, its result written where the config says."""
-    sys.path.insert(0, str(ROOT / "src"))
+    from workspace_paths import workspace_sources
+
+    sys.path[:0] = workspace_sources()
     from pxr import Usd, UsdGeom
 
     from proscenium_sync.planner import _planner

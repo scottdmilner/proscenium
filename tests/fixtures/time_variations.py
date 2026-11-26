@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 
 MOVER, BLINK, SKEW, SHEARING = "/World/Mover", "/World/Blink", "/World/Skew", "/World/Shearing"
 GROWS, FLICKER, SCATTER, STILL = "/World/Grows", "/World/Flicker", "/World/Scatter", "/World/Still"
+DRIFTS = "/World/Drifts"
 
 
 class VaryingAspect(StrEnum):
@@ -68,7 +69,7 @@ class TimeVariationsScene:
     def copies(self, time_code: float | None) -> frozenset[CopyIdentity]:
         """The copies drawn at the time code: Scatter's third point and Stone only in [10, 20)."""
         extra = (_point(1, "Stone"), _point(2, "Pebble")) if _between(time_code) else (_point(1, "Pebble"),)
-        plain = map(_plain, (MOVER, BLINK, SKEW, SHEARING, GROWS, FLICKER, STILL))
+        plain = map(_plain, (MOVER, BLINK, SKEW, SHEARING, GROWS, FLICKER, DRIFTS, STILL))
         return frozenset({*plain, _point(0, "Pebble"), *extra})
 
     def sheared(self, time_code: float | None) -> frozenset[CopyIdentity]:
@@ -103,6 +104,7 @@ def time_variations(dest: Path) -> Generator[TimeVariationsScene]:
             _plain(SHEARING): frozenset({aspect.TRANSFORM, aspect.SHEAR}),
             _plain(GROWS): frozenset({aspect.BOUNDS}),
             _plain(FLICKER): frozenset({aspect.BOUNDS_PRESENCE, aspect.TRANSFORM, aspect.SHEAR}),
+            _plain(DRIFTS): frozenset({aspect.TRANSFORM}),
             _plain(STILL): frozenset(),
             _point(0, "Pebble"): frozenset(),
             _point(1, "Pebble"): frozenset({aspect.EXISTENCE}),

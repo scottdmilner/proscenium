@@ -15,7 +15,6 @@ namespace proscenium {
 namespace {
 
 constexpr std::size_t kMatrixSize = 16;
-constexpr std::size_t kBoundsSize = 6;
 
 struct Identity {
   const CorrespondenceEntry& entry;
@@ -44,28 +43,10 @@ bool SameBits(const VtFloatArray& a, std::size_t aStart, const VtFloatArray& b, 
   return true;
 }
 
-// A copy's local bounds as its bounds mesh draws them: its geometry description's extent or its placeholder's bounds,
-// absent for a mesh Hydra gives no extent, whose bounds mesh has no vertices, and for a marker, which has no bounds
-// mesh.
-struct LocalBounds {
-  std::array<float, kBoundsSize> values{};
-  bool present = false;
-};
-
+// A copy's local bounds as its bounds mesh draws them, its content's: absent for a mesh Hydra gives no extent, whose
+// bounds mesh has no vertices, and for a marker, which has no bounds mesh.
 LocalBounds BoundsOf(const Plan& plan, std::size_t copy) {
-  LocalBounds bounds;
-  const VtFloatArray* source = nullptr;  // null for none
-  std::size_t start = 0;
-  if (const int geometry = plan.copyGeometryIndices[copy]; geometry >= 0) {
-    source = &plan.geometries[static_cast<std::size_t>(geometry)].extent;
-  } else if (const int placeholder = plan.copyPlaceholderBoundsIndices[copy]; placeholder >= 0) {
-    source = &plan.placeholderBounds;
-    start = kBoundsSize * static_cast<std::size_t>(placeholder);
-  }
-  if (source == nullptr || source->size() < start + kBoundsSize) return bounds;
-  for (std::size_t i = 0; i < kBoundsSize; ++i) bounds.values.at(i) = (*source)[start + i];
-  bounds.present = true;
-  return bounds;
+  return ContentBounds(*plan.contents, CopyTranslator(plan, copy), plan.copyContentIndices[copy]);
 }
 
 bool SameBounds(const LocalBounds& a, const LocalBounds& b) {
@@ -75,9 +56,11 @@ bool SameBounds(const LocalBounds& a, const LocalBounds& b) {
   return true;
 }
 
-// Whether the copy's partition holds a bounds mesh, and a shear parent: what a local update can't change.
+// Whether the copy has the same translator, and its partition holds a bounds mesh, and a shear parent: what a local
+// update can't change, since another translator's builder makes another datablock.
 bool SameResources(const Plan& plan, std::size_t copy, const Plan& previous, std::size_t old) {
-  return (plan.copyBoundsMeshResourceIndices[copy] < 0) == (previous.copyBoundsMeshResourceIndices[old] < 0) &&
+  return plan.copyTranslatorIndices[copy] == previous.copyTranslatorIndices[old] &&
+         (plan.copyBoundsMeshResourceIndices[copy] < 0) == (previous.copyBoundsMeshResourceIndices[old] < 0) &&
          (plan.copyShearParentResourceIndices[copy] < 0) == (previous.copyShearParentResourceIndices[old] < 0);
 }
 

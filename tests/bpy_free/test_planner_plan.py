@@ -45,10 +45,10 @@ def _contents(plan: planner.Plan) -> tuple[Any, ...]:
         [(c.object_resource_index, c.source_path) for c in plan.correspondence],
         [
             memoryview(b).tolist()
-            for b in (plan.copy_world_matrices, plan.copy_object_resource_indices, plan.copy_geometry_indices)
+            for b in (plan.copy_world_matrices, plan.copy_object_resource_indices, plan.copy_translator_indices)
         ],
-        [memoryview(b).tolist() for b in (plan.copy_placeholder_bounds_indices, plan.placeholder_bounds)],
-        [(g.representative_source_path, memoryview(g.extent).tolist(), g.content_key) for g in plan.geometries],
+        [memoryview(b).tolist() for b in (plan.copy_content_indices, plan.placeholder_bounds)],
+        [(c.representative_source_path, memoryview(c.extent).tolist(), c.content_key) for c in plan.mesh_contents],
     )
 
 
@@ -66,7 +66,7 @@ def test_a_copy_per_drawn_gprim(policy: PayloadPolicy, tmp_path: Path) -> None:
         assert plan.copy_count == len(shown) == len(plan.correspondence)
         for copy in shown.values():
             assert copy.local_bounds == (*EXTENT[0], *EXTENT[1])  # each a mesh's, with no placeholder
-            assert (copy.geometry_index >= 0, copy.placeholder_bounds_index) == (True, -1)
+            assert (copy.translator, copy.content_index >= 0) == ("mesh", True)
 
 
 def test_copy_content_crosses_as_blenders_element_types(tmp_path: Path) -> None:
@@ -76,15 +76,15 @@ def test_copy_content_crosses_as_blenders_element_types(tmp_path: Path) -> None:
     buffers = {
         "copy_world_matrices": ("f", 16 * count),
         "copy_object_resource_indices": ("i", count),
-        "copy_geometry_indices": ("i", count),
-        "copy_placeholder_bounds_indices": ("i", count),
+        "copy_translator_indices": ("i", count),
+        "copy_content_indices": ("i", count),
         "placeholder_bounds": ("f", 0),  # the scene's gprims are all meshes
     }
     for name, (element, length) in buffers.items():
         view = memoryview(getattr(plan, name))
         assert (view.format, view.ndim, view.readonly, len(view)) == (element, 1, True, length), name
-    for geometry in plan.geometries:
-        view = memoryview(geometry.extent)
+    for content in plan.mesh_contents:
+        view = memoryview(content.extent)
         assert (view.format, view.ndim, view.readonly, len(view)) == ("f", 1, True, 6)
 
 
@@ -178,14 +178,20 @@ def test_partitions_by_buffer_and_selective_reads(tmp_path: Path) -> None:
         assert {resources[u].role: u for u in resources[obj].dependency_resource_indices} == uses
         asked = [obj, *uses.values()]
         assert [_identity(r) for r in plan.resources_at(asked)] == [_identity(resources[i]) for i in asked]
-    geometries = plan.geometries
-    asked = list(reversed(range(len(geometries))))
-    assert [g.content_key for g in plan.geometries_at(asked)] == [geometries[i].content_key for i in asked]
-    assert plan.resources_at([]) == plan.geometries_at([]) == ()
-    with pytest.raises(IndexError):
-        plan.resources_at([len(resources)])
-    with pytest.raises(IndexError):
-        plan.geometries_at([len(geometries)])
+    contents = plan.mesh_contents
+    asked = list(reversed(range(len(contents))))
+    assert [c.content_key for c in plan.mesh_contents_at(asked)] == [contents[i].content_key for i in asked]
+    assert plan.resources_at([]) == plan.mesh_contents_at([]) == ()
+    readers = {
+        plan.resources_at: len(resources),
+        plan.mesh_contents_at: len(contents),
+        plan.local_bounds_at: plan.copy_count,
+        plan.content_keys_at: plan.copy_count,
+    }
+    for read, count in readers.items():
+        for outside in (count, -1):  # past the end, and negative
+            with pytest.raises(IndexError):
+                read([outside])
 
 
 def test_released_chain_refuses_capture(tmp_path: Path) -> None:

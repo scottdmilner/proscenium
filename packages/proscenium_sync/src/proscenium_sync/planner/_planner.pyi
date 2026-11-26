@@ -104,8 +104,8 @@ class CorrespondenceEntry:
     @property
     def instance_context(self) -> tuple[str, ...]: ...  # provisional: native-instance roots, outermost first
 
-class GeometryDescription:
-    """Provisional (M8 replaces it): a mesh's geometry, shared by every drawn copy of the mesh."""
+class MeshContent:
+    """Provisional (M8 replaces it): a mesh's content in the mesh translator's table, shared by its drawn copies."""
 
     @property
     def representative_source_path(self) -> str: ...  # its first drawn copy's, in source order
@@ -118,7 +118,9 @@ class BatchGroup:
     """Copies a batch shows as instances of one prototype. Provisional: M9 and M10 add materials, color, primvars."""
 
     @property
-    def geometry_index(self) -> int: ...  # in Plan.geometries
+    def translator_index(self) -> int: ...  # in Plan.translator_names
+    @property
+    def content_index(self) -> int: ...  # in its translator's table
     @property
     def visible_in_viewport(self) -> bool: ...
     @property
@@ -142,7 +144,8 @@ class Plan:
     def context(self) -> PlanningContext: ...
     @property
     def resources(self) -> tuple[PlannedResource, ...]: ...
-    # The resources at those positions in resources, in that order, converting only them. IndexError: past the end.
+    # The resources at those positions in resources, in that order, converting only them. IndexError: negative or past
+    # the end.
     def resources_at(self, resource_indices: Iterable[int]) -> tuple[PlannedResource, ...]: ...
     @property
     def correspondence(self) -> tuple[CorrespondenceEntry, ...]: ...
@@ -157,11 +160,17 @@ class Plan:
     @property
     def copy_shear_parent_resource_indices(self) -> Buffer: ...  # 'i': its shear parent, in resources; -1 for none
     @property
-    def copy_geometry_indices(self) -> Buffer: ...  # 'i': its geometry description, in geometries; -1 for none
+    def translator_names(self) -> tuple[str, ...]: ...  # each schema translator's, by its index
     @property
-    def copy_placeholder_bounds_indices(self) -> Buffer: ...  # 'i': its placeholder, in placeholder_bounds; -1 for none
+    def copy_translator_indices(self) -> Buffer: ...  # 'i': its schema translator, in translator_names
     @property
-    def placeholder_bounds(self) -> Buffer: ...  # 'f', 6 each: local (min x, y, z, max x, y, z)
+    def copy_content_indices(self) -> Buffer: ...  # 'i': its content, in its translator's table; -1 for none
+    # Each copy's local bounds, as its content gives them: (min x, y, z, max x, y, z), or empty for none. IndexError:
+    # negative or past the end.
+    def local_bounds_at(self, copy_indices: Iterable[int]) -> tuple[tuple[float, ...], ...]: ...
+    # Each copy's content key, which copies share content by; empty for content no copy shares. IndexError: negative
+    # or past the end.
+    def content_keys_at(self, copy_indices: Iterable[int]) -> tuple[str, ...]: ...
     @property
     def copy_visible_in_viewport(self) -> Buffer: ...  # '?': whether it displays in the viewport
     @property
@@ -172,10 +181,14 @@ class Plan:
     def shear_parent_world_matrices(self) -> Buffer: ...  # 'f', 16 each: the shear parent's world matrix
     @property
     def shear_object_basis_matrices(self) -> Buffer: ...  # 'f', 16 each: its object's basis below the shear parent
+    # The mesh translator's table.
     @property
-    def geometries(self) -> tuple[GeometryDescription, ...]: ...
-    # The geometry descriptions at those positions in geometries, in that order. IndexError: past the end.
-    def geometries_at(self, geometry_indices: Iterable[int]) -> tuple[GeometryDescription, ...]: ...
+    def mesh_contents(self) -> tuple[MeshContent, ...]: ...
+    # The mesh contents at those positions in mesh_contents, in that order. IndexError: negative or past the end.
+    def mesh_contents_at(self, content_indices: Iterable[int]) -> tuple[MeshContent, ...]: ...
+    # The fallback translator's table: each placeholder's bounds, a marker having none.
+    @property
+    def placeholder_bounds(self) -> Buffer: ...  # 'f', 6 each: local (min x, y, z, max x, y, z)
     @property
     def diagnostics(self) -> tuple[Diagnostic, ...]: ...
     def batch_groups(
@@ -189,8 +202,9 @@ def plan(snapshot: Snapshot, settings: PlanSettings, context: PlanningContext) -
 class PlanDiff:
     """What a new plan changes from a previous one: 'i' buffers of copy indices, each in the order of its plan.
 
-    Copies match by identity, their source path and instance context. A kept copy is rebuilt when its partition holds
-    another bounds mesh or shear parent; otherwise it is in each list of what differs, which may be more than one.
+    Copies match by identity, their source path and instance context. A kept copy is rebuilt when its translator
+    differs, or its partition holds another bounds mesh or shear parent; otherwise it is in each list of what differs,
+    which may be more than one.
     """
 
     @property

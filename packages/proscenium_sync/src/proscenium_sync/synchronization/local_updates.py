@@ -34,7 +34,7 @@ import bpy
 
 from proscenium_sync.persistence import manifests
 
-from . import application
+from . import application, translators
 
 if TYPE_CHECKING:
     from collections.abc import Buffer, Callable, Mapping, Sequence
@@ -128,7 +128,9 @@ def prepare_updates(
             )
             return keys[identity]
 
-        bounds = application.local_bounds(plan, [c for c in copies if updated[c].bounds_changed], view)
+        bounds = application.local_bounds(plan, [c for c in copies if updated[c].bounds_changed])
+        translator_indices = view(plan.copy_translator_indices)
+        builders = translators.builders_for(plan.translator_names)
         for copy in copies:
             change = updated[copy]
             object_key = published_key(objects[copy])
@@ -138,7 +140,8 @@ def prepare_updates(
             mesh = None
             if change.bounds_changed:
                 name = names.next_name(resources[objects[copy]].source_entity_path.rsplit("/", 1)[-1])
-                mesh = _replacement_mesh(name, published_key(meshes[copy]), bounds[copy], published, work)
+                builder = builders[translator_indices[copy]]
+                mesh = _replacement_mesh(builder, name, published_key(meshes[copy]), bounds[copy], published, work)
             if change.cached_keys_removed:
                 users = [object_key] if parent is None else [object_key, published_key(parents[copy])]
                 _drop_action_use(users, keys, published, work)
@@ -166,17 +169,18 @@ def _drop_action_use(
 
 
 def _replacement_mesh(
+    builder: translators.Builder,
     name: str,
     mesh_key: str,
     bounds: Sequence[float],
     published: manifests.Manifest,
     work: PreparationResources,
 ) -> bpy.types.Mesh:
-    """A bounds mesh of bounds named name, held in work under mesh_key, whose entry names it."""
+    """A bounds mesh of bounds named name, which builder makes, held in work under mesh_key, whose entry names it."""
     try:
-        mesh = bpy.data.meshes.new(name)
+        mesh = builder.new(name)
         work.track(mesh_key, manifests.RepresentationRole.BOUNDS_MESH, mesh)
-        mesh.from_pydata(application.corners(bounds), [], [])
+        builder.fill(mesh, bounds)
     except Exception as error:
         entity = published.entries[mesh_key].source_entity_paths[0]
         raise application.ResourceOperationError(manifests.RepresentationRole.BOUNDS_MESH, entity, error) from error
