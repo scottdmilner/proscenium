@@ -146,13 +146,6 @@ struct ZoneWork {
   std::string file;  // as USD's resolver identifies it; empty for none
 };
 
-// An attribute spec's fields beside its default: those of the attribute the zone's stage has, or a new one's.
-struct AttributeSpecFields {
-  PXR_NS::SdfValueTypeName typeName;
-  PXR_NS::SdfVariability variability = PXR_NS::SdfVariabilityVarying;
-  bool custom = true;
-};
-
 // One step of a zone's chain, which runs inside its zone's task, or a zone's end finishing it. It reads the zone's
 // stage only through the recording reader (zone_stage.h), and authors into the zone's scratch layer only through this
 // context, which records each write in the zone's edit table, so recorded reads and provenance are complete because
@@ -187,18 +180,25 @@ class AuthoringContext final : public NodeContext {
   // specifier and type name in place, keeping its position among its siblings and its other fields.
   void CreatePrimSpec(const PXR_NS::SdfPath& path, PXR_NS::SdfSpecifier specifier, const PXR_NS::TfToken& typeName);
 
-  // Authors an attribute's default opinion at attributePath, the value at the default time, recorded as this node's:
-  // value, a socket's value converted to the attribute's type (value_types.h), on the layer's spec there, or on a new
-  // one with fields, under an over for its prim and each ancestor the layer lacks. An asset's relative path is anchored
-  // to the zone's file, so the stage finds what it names before Write, and the write table keeps the path as typed
-  // (docs/phase3/node-tree.md "Provenance"). A default opinion another node of the chain wrote is replaced, and that
-  // node warns that it is. Returns false, authoring nothing, for a value that doesn't convert.
-  bool SetDefaultOpinion(const PXR_NS::SdfPath& attributePath, const AttributeSpecFields& fields,
-                         const PXR_NS::VtValue& value);
+  // Authors value as the default opinion (the value at the default time) of the attribute at attributePath, recorded
+  // as this node's. Returns false, authoring nothing, for a relationship there, an attribute of a type USD doesn't
+  // know, or a value that doesn't convert.
+  // - Its type: an attribute the zone's stage already has, authored or a schema's built-in one, keeps its type,
+  //   variability, and custom flag, so the layer never disagrees with what's beneath it, and the layer's spec takes
+  //   the stage's type if it differs, as a schema's attribute's can; a new one is created with type, varying and
+  //   custom. Reading the stage for this is recorded as a property read.
+  // - Its value: value, a socket's value, converted to that type (value_types.h). An asset's relative path is anchored
+  //   to the zone's file, so the stage finds what it names before Write, and the write table keeps the path as typed
+  //   (docs/phase3/node-tree.md "Provenance").
+  // - Its prim: one the layer has no spec for gets an over, as does each ancestor the layer lacks.
+  // - An earlier node of the chain whose default opinion this replaces warns that it's replaced.
+  [[nodiscard]] bool SetDefaultOpinion(const PXR_NS::SdfPath& attributePath, const PXR_NS::SdfValueTypeName& type,
+                                       const PXR_NS::VtValue& value);
 
-  // Authors a value block as the attribute's default opinion, as SetDefaultOpinion authors a value, so the attribute
-  // ignores weaker layers' values and time samples.
-  void BlockDefaultOpinion(const PXR_NS::SdfPath& attributePath, const AttributeSpecFields& fields);
+  // Authors a value block as the default opinion of the attribute at attributePath, as SetDefaultOpinion authors a
+  // value, so the attribute ignores weaker layers' values and time samples. Returns false, authoring nothing, when the
+  // zone's stage has no attribute there to block.
+  [[nodiscard]] bool BlockDefaultOpinion(const PXR_NS::SdfPath& attributePath);
 
   // Authors one of the layer's metadata fields, such as defaultPrim, recorded as this node's. A field the layer doesn't
   // take is a Tf error, the node's own.
@@ -209,8 +209,13 @@ class AuthoringContext final : public NodeContext {
   // recorded as this node's for a missing ancestor; null when Sdf refuses it, with its Tf error the node's own.
   PXR_NS::SdfPrimSpecHandle EnsurePrimSpec(const PXR_NS::SdfPath& path);
 
+  // The fields the attribute at attributePath is authored with, as SetDefaultOpinion describes: the zone's stage's, or
+  // a new attribute's, with type; nothing for a relationship or an attribute of a type USD doesn't know.
+  [[nodiscard]] std::optional<PropertyFacts> AttributeFields(const PXR_NS::SdfPath& attributePath,
+                                                             const PXR_NS::SdfValueTypeName& type) const;
+
   // Authors value, already of the attribute's type, as its default opinion, as SetDefaultOpinion describes.
-  void AuthorDefaultOpinion(const PXR_NS::SdfPath& attributePath, const AttributeSpecFields& fields,
+  void AuthorDefaultOpinion(const PXR_NS::SdfPath& attributePath, const PropertyFacts& fields,
                             const PXR_NS::VtValue& value);
 
   // The path as the layer holds it: a relative path anchored to the zone's file, recorded in the write table.

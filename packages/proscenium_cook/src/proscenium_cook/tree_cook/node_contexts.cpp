@@ -8,6 +8,7 @@
 #include <pxr/usd/sdf/assetPath.h>
 #include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/primSpec.h>
+#include <pxr/usd/sdf/schema.h>
 
 #include "value_types.h"
 
@@ -114,23 +115,44 @@ void AuthoringContext::CreatePrimSpec(const SdfPath& path, SdfSpecifier specifie
   zone_.edits.primSpecs[path] = {NodeId()};
 }
 
-bool AuthoringContext::SetDefaultOpinion(const SdfPath& attributePath, const AttributeSpecFields& fields,
+std::optional<PropertyFacts> AuthoringContext::AttributeFields(const SdfPath& attributePath,
+                                                               const SdfValueTypeName& type) const {
+  PropertyFacts fields = ReadProperty(attributePath);
+  // A new attribute takes type, and PropertyFacts' defaults: varying and custom.
+  if (!fields.exists) {
+    fields.typeName = type;
+    return fields;
+  }
+  // A relationship, or an attribute of a type USD doesn't know, has none.
+  if (!fields.isAttribute || !fields.typeName) return std::nullopt;
+  return fields;
+}
+
+bool AuthoringContext::SetDefaultOpinion(const SdfPath& attributePath, const SdfValueTypeName& type,
                                          const VtValue& value) {
-  VtValue authored = AttributeValue(value, fields.typeName);
+  const std::optional<PropertyFacts> fields = AttributeFields(attributePath, type);
+  if (!fields) return false;
+  VtValue authored = AttributeValue(value, fields->typeName);
   if (authored.IsEmpty()) return false;
   // An asset path typed relative is anchored, so the zone's stage resolves it from the zone's file.
   if (authored.IsHolding<SdfAssetPath>()) {
     authored = VtValue(SdfAssetPath(AnchoredAssetPath(authored.UncheckedGet<SdfAssetPath>().GetAssetPath())));
   }
-  AuthorDefaultOpinion(attributePath, fields, authored);
+  AuthorDefaultOpinion(attributePath, *fields, authored);
   return true;
 }
 
-void AuthoringContext::BlockDefaultOpinion(const SdfPath& attributePath, const AttributeSpecFields& fields) {
-  AuthorDefaultOpinion(attributePath, fields, ValueBlock());
+bool AuthoringContext::BlockDefaultOpinion(const SdfPath& attributePath) {
+  // An attribute the stage doesn't have has nothing to block: its block would only make one.
+  const PropertyFacts facts = ReadProperty(attributePath);
+  if (!facts.exists) return false;
+  const std::optional<PropertyFacts> fields = AttributeFields(attributePath, facts.typeName);
+  if (!fields) return false;
+  AuthorDefaultOpinion(attributePath, *fields, ValueBlock());
+  return true;
 }
 
-void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const AttributeSpecFields& fields,
+void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const PropertyFacts& fields,
                                             const VtValue& value) {
   // A prim the layer has no spec for gets an over, the node's own, as an existing prim's edit in a stronger layer does.
   const SdfPath primPath = attributePath.GetPrimPath();
@@ -138,12 +160,18 @@ void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const 
   const SdfPrimSpecHandle prim = EnsurePrimSpec(primPath);
   if (!prim) return;  // its Tf error is the node's
   if (!hadPrimSpec) zone_.edits.primSpecs[primPath] = {NodeId()};
-  // The layer's spec keeps its own fields; a new one takes the fields given.
+  // A new spec takes the fields given, the stage's or a new attribute's.
   SdfAttributeSpecHandle attribute = zone_.layer->GetAttributeAtPath(attributePath);
   if (!attribute) {
     attribute =
         SdfAttributeSpec::New(prim, attributePath.GetName(), fields.typeName, fields.variability, fields.custom);
     if (!attribute) return;  // its Tf error is the node's
+  } else if (attribute->GetTypeName() != fields.typeName) {
+    // The layer's spec has the stage's type, as the stage's root layer, except for a schema's attribute, whose type is
+    // its schema's whatever a spec authors, such as a Template's float radius on a Sphere. That spec takes the stage's
+    // type, so value, of the stage's type, isn't narrowed to the spec's. Its variability stays as authored: USD
+    // composes the schema's whatever the spec says, and no value depends on it.
+    attribute->SetField(SdfFieldKeys->TypeName, VtValue(fields.typeName.GetAsToken()));
   }
   attribute->SetDefaultValue(value);
   // Only the last writer is kept, and an earlier node of the chain whose default opinion this replaces warns, so a
