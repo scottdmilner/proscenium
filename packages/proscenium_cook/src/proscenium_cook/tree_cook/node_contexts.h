@@ -1,7 +1,7 @@
 // The contexts a node's function gets, one per role (node_roles.h). A node reaches the tree, its stage, and its layer
 // only through its context: its inputs with the definitions' defaults for unauthored ones, its diagnostics, and its
 // cache (docs/plans/cook-module.md "The package"). Each role's context gains what that role reaches as the plan's
-// steps add it: a chain node's zone's stage arrives with step 9.
+// steps add it.
 #pragma once
 
 #include <pxr/base/tf/token.h>
@@ -9,6 +9,7 @@
 #include <pxr/pxr.h>
 #include <pxr/usd/sdf/layer.h>
 #include <pxr/usd/sdf/path.h>
+#include <pxr/usd/sdf/pathExpression.h>
 #include <pxr/usd/sdf/types.h>
 #include <pxr/usd/usd/stage.h>
 
@@ -28,6 +29,7 @@
 #include "node_input_reader.h"
 #include "node_roles.h"
 #include "tree_reading.h"
+#include "zone_stage.h"
 
 namespace proscenium {
 
@@ -128,14 +130,23 @@ class ValueContext final : public NodeContext {
   using NodeContext::NodeContext;
 };
 
-// One step of a zone's chain, which runs inside its zone's task, or a zone's end finishing it. It authors into the
-// zone's scratch layer only through this context, which records each write in the zone's edit table, so provenance is
-// complete because of the interface (docs/phase3/node-tree.md "Provenance").
+// What a zone's task authors into and reads, which its chain's nodes and its end reach through their context: its
+// scratch layer and its stage, and its edit table.
+struct ZoneWork {
+  PXR_NS::SdfLayerHandle layer;  // the scratch layer
+  ZoneStage& stage;
+  EditTable& edits;
+};
+
+// One step of a zone's chain, which runs inside its zone's task, or a zone's end finishing it. It reads the zone's
+// stage only through the recording reader (zone_stage.h), and authors into the zone's scratch layer only through this
+// context, which records each write in the zone's edit table, so recorded reads and provenance are complete because
+// of the interface (docs/phase3/node-tree.md "Provenance").
 class AuthoringContext final : public NodeContext {
  public:
   AuthoringContext(const TreeNode& node, const NodeInputReader& inputs, NodeCache& cache, CookDiagnostics& diagnostics,
-                   const std::string& baseDirectory, PXR_NS::SdfLayerHandle layer, EditTable& edits)
-      : NodeContext(node, inputs, cache, diagnostics, baseDirectory), layer_(std::move(layer)), edits_(edits) {}
+                   const std::string& baseDirectory, ZoneWork& zone)
+      : NodeContext(node, inputs, cache, diagnostics, baseDirectory), zone_(zone) {}
 
   // Whether the layer has a prim spec at path, as the chain has left it.
   [[nodiscard]] bool HasPrimSpec(const PXR_NS::SdfPath& path) const;
@@ -145,6 +156,16 @@ class AuthoringContext final : public NodeContext {
 
   // Who last wrote the prim spec at path, from the edit table; null for none.
   [[nodiscard]] const EditAuthor* PrimSpecAuthor(const PXR_NS::SdfPath& path) const;
+
+  // The prims a Prims expression matches on the zone's stage, as the chain has left it, each read recorded.
+  [[nodiscard]] PXR_NS::SdfPathVector MatchPrims(const PXR_NS::SdfPathExpression& expression) const {
+    return zone_.stage.MatchPrims(expression);
+  }
+
+  // What the zone's stage holds at a property's path, as the chain has left it, recorded as a read.
+  [[nodiscard]] PropertyFacts ReadProperty(const PXR_NS::SdfPath& propertyPath) const {
+    return zone_.stage.ReadProperty(propertyPath);
+  }
 
   // Authors a prim spec at path, with its specifier and type name, recorded as this node's, and an over for each
   // ancestor the layer lacks, recorded as this node's for a missing ancestor. A spec already at path takes the
@@ -156,8 +177,7 @@ class AuthoringContext final : public NodeContext {
   void SetLayerField(const PXR_NS::TfToken& field, const PXR_NS::VtValue& value);
 
  private:
-  PXR_NS::SdfLayerHandle layer_;
-  EditTable& edits_;
+  ZoneWork& zone_;
 };
 
 // The Stage Outputs' stages a cook returns, each keyed by node ID.

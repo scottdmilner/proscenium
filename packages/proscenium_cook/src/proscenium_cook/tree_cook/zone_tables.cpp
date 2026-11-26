@@ -1,10 +1,13 @@
 #include "zone_tables.h"
 
+#include <pxr/base/vt/array.h>
+#include <pxr/base/vt/types.h>
 #include <pxr/base/vt/value.h>
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/primSpec.h>
 
 #include <map>
+#include <set>
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -19,6 +22,12 @@ VtDictionary Authors(const std::map<Key, EditAuthor>& entries) {
   return authors;
 }
 
+VtStringArray PathStrings(const std::set<SdfPath>& paths) {
+  VtStringArray strings;
+  for (const SdfPath& path : paths) strings.push_back(path.GetString());
+  return strings;
+}
+
 }  // namespace
 
 void RecordTemplate(const SdfLayerHandle& layer, const std::string& beginId, EditTable& editTable) {
@@ -29,7 +38,7 @@ void RecordTemplate(const SdfLayerHandle& layer, const std::string& beginId, Edi
   for (const TfToken& field : layer->GetPseudoRoot()->ListInfoKeys()) editTable.layerFields[field] = begin;
 }
 
-VtDictionary ZoneReportData(const WriteTable& writeTable, const EditTable& editTable) {
+VtDictionary ZoneReportData(const WriteTable& writeTable, const EditTable& editTable, const ReadTable& readTable) {
   VtDictionary reportData;
   if (!writeTable.empty()) {
     VtDictionary anchored;
@@ -38,6 +47,12 @@ VtDictionary ZoneReportData(const WriteTable& writeTable, const EditTable& editT
   }
   if (!editTable.primSpecs.empty()) reportData["primSpecs"] = VtValue(Authors(editTable.primSpecs));
   if (!editTable.layerFields.empty()) reportData["layerFields"] = VtValue(Authors(editTable.layerFields));
+  if (!readTable.prims.empty() || !readTable.properties.empty()) {
+    VtDictionary reads;
+    if (!readTable.prims.empty()) reads["prims"] = VtValue(PathStrings(readTable.prims));
+    if (!readTable.properties.empty()) reads["properties"] = VtValue(PathStrings(readTable.properties));
+    reportData["recordedReads"] = VtValue(reads);
+  }
   return reportData;
 }
 

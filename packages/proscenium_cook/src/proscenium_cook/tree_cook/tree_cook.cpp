@@ -5,7 +5,6 @@
 #include <pxr/base/tf/pathUtils.h>
 #include <pxr/base/tf/stringUtils.h>
 #include <pxr/base/vt/dictionary.h>
-#include <pxr/usd/sdf/changeBlock.h>
 #include <pxr/usd/sdf/layer.h>
 
 #if defined(__APPLE__)
@@ -27,6 +26,7 @@
 #include "task_graph.h"
 #include "tree_reading.h"
 #include "zone_chains.h"
+#include "zone_stage.h"
 #include "zone_tables.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
@@ -340,21 +340,24 @@ class CookPass {
   // through. The chain stops at its first node that can't run, reports an error, or has a link that brings nothing,
   // and then the zone gives no layer out: the nodes after it don't run, and its end warns, naming that node.
   //
-  // The whole zone cooks inside one SdfChangeBlock, so Sdf processes its changes once, when the block closes: the
-  // chain's authoring into the scratch layer, the active Viewer's copy, and the move into the zone's layer, which each
-  // stage composing a layer then sees as one change. Inside the block the cook calls only Sdf (and UsdUtils' layer
-  // pass, which is Sdf's), never a stage or other API downstream of Sdf's notices, as SdfChangeBlock requires: those
-  // would see stale layers. A node's value outputs, which may query USD's registries, are computed before any zone's
-  // block opens, and a Stage Output or Viewer composes its stage in its own task, after the block has closed.
+  // The zone cooks inside its SdfChangeBlock, held by its stage (zone_stage.h), so Sdf processes each run of its
+  // changes once: the chain's authoring into the scratch layer, the active Viewer's copy, and the move into the zone's
+  // layer, which each stage composing a layer then sees as one change. A node's read of the zone's stage closes the
+  // block, so the stage composes what the chain has authored, and the next write opens it again. While the block is
+  // open the cook calls only Sdf (and UsdUtils' layer pass, which is Sdf's), never a stage or other API downstream of
+  // Sdf's notices, as SdfChangeBlock requires: those would see stale layers. A node's value outputs, which may query
+  // USD's registries, are computed before any zone's block opens, and a Stage Output or Viewer composes its stage in
+  // its own task, after the block has closed.
   void CookZone(std::size_t zoneIndex) {
-    const SdfChangeBlock changes;
     const Zone& zone = zones_[zoneIndex];
     const TreeNode& begin = tree_.nodes[zone.begin];
     const SdfLayerRefPtr scratch = SdfLayer::CreateAnonymous();
+    ZoneStage stage(scratch);  // opens the zone's change block
     WriteTable writeTable;
     EditTable editTable;
+    ZoneWork work{scratch, stage, editTable};
 
-    // 1. The begin starts the scratch layer as a copy of its Template, whose prim specs the edit table gives to the
+    // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the
     // begin.
     std::optional<std::size_t> stoppedAt;
     if (std::optional<WriteTable> started = Begin(zone.begin, scratch)) {
@@ -365,12 +368,14 @@ class CookPass {
       stoppedAt = zone.begin;
     }
 
-    // 2. Each chain node in order, each authoring through its context and recording its writes in the edit table, and a
-    // Viewer's copy after each node one is linked to. A muted node authors nothing.
+    // 2. Each chain node in order, each reading and authoring through its context, which records its reads and writes,
+    // and a Viewer's copy after each node one is linked to. A muted node authors nothing.
     for (const std::size_t index : zone.chain) {
       if (stoppedAt) break;
       if (tree_.nodes[index].muted) continue;
-      if (!Author(index, scratch, editTable)) {
+      const bool goesOn = Author(index, work);
+      stage.OpenChangeBlock();  // a read may have closed it
+      if (!goesOn) {
         stoppedAt = index;
         break;
       }
@@ -392,9 +397,10 @@ class CookPass {
     if (!ReportLinksBringingNothing(endIndex)) return;
     if (role.finish != nullptr) {
       Call(endIndex, [&](const TreeInputReader& inputs) {
-        AuthoringContext context(end, inputs, CacheOf(endIndex), diagnostics_, baseDirectory_, scratch, editTable);
+        AuthoringContext context(end, inputs, CacheOf(endIndex), diagnostics_, baseDirectory_, work);
         role.finish(context);
       });
+      stage.OpenChangeBlock();  // a read may have closed it
       if (diagnostics_.HasError(end.id)) return;
     }
     const SdfLayerHandle& layer = zoneLayers_[zoneIndex];
@@ -409,7 +415,9 @@ class CookPass {
     keptWrites = std::move(writeTable);
     auto& keptEdits = CacheOf(zone.begin).Get<EditTable>("editTable");
     keptEdits = std::move(editTable);
-    VtDictionary reportData = ZoneReportData(keptWrites, keptEdits);
+    auto& keptReads = CacheOf(zone.begin).Get<ReadTable>("readTable");
+    keptReads = stage.Reads();
+    VtDictionary reportData = ZoneReportData(keptWrites, keptEdits, keptReads);
     if (!reportData.empty()) result_.nodeReports[begin.id].reportData = std::move(reportData);
   }
 
@@ -429,7 +437,7 @@ class CookPass {
   // link that brings nothing, or has an error, from computing its value outputs or as it authors. A node whose link
   // brings nothing doesn't run, so all that computing its value outputs reported is dropped, even what the missing
   // value didn't cause, and its link's warning says why.
-  bool Author(std::size_t index, const SdfLayerHandle& scratch, EditTable& editTable) {
+  bool Author(std::size_t index, ZoneWork& work) {
     const TreeNode& node = tree_.nodes[index];
     if (!node.runnable) return false;
     if (!ReportLinksBringingNothing(index)) return false;
@@ -442,7 +450,7 @@ class CookPass {
     const auto* role = std::get_if<AuthoringRole>(&node.registration->behavior);
     if (role == nullptr) return true;
     Call(index, [&](const TreeInputReader& inputs) {
-      AuthoringContext context(node, inputs, CacheOf(index), diagnostics_, baseDirectory_, scratch, editTable);
+      AuthoringContext context(node, inputs, CacheOf(index), diagnostics_, baseDirectory_, work);
       role->author(context);
     });
     return !diagnostics_.HasError(node.id);

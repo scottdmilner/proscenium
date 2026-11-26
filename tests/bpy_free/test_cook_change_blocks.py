@@ -7,6 +7,10 @@ CookZone), and so does every function it reaches: its begin's Template hook, its
 end's finish, the authoring context, and the layer copy. This reads the cook's C++ sources, follows every call from
 those entry points to the functions the sources define, and checks that none of them names a Usd, Pcp, or Hd
 identifier, other than UsdUtils' layer-level path pass, which works on Sdf layers only.
+
+A chain node reads the zone's stage through the recording reader (zone_stage.cpp), whose every read closes the block
+before it reads, so the block covers each run of authoring between reads. The calls aren't followed into a read that
+starts by closing the block.
 """
 
 from __future__ import annotations
@@ -75,14 +79,32 @@ def _registered_hooks() -> set[str]:
     return hooks
 
 
+# The authoring context's writes, which run inside the block whichever node calls them.
+CONTEXT_WRITES = {"CreatePrimSpec", "SetLayerField"}
+
+
+def _block_closing_reads() -> set[str]:
+    """The zone stage's functions whose body starts by closing the zone's change block: its reads."""
+    text = _strip((SOURCES / "zone_stage.cpp").read_text(encoding="utf-8"))
+    return {
+        match.group(1)
+        for match in DEFINITION.finditer(text)
+        if _body(text, match.end() - 1)[1:].lstrip().startswith("CloseChangeBlock();")
+    }
+
+
 def _downstream_reached(entry_points: set[str]) -> dict[str, set[str]]:
-    """Each function reached from entry_points that names a downstream identifier, with the identifiers it names."""
+    """Each function reached from entry_points that names a downstream identifier, with the identifiers it names.
+
+    A read that closes the block first isn't followed.
+    """
     definitions = _definitions()
+    reads = _block_closing_reads()
     reached: set[str] = set()
     pending = [name for name in entry_points if name in definitions]
     while pending:
         name = pending.pop()
-        if name in reached:
+        if name in reached or name in reads:
             continue
         reached.add(name)
         for body in definitions[name]:
@@ -101,8 +123,14 @@ def test_in_block_entry_points_are_found() -> None:
     hooks = _registered_hooks()
     assert {"AuthorCreatePrim", "NewLayerZoneBeginStartsFrom", "FinishNewLayerZoneEnd"} <= hooks
     definitions = _definitions()
-    for name in [*hooks, "CookZone", "CreatePrimSpec", "CopyLayer"]:
+    for name in [*hooks, *CONTEXT_WRITES, "CookZone", "CopyLayer"]:
         assert name in definitions, name
+
+
+def test_reads_of_the_zones_stage_close_the_block_first() -> None:
+    assert _block_closing_reads() == {"MatchPrims", "ReadProperty"}
+    # Composing the stage is reached only through them: followed from anything else, it names a stage call.
+    assert "Composed" in _downstream_reached({"Composed"})
 
 
 def test_check_finds_a_stage_call() -> None:
@@ -111,4 +139,4 @@ def test_check_finds_a_stage_call() -> None:
 
 
 def test_nothing_inside_a_zones_change_block_calls_downstream_api() -> None:
-    assert _downstream_reached({"CookZone", *_registered_hooks()}) == {}
+    assert _downstream_reached({"CookZone", *CONTEXT_WRITES, *_registered_hooks()}) == {}
