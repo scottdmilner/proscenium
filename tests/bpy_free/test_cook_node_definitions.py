@@ -19,14 +19,15 @@ SHIPPED_DEFINITIONS = Path(proscenium_cook.__file__).parent / "node_definitions.
 
 def test_shipped_definitions_match_the_registry() -> None:
     # Loading checks each definition against the registry and the reverse, that each type's role fits its shape and
-    # is its implementation's, that Create Prim's computes its Prim with no stage, and that Value's dynamic type names a
-    # closed menu of socket types: step 9's types so far (docs/plans/cook-module.md).
+    # is its implementation's, that Create Prim's computes its Prim with no stage, and that Value's and Set Attribute's
+    # dynamic types name closed menus of socket types: step 9's types (docs/plans/cook-module.md).
     assert NodeDefinitions(str(SHIPPED_DEFINITIONS)).type_names() == [
         "CreatePrim",
         "LayerFromFile",
         "NewLayerZoneBegin",
         "NewLayerZoneEnd",
         "Prim",
+        "SetAttribute",
         "StageOutput",
         "Value",
         "Viewer",

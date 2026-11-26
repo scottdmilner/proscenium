@@ -9,6 +9,7 @@
 #include "nodes/new_layer_zone_end_attributes.h"
 #include "nodes/node_registry.h"
 #include "nodes/prim_attributes.h"
+#include "nodes/set_attribute_attributes.h"
 #include "nodes/stage_output_attributes.h"
 #include "nodes/value_attributes.h"
 #include "nodes/viewer_attributes.h"
@@ -22,6 +23,7 @@ const std::vector<NodeRegistration>& NodeRegistry() {
       {"NewLayerZoneBegin", ZoneRole{NewLayerZoneBeginFile, NewLayerZoneBeginStartsFrom, nullptr, nullptr}},
       {"NewLayerZoneEnd", ZoneRole{nullptr, nullptr, FinishNewLayerZoneEnd, ComputeNewLayerZoneEndOutputs}},
       {"Prim", ValueRole{ComputePrimOutputs}},
+      {"SetAttribute", AuthoringRole{AuthorSetAttribute, nullptr}},
       {"StageOutput", TaskRole{RunStageOutput, nullptr}},
       {"Value", ValueRole{ComputeValueOutputs}},
       {"Viewer", TaskRole{RunViewer, nullptr}},
@@ -35,7 +37,10 @@ const std::vector<DiagnosticCode>& NodeDiagnosticCodes() {
       CreatePrimDiagnostics::kNonConcretePrimType,     CreatePrimDiagnostics::kUnknownPrimType,
       LayerFromFileDiagnostics::kFileNotFound,         LayerFromFileDiagnostics::kMissingPath,
       LayerFromFileDiagnostics::kUnreadableFile,       NewLayerZoneEndDiagnostics::kDefaultPrimNotDef,
-      NewLayerZoneEndDiagnostics::kInvalidDefaultPrim, StageOutputDiagnostics::kMissingStageMetrics,
+      NewLayerZoneEndDiagnostics::kInvalidDefaultPrim, SetAttributeDiagnostics::kArrayAttribute,
+      SetAttributeDiagnostics::kAttributeRoleMismatch, SetAttributeDiagnostics::kAttributeTypeMismatch,
+      SetAttributeDiagnostics::kInvalidAttributeName,  SetAttributeDiagnostics::kNotAnAttribute,
+      SetAttributeDiagnostics::kNothingToBlock,        StageOutputDiagnostics::kMissingStageMetrics,
       StageOutputDiagnostics::kUnlinkedInput,
   };
   return codes;

@@ -47,15 +47,25 @@ class DiagnosticCode(StrEnum):
     WORKING_DIRECTORY_PATH = "working-directory-path"
     WRONG_ATTRIBUTE_TYPE = "wrong-attribute-type"  # an attribute authored with another type than its definition's
     # The node types' own:
+    # SetAttribute: in Value mode, a matched prim's attribute that holds an array, which no value socket carries
+    ARRAY_ATTRIBUTE = "array-attribute"
+    # SetAttribute: in Value mode, a Type that differs from a matched prim's attribute's only in its role
+    ATTRIBUTE_ROLE_MISMATCH = "attribute-role-mismatch"
+    # SetAttribute: a matched prim's attribute of a type USD doesn't know, or, in Value mode, of another stored type
+    # than Type's
+    ATTRIBUTE_TYPE_MISMATCH = "attribute-type-mismatch"
     DEFAULT_PRIM_NOT_DEF = "default-prim-not-def"  # NewLayerZoneEnd: a Default Prim whose spec is an over or a class
     EXISTING_PRIM_SPEC = "existing-prim-spec"  # CreatePrim: a prim the layer already has a spec for
     FILE_NOT_FOUND = "file-not-found"  # LayerFromFile: no file at Path
+    INVALID_ATTRIBUTE_NAME = "invalid-attribute-name"  # SetAttribute: a Name that isn't a valid attribute name
     # NewLayerZoneEnd: a Default Prim that isn't a prim of the zone's layer
     INVALID_DEFAULT_PRIM = "invalid-default-prim"
     INVALID_PRIM_NAME = "invalid-prim-name"  # CreatePrim: a Name that isn't a valid identifier
     MISSING_PATH = "missing-path"  # LayerFromFile, Prim: an empty Path
     MISSING_STAGE_METRICS = "missing-stage-metrics"  # StageOutput: a root layer that authors no upAxis or metersPerUnit
     NON_CONCRETE_PRIM_TYPE = "non-concrete-prim-type"  # CreatePrim: a Type that names an abstract or API schema
+    NOT_AN_ATTRIBUTE = "not-an-attribute"  # SetAttribute: a Name a matched prim has a relationship for
+    NOTHING_TO_BLOCK = "nothing-to-block"  # SetAttribute: a Name a matched prim has no attribute for, in Block mode
     UNKNOWN_PRIM_TYPE = "unknown-prim-type"  # CreatePrim: a Type that names no registered schema
     UNLINKED_INPUT = "unlinked-input"  # StageOutput: nothing linked into its Layer
     UNREADABLE_FILE = "unreadable-file"  # LayerFromFile: a file that doesn't parse as a layer

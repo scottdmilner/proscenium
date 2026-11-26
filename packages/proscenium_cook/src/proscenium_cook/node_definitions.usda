@@ -319,3 +319,64 @@ class "CreatePrim" (
         doc = "The new prim's path, Parent joined with Name."
     )
 }
+
+class "SetAttribute" (
+    customData = {
+        dictionary diagnostics = {
+            string "invalid-attribute-name" = "a Name that isn't a valid attribute name"
+            string "not-an-attribute" = "a Name a matched prim has a relationship for"
+            string "array-attribute" = "in Value mode, a matched prim's attribute that holds an array, which no value socket carries"
+            string "attribute-type-mismatch" = "a matched prim's attribute of a type USD doesn't know, or, in Value mode, of another stored type than Type's"
+            string "attribute-role-mismatch" = "in Value mode, a Type that differs from a matched prim's attribute's only in its role"
+            string "nothing-to-block" = "a Name a matched prim has no attribute for, in Block mode"
+        }
+        string role = "authoring"
+    }
+    doc = """Sets or blocks one attribute's default opinion on each matched prim. An attribute the zone's stage already
+    has keeps its type and variability; a new one is created with Type, as custom."""
+)
+{
+    int node:version = 1
+    opaque inputs:editableLayer (
+        customData = {
+            string socket = "EditableLayer"
+        }
+    )
+    string inputs:prims = "" (
+        customData = {
+            string socket = "Prims"
+        }
+        doc = "The prims to set the attribute on; until Match Prims, a single prim path."
+    )
+    float inputs:value = 0 (
+        customData = {
+            string dynamicType = "props:type"
+        }
+        doc = "The attribute's value, of the stored type Type names, in Value mode: an asset is its path, as typed."
+    )
+    token props:mode = "value" (
+        allowedTokens = ["value", "block"]
+        customData = {
+            bool closedMenu = 1
+        }
+        doc = """value authors Value; block authors a value block, so the attribute falls back to its schema's value,
+        ignoring weaker layers' values and time samples."""
+    )
+    string props:name = "" (
+        doc = "The attribute's name, such as radius or userProperties:note."
+    )
+    token props:type = "float" (
+        allowedTokens = ["bool", "uchar", "int", "uint", "int64", "uint64", "half", "float", "double", "timecode", "string", "token", "asset", "half2", "half3", "half4", "float2", "float3", "float4", "double2", "double3", "double4", "int2", "int3", "int4", "point3h", "point3f", "point3d", "normal3h", "normal3f", "normal3d", "vector3h", "vector3f", "vector3d", "color3h", "color3f", "color3d", "color4h", "color4f", "color4d", "texCoord2h", "texCoord2f", "texCoord2d", "texCoord3h", "texCoord3f", "texCoord3d"]
+        customData = {
+            bool closedMenu = 1
+        }
+        doc = """The attribute's USD value type, with its role, such as double or color3f, in Value mode: a new
+        attribute's type, and the type an existing one must store. A block keeps the attribute's own type."""
+    )
+    opaque outputs:editableLayer (
+        customData = {
+            string mutePassThrough = "inputs:editableLayer"
+            string socket = "EditableLayer"
+        }
+    )
+}

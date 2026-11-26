@@ -121,7 +121,7 @@ def _downstream_reached(entry_points: set[str]) -> dict[str, set[str]]:
 
 def test_in_block_entry_points_are_found() -> None:
     hooks = _registered_hooks()
-    assert {"AuthorCreatePrim", "NewLayerZoneBeginStartsFrom", "FinishNewLayerZoneEnd"} <= hooks
+    assert {"AuthorCreatePrim", "AuthorSetAttribute", "NewLayerZoneBeginStartsFrom", "FinishNewLayerZoneEnd"} <= hooks
     definitions = _definitions()
     for name in [*hooks, *CONTEXT_WRITES, "CookZone", "CopyLayer"]:
         assert name in definitions, name
