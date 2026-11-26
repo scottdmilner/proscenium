@@ -1,5 +1,9 @@
 #include "value_types.h"
 
+#include <pxr/base/tf/type.h>
+#include <pxr/usd/sdf/assetPath.h>
+#include <pxr/usd/sdf/layer.h>
+#include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/schema.h>
 #include <pxr/usd/sdf/types.h>
 
@@ -34,6 +38,25 @@ SdfValueTypeName SocketValueType(const TfToken& typeName) {
 
 SdfValueTypeName TreeValueType(const SdfValueTypeName& socketType) {
   return socketType == SdfValueTypeNames->Asset ? SdfValueTypeNames->String : socketType;
+}
+
+VtValue AttributeValue(const VtValue& socketValue, const SdfValueTypeName& attributeType) {
+  // An asset socket carries the path as the tree authors it, a string.
+  if (attributeType.GetType() == TfType::Find<SdfAssetPath>()) {
+    if (socketValue.IsHolding<std::string>()) return VtValue(SdfAssetPath(socketValue.UncheckedGet<std::string>()));
+    return {};
+  }
+  // A link only widens, as LinkProblem allows, so Vt's casts convert without loss.
+  return VtValue::CastToTypeid(socketValue, attributeType.GetType().GetTypeid());
+}
+
+const VtValue& ValueBlock() {
+  static const VtValue block = [] {
+    const SdfLayerRefPtr layer = SdfLayer::CreateAnonymous(".usda");
+    layer->ImportFromString("#usda 1.0\ndef \"Prim\"\n{\n    custom bool blocked = None\n}\n");
+    return layer->GetField(SdfPath("/Prim.blocked"), SdfFieldKeys->Default);
+  }();
+  return block;
 }
 
 }  // namespace proscenium

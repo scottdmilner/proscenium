@@ -1,7 +1,11 @@
 #include "node_contexts.h"
 
 #include <pxr/base/tf/errorMark.h>
+#include <pxr/base/tf/pathUtils.h>
 #include <pxr/base/tf/stringUtils.h>
+#include <pxr/usd/ar/resolvedPath.h>
+#include <pxr/usd/ar/resolver.h>
+#include <pxr/usd/sdf/assetPath.h>
 #include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/primSpec.h>
 
@@ -87,23 +91,79 @@ const EditAuthor* AuthoringContext::PrimSpecAuthor(const SdfPath& path) const {
   return found == zone_.edits.primSpecs.end() ? nullptr : &found->second;
 }
 
-void AuthoringContext::CreatePrimSpec(const SdfPath& path, SdfSpecifier specifier, const TfToken& typeName) {
+SdfPrimSpecHandle AuthoringContext::EnsurePrimSpec(const SdfPath& path) {
   zone_.stage.OpenChangeBlock();  // a read may have closed it
-  // Each missing ancestor, root first, becomes an over, as SdfCreatePrimInLayer makes it, and is this node's.
+  // Each missing prim, root first, becomes an over, as SdfCreatePrimInLayer makes it, and is this node's.
   SdfPathVector missing;
-  for (SdfPath ancestor = path.GetParentPath(); ancestor.IsPrimPath() && !HasPrimSpec(ancestor);
-       ancestor = ancestor.GetParentPath()) {
-    missing.push_back(ancestor);
+  for (SdfPath prim = path; prim.IsPrimPath() && !HasPrimSpec(prim); prim = prim.GetParentPath()) {
+    missing.push_back(prim);
   }
   const SdfPrimSpecHandle prim = SdfCreatePrimInLayer(zone_.layer, path);
-  // Each ancestor it made is recorded, even when it fails partway, so every spec the layer holds has its entry.
-  for (const SdfPath& ancestor : missing) {
-    if (HasPrimSpec(ancestor)) zone_.edits.primSpecs[ancestor] = {NodeId(), EditKind::kMissingAncestor};
+  // Each one it made is recorded, even when it fails partway, so every spec the layer holds has its entry.
+  for (const SdfPath& made : missing) {
+    if (HasPrimSpec(made)) zone_.edits.primSpecs[made] = {NodeId(), EditKind::kMissingAncestor};
   }
+  return prim;
+}
+
+void AuthoringContext::CreatePrimSpec(const SdfPath& path, SdfSpecifier specifier, const TfToken& typeName) {
+  const SdfPrimSpecHandle prim = EnsurePrimSpec(path);
   if (!prim) return;  // its Tf error is the node's
   prim->SetSpecifier(specifier);
   if (!typeName.IsEmpty()) prim->SetTypeName(typeName.GetString());
   zone_.edits.primSpecs[path] = {NodeId()};
+}
+
+bool AuthoringContext::SetDefaultOpinion(const SdfPath& attributePath, const AttributeSpecFields& fields,
+                                         const VtValue& value) {
+  VtValue authored = AttributeValue(value, fields.typeName);
+  if (authored.IsEmpty()) return false;
+  // An asset path typed relative is anchored, so the zone's stage resolves it from the zone's file.
+  if (authored.IsHolding<SdfAssetPath>()) {
+    authored = VtValue(SdfAssetPath(AnchoredAssetPath(authored.UncheckedGet<SdfAssetPath>().GetAssetPath())));
+  }
+  AuthorDefaultOpinion(attributePath, fields, authored);
+  return true;
+}
+
+void AuthoringContext::BlockDefaultOpinion(const SdfPath& attributePath, const AttributeSpecFields& fields) {
+  AuthorDefaultOpinion(attributePath, fields, ValueBlock());
+}
+
+void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const AttributeSpecFields& fields,
+                                            const VtValue& value) {
+  // A prim the layer has no spec for gets an over, the node's own, as an existing prim's edit in a stronger layer does.
+  const SdfPath primPath = attributePath.GetPrimPath();
+  const bool hadPrimSpec = HasPrimSpec(primPath);
+  const SdfPrimSpecHandle prim = EnsurePrimSpec(primPath);
+  if (!prim) return;  // its Tf error is the node's
+  if (!hadPrimSpec) zone_.edits.primSpecs[primPath] = {NodeId()};
+  // The layer's spec keeps its own fields; a new one takes the fields given.
+  SdfAttributeSpecHandle attribute = zone_.layer->GetAttributeAtPath(attributePath);
+  if (!attribute) {
+    attribute =
+        SdfAttributeSpec::New(prim, attributePath.GetName(), fields.typeName, fields.variability, fields.custom);
+    if (!attribute) return;  // its Tf error is the node's
+  }
+  attribute->SetDefaultValue(value);
+  // Only the last writer is kept, and an earlier node of the chain whose default opinion this replaces warns, so a
+  // value it shows isn't lost silently. A Template's is where the zone starts, replaced without a warning.
+  EditAuthor& author = zone_.edits.defaultOpinions[attributePath];
+  if (author.kind == EditKind::kAuthored && !author.nodeId.empty() && author.nodeId != NodeId()) {
+    Diagnostics().AddNode(
+        author.nodeId, Severity::kWarning, DiagnosticCode::kReplacedEdit,
+        "the default opinion of " + attributePath.GetString() + " is replaced by \"" + NodeId() + "\"", attributePath);
+  }
+  author = {NodeId()};
+}
+
+std::string AuthoringContext::AnchoredAssetPath(const std::string& typed) {
+  // A zone with no file has nothing to anchor to, and an absolute path or a resolver's identifier stays as typed. A
+  // bare path is anchored only when a file beside the zone's has its name, as the resolver anchors a search path.
+  if (zone_.file.empty() || typed.empty() || !TfIsRelativePath(typed)) return typed;
+  std::string anchored = ArGetResolver().CreateIdentifier(typed, ArResolvedPath(zone_.file));
+  if (anchored != typed) zone_.writes[anchored] = typed;
+  return anchored;
 }
 
 void AuthoringContext::SetLayerField(const TfToken& field, const VtValue& value) {

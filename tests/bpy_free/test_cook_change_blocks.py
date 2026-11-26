@@ -80,7 +80,7 @@ def _registered_hooks() -> set[str]:
 
 
 # The authoring context's writes, which run inside the block whichever node calls them.
-CONTEXT_WRITES = {"CreatePrimSpec", "SetLayerField"}
+CONTEXT_WRITES = {"CreatePrimSpec", "SetDefaultOpinion", "BlockDefaultOpinion", "SetLayerField"}
 
 
 def _block_closing_reads() -> set[str]:

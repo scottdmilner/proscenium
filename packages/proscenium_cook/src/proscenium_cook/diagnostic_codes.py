@@ -31,6 +31,7 @@ class DiagnosticCode(StrEnum):
     # a link that brings nothing, from a node that failed, can't run, or is muted
     NO_UPSTREAM_VALUE = "no-upstream-value"
     NOT_A_NODE_TREE = "not-a-node-tree"  # /Tree isn't a NodeTree
+    REPLACED_EDIT = "replaced-edit"  # an edit a later node of its chain replaces
     SHARED_FILE = "shared-file"  # two zones that save to one file
     TOO_MANY_LINKS = "too-many-links"  # several links into an input that takes one
     UNKNOWN_ATTRIBUTE = "unknown-attribute"  # an input, output, property, or relationship the definition doesn't have

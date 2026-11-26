@@ -169,15 +169,19 @@ class CookPass {
       if (!file.identifier.empty()) usesByFile[FileKey(file.identifier)].push_back({index, file, saves});
     };
 
-    // The files zones save to, from each runnable, unmuted begin's file hook. A problem the hook reports, such as a //
-    // path with no base directory, is the begin's error, which stops its zone.
-    for (const Zone& zone : zones_) {
-      const TreeNode& begin = tree_.nodes[zone.begin];
+    // The files zones save to, from each runnable, unmuted begin's file hook, kept for the zone's authoring, which
+    // anchors typed asset paths to it. A problem the hook reports, such as a // path with no base directory, is the
+    // begin's error, which stops its zone.
+    zoneFiles_.assign(zones_.size(), {});
+    for (std::size_t zoneIndex = 0; zoneIndex < zones_.size(); ++zoneIndex) {
+      const std::size_t beginIndex = zones_[zoneIndex].begin;
+      const TreeNode& begin = tree_.nodes[beginIndex];
       const auto* role = std::get_if<ZoneRole>(&begin.registration->behavior);
       if (!begin.runnable || begin.muted || role == nullptr || role->file == nullptr) continue;
-      Call(zone.begin, [&](const TreeInputReader& inputs) {
-        add(zone.begin, role->file(NodeContext(begin, inputs, CacheOf(zone.begin), diagnostics_, baseDirectory_)),
-            true);
+      Call(beginIndex, [&](const TreeInputReader& inputs) {
+        const NodeFile file = role->file(NodeContext(begin, inputs, CacheOf(beginIndex), diagnostics_, baseDirectory_));
+        zoneFiles_[zoneIndex] = file.identifier;
+        add(beginIndex, file, true);
       });
     }
 
@@ -355,7 +359,7 @@ class CookPass {
     ZoneStage stage(scratch);  // opens the zone's change block
     WriteTable writeTable;
     EditTable editTable;
-    ZoneWork work{scratch, stage, editTable};
+    ZoneWork work{scratch, stage, editTable, writeTable, zoneFiles_[zoneIndex]};
 
     // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the
     // begin.
@@ -504,6 +508,7 @@ class CookPass {
   TreeInputReader::OutputValues valueOf_;
   std::vector<SdfLayerHandle> zoneLayers_;          // by zone index, from MakeZoneLayers
   std::map<std::string, std::size_t> zoneOfLayer_;  // zone index by its layer's identifier
+  std::vector<std::string> zoneFiles_;              // by zone index, from CheckFiles: the file it saves to, or empty
   std::optional<std::size_t> activeViewer_;         // the index of the one Viewer that runs
   bool viewerRuns_ = false;                         // whether the active Viewer runs this cook (FindViewedNodes)
   std::vector<bool> onChain_;                       // by node index: a node on a zone's chain, its end excluded

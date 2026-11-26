@@ -73,6 +73,7 @@
             string "unreached-zone-end" = "a chain node on a chain that never reaches its end"
             string "no-chain" = "an authoring node whose Editable Layer doesn't trace back to a begin"
             string "shared-file" = "two zones that save to one file"
+            string "replaced-edit" = "an edit a later node of its chain replaces"
             string "missing-base-directory" = "a // path with no base directory: the .blend isn't saved"
             string "working-directory-path" = "a path starting with ./ or ../, which resolves against the working directory"
         }

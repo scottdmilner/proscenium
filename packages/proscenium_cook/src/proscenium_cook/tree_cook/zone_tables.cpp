@@ -3,6 +3,7 @@
 #include <pxr/base/vt/array.h>
 #include <pxr/base/vt/types.h>
 #include <pxr/base/vt/value.h>
+#include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/primSpec.h>
 
@@ -33,7 +34,12 @@ VtStringArray PathStrings(const std::set<SdfPath>& paths) {
 void RecordTemplate(const SdfLayerHandle& layer, const std::string& beginId, EditTable& editTable) {
   const EditAuthor begin{beginId, EditKind::kTemplate};
   layer->Traverse(SdfPath::AbsoluteRootPath(), [&](const SdfPath& path) {
-    if (path.IsPrimPath()) editTable.primSpecs[path] = begin;
+    if (path.IsPrimPath()) {
+      editTable.primSpecs[path] = begin;
+    } else if (const SdfAttributeSpecHandle attribute = layer->GetAttributeAtPath(path);
+               attribute && attribute->HasDefaultValue()) {
+      editTable.defaultOpinions[path] = begin;
+    }
   });
   for (const TfToken& field : layer->GetPseudoRoot()->ListInfoKeys()) editTable.layerFields[field] = begin;
 }
@@ -46,6 +52,7 @@ VtDictionary ZoneReportData(const WriteTable& writeTable, const EditTable& editT
     reportData["anchoredPaths"] = VtValue(anchored);
   }
   if (!editTable.primSpecs.empty()) reportData["primSpecs"] = VtValue(Authors(editTable.primSpecs));
+  if (!editTable.defaultOpinions.empty()) reportData["defaultOpinions"] = VtValue(Authors(editTable.defaultOpinions));
   if (!editTable.layerFields.empty()) reportData["layerFields"] = VtValue(Authors(editTable.layerFields));
   if (!readTable.prims.empty() || !readTable.properties.empty()) {
     VtDictionary reads;

@@ -10,7 +10,9 @@
 #include <pxr/usd/sdf/layer.h>
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/pathExpression.h>
+#include <pxr/usd/sdf/primSpec.h>
 #include <pxr/usd/sdf/types.h>
+#include <pxr/usd/sdf/valueTypeName.h>
 #include <pxr/usd/usd/stage.h>
 
 #include <any>
@@ -25,6 +27,7 @@
 
 #include "cook_diagnostics.h"
 #include "edit_table.h"
+#include "layer_copies.h"
 #include "node_graph.h"
 #include "node_input_reader.h"
 #include "node_roles.h"
@@ -116,6 +119,9 @@ class NodeContext {
     return cache_.Get<T>(key);
   }
 
+ protected:
+  [[nodiscard]] CookDiagnostics& Diagnostics() const { return diagnostics_; }
+
  private:
   const TreeNode& node_;
   const NodeInputReader& inputs_;
@@ -131,11 +137,20 @@ class ValueContext final : public NodeContext {
 };
 
 // What a zone's task authors into and reads, which its chain's nodes and its end reach through their context: its
-// scratch layer and its stage, and its edit table.
+// scratch layer and its stage, its tables, and the file its begin saves it to.
 struct ZoneWork {
   PXR_NS::SdfLayerHandle layer;  // the scratch layer
   ZoneStage& stage;
   EditTable& edits;
+  WriteTable& writes;
+  std::string file;  // as USD's resolver identifies it; empty for none
+};
+
+// An attribute spec's fields beside its default: those of the attribute the zone's stage has, or a new one's.
+struct AttributeSpecFields {
+  PXR_NS::SdfValueTypeName typeName;
+  PXR_NS::SdfVariability variability = PXR_NS::SdfVariabilityVarying;
+  bool custom = true;
 };
 
 // One step of a zone's chain, which runs inside its zone's task, or a zone's end finishing it. It reads the zone's
@@ -172,11 +187,35 @@ class AuthoringContext final : public NodeContext {
   // specifier and type name in place, keeping its position among its siblings and its other fields.
   void CreatePrimSpec(const PXR_NS::SdfPath& path, PXR_NS::SdfSpecifier specifier, const PXR_NS::TfToken& typeName);
 
+  // Authors an attribute's default opinion at attributePath, the value at the default time, recorded as this node's:
+  // value, a socket's value converted to the attribute's type (value_types.h), on the layer's spec there, or on a new
+  // one with fields, under an over for its prim and each ancestor the layer lacks. An asset's relative path is anchored
+  // to the zone's file, so the stage finds what it names before Write, and the write table keeps the path as typed
+  // (docs/phase3/node-tree.md "Provenance"). A default opinion another node of the chain wrote is replaced, and that
+  // node warns that it is. Returns false, authoring nothing, for a value that doesn't convert.
+  bool SetDefaultOpinion(const PXR_NS::SdfPath& attributePath, const AttributeSpecFields& fields,
+                         const PXR_NS::VtValue& value);
+
+  // Authors a value block as the attribute's default opinion, as SetDefaultOpinion authors a value, so the attribute
+  // ignores weaker layers' values and time samples.
+  void BlockDefaultOpinion(const PXR_NS::SdfPath& attributePath, const AttributeSpecFields& fields);
+
   // Authors one of the layer's metadata fields, such as defaultPrim, recorded as this node's. A field the layer doesn't
   // take is a Tf error, the node's own.
   void SetLayerField(const PXR_NS::TfToken& field, const PXR_NS::VtValue& value);
 
  private:
+  // The prim spec at path, made as an over when the layer lacks it, with an over for each ancestor it lacks, each
+  // recorded as this node's for a missing ancestor; null when Sdf refuses it, with its Tf error the node's own.
+  PXR_NS::SdfPrimSpecHandle EnsurePrimSpec(const PXR_NS::SdfPath& path);
+
+  // Authors value, already of the attribute's type, as its default opinion, as SetDefaultOpinion describes.
+  void AuthorDefaultOpinion(const PXR_NS::SdfPath& attributePath, const AttributeSpecFields& fields,
+                            const PXR_NS::VtValue& value);
+
+  // The path as the layer holds it: a relative path anchored to the zone's file, recorded in the write table.
+  std::string AnchoredAssetPath(const std::string& typed);
+
   ZoneWork& zone_;
 };
 

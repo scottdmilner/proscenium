@@ -49,6 +49,8 @@ class DiagnosticCode {
   static const DiagnosticCode kNoUpstreamValue;
   // /Tree isn't a NodeTree
   static const DiagnosticCode kNotANodeTree;
+  // an edit a later node of its chain replaces
+  static const DiagnosticCode kReplacedEdit;
   // two zones that save to one file
   static const DiagnosticCode kSharedFile;
   // several links into an input that takes one
@@ -104,6 +106,7 @@ inline constexpr DiagnosticCode DiagnosticCode::kNewerNodeVersion{"newer-node-ve
 inline constexpr DiagnosticCode DiagnosticCode::kNoChain{"no-chain"};
 inline constexpr DiagnosticCode DiagnosticCode::kNoUpstreamValue{"no-upstream-value"};
 inline constexpr DiagnosticCode DiagnosticCode::kNotANodeTree{"not-a-node-tree"};
+inline constexpr DiagnosticCode DiagnosticCode::kReplacedEdit{"replaced-edit"};
 inline constexpr DiagnosticCode DiagnosticCode::kSharedFile{"shared-file"};
 inline constexpr DiagnosticCode DiagnosticCode::kTooManyLinks{"too-many-links"};
 inline constexpr DiagnosticCode DiagnosticCode::kUnknownAttribute{"unknown-attribute"};
@@ -137,6 +140,7 @@ inline constexpr std::array kCookDiagnosticCodes{
     DiagnosticCode::kNoChain,
     DiagnosticCode::kNoUpstreamValue,
     DiagnosticCode::kNotANodeTree,
+    DiagnosticCode::kReplacedEdit,
     DiagnosticCode::kSharedFile,
     DiagnosticCode::kTooManyLinks,
     DiagnosticCode::kUnknownAttribute,

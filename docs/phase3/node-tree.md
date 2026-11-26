@@ -260,7 +260,7 @@ The cook records, from its first version, which node authored each edit and wher
 
 | Item | Key | Example |
 |---|---|---|
-| A property's default | property path | `/World/Chair.visibility` → Set Attribute |
+| An attribute's default opinion | attribute path | `/World/Chair.visibility` → Set Attribute |
 | A prim field | prim path and field | `/World/Chair` `kind` → Edit Prim |
 | A list-op item | prim path, field, and item | `/Set` references `@…/chair.usda@` → Reference |
 | Layer metadata | field and item | a `subLayers` entry → Sublayer; a `relocates` entry → Relocate |
