@@ -6,6 +6,13 @@
 repos:
   - repo: local
     hooks:
+      # Before ruff, so its check doesn't report what this fixes, and its format doesn't parenthesize a line to fit a
+      # trailing comment this would move.
+      - id: wrap-comments
+        name: wrap long comments and docstrings
+        entry: uv run --frozen --no-sync python tools/wrap_comments.py
+        language: system
+        types_or: [python, pyi]
       - id: ruff-check
         name: ruff check
         entry: uv run --frozen --no-sync ruff check --fix
