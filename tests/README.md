@@ -72,6 +72,7 @@ tests/
     ├── edit_sequence.py      the generator for F-EDIT-SEQUENCE
     ├── time_variations.py    the generator for F-TIME-VARIATIONS
     ├── production_like.py    the smaller generated CI fixture
+    ├── wrap_comments/        long_lines.py, a Python source of too-long comments and docstrings for tools/wrap_comments.py
     └── scenes/               static layers the generators copy
         ├── __init__.py       the Scene index and copy_scene
         ├── scene_graph/      prim_kinds.usda and nested_instances.usda, for the scene graph's prim tree; not contract fixtures
