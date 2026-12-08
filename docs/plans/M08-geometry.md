@@ -284,6 +284,36 @@ Each phase ends with a review by the user before the next starts. Each phase lis
      - the source-info filter's time while the chain fills, since the fact adds a walk over each gprim's properties, beside UsdImaging's own walk for its primvars. B2's `UnflaggedTimeVarying`, about 11 `ValueMightBeTimeVarying` queries per mesh, runs on the same path, and its share of B2's capture rise wasn't settled, so the measurement splits the filter's time between the two (B3's review).
 
      If the cost isn't small against capture, the fact can be narrowed, to the names and types Hydra loses, before conversion depends on it.
+
+   **Its commits, in order** (2026-12-07, with the user), each one feature:
+   1. **The authored-primvars fact,** above (done: `d6fa893`).
+   2. **Topology:**
+      - points, face offsets, and each corner's point, in Blender's order;
+      - left-handed faces reversed;
+      - faces using a point twice, or on an earlier face's points, left out (`faces-left-out`);
+      - hole faces marked by `proscenium_hole` (`hole-faces`);
+      - `doubleSided` held;
+      - each kept face's and corner's source index, which the later commits map primvars and subsets through.
+
+      Tested on `F-MESH-VALIDITY`'s kept faces, face points, hole faces, and `doubleSided`.
+   3. **Material slots from subsets:** each face's slot index and the slot list, tested on `F-GEOM-SUBSETS`' face slots at both time codes.
+   4. **Subdivision:**
+      - the modifier's settings and smooth faces;
+      - creases as `crease_edge` and corners as `crease_vert`;
+      - `approximated-subdivision`, naming its reasons.
+
+      `crease_edge` is on Blender's edges, so the planner gives the edge list itself, and the values line up with it. Tested on `F-SUBDIVISION`.
+   5. **The `uv_set_names` setting** (BIND-11): the field in `RequestedSettings`, `set_settings`, and the planning settings, with the glob matching done alike in C++ and Python.
+   6. **The primvar categories:**
+      - each primvar as an attribute, its name, Blender type, domain, and values, with indexed ones expanded onto their domain;
+      - normals, UV maps, display color and opacity, velocities, accelerations, colors, floats, vectors, quaternions, matrices, and integers;
+      - `untransferred-primvar` (from the fact's types), `unread-primvar`, `name-collision`, `narrowed-primvar`, and `no-blender-equivalent`.
+
+      Tested on `F-PRIMVAR-MATRIX`, with and without UV-set names. If it grows too large, it splits into the attributes' layout and their diagnostics.
+   7. **Constant primvars and the object color, per copy:** constant primvars as ID-property values, the object color from constant `displayColor` and `displayOpacity`, and the display color a mesh holds when all its copies share one.
+   8. **Tests widened to every code:** `VALIDATION_CODES` gives way to all of geometry.md's codes, and the fixtures' whole oracles are compared.
+
+   The mesh translator's content table holds one array per field with an entry per content (settled 7), Hydra's own arrays where the layout is the identity (P3), each crossing to Python as a read-only buffer of Blender's types, as M6's buffers do: 1-D, but for an array of vectors, which crosses as Hydra's 2-D array and is viewed flat in Python. Each commit measures planning and the plan's heap on ALab, against B3's and the bridge's 904 MB, and the last records B4's totals.
 5. **Content keys and sharing** (P1, P3, P8): The mesh translator's content replaces the provisional description, and copies share it by its key, keyed in P8's tiers. The phase measures keying before conversion against converting then sharing, how many of ALab's meshes end at each tier, the keying's total time against the capture baseline, and the hash's throughput on the large-array scene. It also measures holding Hydra's arrays against copying, by the plan's heap on ALab, against the bridge's 904 MB.
 
    From B3's review:
