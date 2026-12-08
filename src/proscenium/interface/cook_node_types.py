@@ -522,7 +522,11 @@ def _binding_properties() -> dict[str, Any]:
 
 
 def _follow_type(type_property: str) -> Any:
-    """The update callback of a type property, which gives each value that follows it a socket of its new type."""
+    """The update callback of a type property, which gives each value that follows it a socket of its new type.
+
+    It marks the tree's links again whatever the sockets do: a type of the same Blender socket, such as double after
+    float, replaces none, so no update of the tree marks them, yet it can change which links the cook rejects.
+    """
 
     def follow(node: Any, context: Any) -> None:
         del context
@@ -533,6 +537,7 @@ def _follow_type(type_property: str) -> Any:
             type_name = value_type(node, attribute)
             default = cook_value_sockets.type_default(type_name)
             cook_value_sockets.replace_socket(node, attribute, socket_idname(attribute, type_name), default)
+        schedule_link_marking(node.id_data)
 
     return follow
 

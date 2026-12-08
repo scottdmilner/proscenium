@@ -19,6 +19,8 @@ from proscenium.interface import cook_node_types, cook_panel, cook_tree_layer, c
 if TYPE_CHECKING:
     from types import ModuleType
 
+    import pytest
+
 
 def _tree() -> Any:
     node_groups: Any = bpy.data.node_groups  # the stubs list only Blender's own tree types
@@ -153,6 +155,23 @@ def test_link_is_red_only_while_the_types_dont_link(extension: ModuleType) -> No
     assert cook_node_types.mark_incompatible_links(tree) == 1
     value.prop_type = "string"
     assert cook_node_types.mark_incompatible_links(tree) == 0
+
+
+def test_type_change_keeping_the_socket_marks_links_again(
+    extension: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # float to double keeps the Float socket, so no update of the tree marks the links, yet the cook now rejects one.
+    del extension
+    tree = _tree()
+    value = _node(tree, "Value", "Value")
+    node = _node(tree, "SetAttribute", "Set Attribute")
+    tree.links.new(_socket(value.outputs, "value"), _socket(node.inputs, "value"))
+    scheduled: list[Any] = []
+    monkeypatch.setattr(cook_node_types, "schedule_link_marking", scheduled.append)
+    value.prop_type = "double"
+    assert _socket(value.outputs, "value").bl_idname == "NodeSocketFloat"
+    assert [scheduled_tree.session_uid for scheduled_tree in scheduled] == [tree.session_uid]
+    assert cook_node_types.mark_incompatible_links(tree) == 1
 
 
 def test_link_into_set_attributes_value_widens_or_is_red(extension: ModuleType) -> None:
