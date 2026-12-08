@@ -1,5 +1,6 @@
 #include "mesh_record.h"
 
+#include <pxr/base/vt/array.h>
 #include <pxr/imaging/hd/geomSubsetSchema.h>
 #include <pxr/imaging/hd/meshSchema.h>
 #include <pxr/imaging/hd/meshTopologySchema.h>
@@ -62,9 +63,23 @@ void ReadTopology(const HdMeshSchema& mesh, MeshRecord& record) {
   record.doubleSided = ValueOf(mesh.GetDoubleSided());
 }
 
-void ReadPrimvars(const HdContainerDataSourceHandle& source, MeshRecord& record) {
+// The AuthoredPrimvars fact's names and properties, in step; empty for none.
+std::pair<VtTokenArray, VtTokenArray> AuthoredPrimvarProperties(const HdContainerDataSourceHandle& facts) {
+  const auto authored = facts ? HdContainerDataSource::Cast(facts->Get(MeshFactTokens::AuthoredPrimvars())) : nullptr;
+  if (!authored) return {};
+  VtTokenArray names = ValueOf(HdTypedSampledDataSource<VtTokenArray>::Cast(authored->Get(MeshFactTokens::Names())));
+  VtTokenArray properties =
+      ValueOf(HdTypedSampledDataSource<VtTokenArray>::Cast(authored->Get(MeshFactTokens::Properties())));
+  if (names.size() != properties.size()) return {};
+  return {std::move(names), std::move(properties)};
+}
+
+void ReadPrimvars(const HdContainerDataSourceHandle& source, const HdContainerDataSourceHandle& facts,
+                  MeshRecord& record) {
   const HdPrimvarsSchema primvars = HdPrimvarsSchema::GetFromParent(source);
   if (!primvars) return;
+  // A prim authors few primvars, so each is looked up by a scan.
+  const auto [authoredNames, authoredProperties] = AuthoredPrimvarProperties(facts);
   for (const TfToken& name : primvars.GetPrimvarNames()) {
     const HdPrimvarSchema primvar = primvars.GetPrimvar(name);
     if (!primvar) continue;
@@ -79,9 +94,12 @@ void ReadPrimvars(const HdContainerDataSourceHandle& source, MeshRecord& record)
       if (values.IsHolding<VtVec3fArray>()) record.points = values.UncheckedGet<VtVec3fArray>();
       continue;
     }
-    MeshPrimvar out{name, std::move(values), {}, ValueOf(primvar.GetInterpolation()), ValueOf(primvar.GetRole()), 1};
+    MeshPrimvar out{name, std::move(values), {}, ValueOf(primvar.GetInterpolation()), ValueOf(primvar.GetRole()), 1,
+                    {}};
     if (primvar.IsIndexed()) out.indices = ValueOf(primvar.GetIndices());
     if (const HdIntDataSourceHandle elementSize = primvar.GetElementSize()) out.elementSize = ValueOf(elementSize);
+    const auto authored = std::find(authoredNames.cbegin(), authoredNames.cend(), name);
+    if (authored != authoredNames.cend()) out.sourceProperty = authoredProperties[authored - authoredNames.cbegin()];
     record.primvars.push_back(std::move(out));
   }
 }
@@ -112,7 +130,7 @@ MeshRecord ReadMeshRecord(const PrimRecord& prim, const HdSceneIndexBase& snapsh
       record.doubleSided = doubleSided->GetTypedValue(kNow);
   record.familyType = FactToken(facts, MeshFactTokens::MaterialBindFamilyType());
   if (record.familyType.IsEmpty()) record.familyType = UsdGeomTokens->unrestricted;
-  ReadPrimvars(prim.dataSource, record);
+  ReadPrimvars(prim.dataSource, facts, record);
   ReadSubsets(prim, snapshot, record);
   return record;
 }

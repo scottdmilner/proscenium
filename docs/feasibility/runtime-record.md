@@ -2006,6 +2006,34 @@ What B3's validation costs in planning ([M8 plan](../plans/M08-geometry.md#phase
 - **The snapshot and plan hold the same memory as B2's:** validation keeps no record between plans yet.
 - **Not measured:** the same load for both, a single large mesh (P4, B6), `updates-N`, Linux and Windows.
 
+### Authored primvars as a source fact (M8 Phase B)
+
+What B4's first commit costs ([M8 plan](../plans/M08-geometry.md#phase-b-log)): the source-info filter lists each gprim's authored primvars, with each one's property and the type name of its strongest spec, beside B2's `UnflaggedTimeVarying` queries on the same path. The baseline is the branch's base, `m08-geometry` at `4188937`, built from its own sources in a separate tree. The two were measured alternately in one session, in two rounds of `measure/evaluation_cost.py --scenes alab --repeats 3` each, in the same environment as B2's above, on 2026-12-07, at a load average of 13 to 18 when each run began. Each value is a median over three processes, with its range.
+
+| ALab | B4, round 1 | B4, round 2 | Base, round 1 | Base, round 2 |
+|---|---|---|---|---|
+| Capture, first (ms) | 142 (142–148) | 141 (139–142) | 135 (135–137) | 143 (139–146) |
+| Capture, again (ms) | 139 (132–140) | 135 (132–139) | 137 (130–152) | 131 (129–136) |
+| The snapshot, held once the chain is released, again (MB) | 428 (428–428) | 428 (428–428) | 425 (425–426) | 425 (425–425) |
+| Planning, again (ms) | 29 (29–30) | 30 (29–30) | 28 (28–28) | 27 (27–28) |
+| Peak footprint (MB) | 800 (796–802) | 797 (795–797) | 792 (790–792) | 795 (793–795) |
+
+A third tree, B4 with timers around the filter's parts that are never committed, ran one more round at a load average of 11 to 13. Each process summed its threads' time in each part over its three captures of ALab's 9,012 prims each:
+
+| Per process, three captures (ms of thread time) | Process 1 | Process 2 | Process 3 |
+|---|---|---|---|
+| The filter's prim containers, built | 506 | 358 | 378 |
+| Of which the authored primvars fact | 337 | 195 | 214 |
+| Of which `UnflaggedTimeVarying` | 83 | 67 | 70 |
+
+**Findings:**
+- **The fact costs no capture time these runs can tell apart:** B4's captures took 135 to 142 ms, the base's 131 to 143 ms. Capture runs on about 8 cores, so the fact's 65 to 112 ms of thread time per capture, by the timers, would be about 8 to 14 ms of wall time if it spread evenly over them; that share is an inference, not measured.
+- **Within the filter, the fact costs about three times `UnflaggedTimeVarying`,** 65 to 112 ms against 22 to 28 ms per capture, and the two make up 73 to 83 % of the filter's time. Spread over 8 cores, `UnflaggedTimeVarying`'s share would be about 3 ms of wall time, so it can account for little of B2's 60 to 90 ms capture rise; that is an inference from these timers, which didn't run on B2's tree.
+- **The snapshot holds about 3 MB more,** 428 MB against 425 MB, three token arrays per gprim that authors a primvar.
+- **So the fact isn't narrowed,** as the plan allowed if its cost weren't small.
+- **Measured before the review's fix,** which lists only primvars with authored values (`GetPrimvarsWithAuthoredValues`, against `GetAuthoredPrimvars`, which also lists declared and blocked ones). It wasn't measured again.
+- **Not measured:** a quiet machine, `updates-N`, an edit's cost (an edit to any primvar's value rebuilds the prim's facts), Linux and Windows.
+
 ### Distribution (M1b Phase F)
 
 The bridge shipped as users would get it from a GitHub release: Proscenium's extension zip for one platform, installed from disk into the Blender binary. Reproduce with:

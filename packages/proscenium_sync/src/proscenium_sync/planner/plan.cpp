@@ -229,11 +229,14 @@ class DrawnCopyDiagnosticAggregator {
     Count(FindOrCreateReport(std::move(diagnostic), subjects_.Of(prim, copy)), source);
   }
 
-  // Names each report's first copy and counts its copies, which SummarizeRepeatedDiagnostics words into its message.
+  // Names each report's first copy, with its property on that copy, and counts its copies, which
+  // SummarizeRepeatedDiagnostics words into its message.
   void FinalizeDiagnosticCoverage() {
     for (auto& [key, report] : reports_) {
       Diagnostic& diagnostic = to_[report.index];
       diagnostic.sourcePath = report.first;
+      if (!diagnostic.propertyPath.IsEmpty())
+        diagnostic.propertyPath = diagnostic.propertyPath.MakeAbsolutePath(report.first);
       diagnostic.drawnCopyCount = report.count;
     }
   }

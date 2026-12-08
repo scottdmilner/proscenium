@@ -1901,6 +1901,10 @@ requirements:
         quote: "Each is reported once per USD prim and primvar, counting the prim's drawn copies."
         fixtures: [F-BATCHES]
         oracle: "On F-BATCHES, Pebble's wrongSize reports invalid-primvar once for its prim, counting its three copies."
+      - id: PVAR-50
+        quote: "Each names the property Hydra reads its primvar from, on the copy it names: `primvars:normals` over `normals`, as UsdGeomMesh specifies, where it has a value, but the point-based `velocities` and `accelerations` over primvars of those names, which Hydra never reads. A constant primvar the mesh inherits names no property, since its property is another prim's: an ancestor's, or, for one Hydra's instance aggregation moves onto an instancer, an instance root's."
+        fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, each invalid-primvar and unsupported-primvar names its primvar's property on its mesh; with a mesh added that authors normals, velocities, and accelerations both namespaced and not, each of their invalid-primvar names the property whose size it reports, as do two more whose primvars:normals is only declared or is blocked, which name normals, and one for a constant primvar the mesh inherits from an ancestor names none; the same invalid primvar on fourteen instanced prototypes lists each copy's own property, and the diagnostic counting the rest names none."
       - id: PVAR-23
         quote: "invalid-primvar | invalid data | warning"
         fixtures: [F-PRIMVAR-MATRIX]

@@ -25,6 +25,9 @@ struct MeshPrimvar {
   PXR_NS::TfToken interpolation;              // HdPrimvarSchemaTokens' constant, uniform, varying, vertex, ...
   PXR_NS::TfToken role;                       // HdPrimvarRoleTokens', empty for none
   int elementSize = 1;                        // 1 unless authored
+  // The property it is read from, as the prim's AuthoredPrimvars fact names it; empty for a constant primvar the prim
+  // inherits, or one Hydra's instance aggregation moved, whose property is another prim's.
+  PXR_NS::TfToken sourceProperty;
 };
 
 // A GeomSubset of the materialBind family, whose faces take a material slot (geometry.md "Face Subsets").

@@ -59,7 +59,7 @@ The primvars are those Hydra gives a mesh, after the source-info filter, so a pr
   - any name starting with `.`;
   - any name starting with `proscenium_`, which is the extension's own.
 - **Translated names.** A primvar a category gives a Blender name of its own (`normals` becomes `custom_normal`, and `velocities` becomes `velocity`) yields that name to a primvar already named so. The translated primvar isn't transferred (`name-collision`).
-- **Diagnostics.** Each is reported once per USD prim and primvar, counting the prim's drawn copies.
+- **Diagnostics.** Each is reported once per USD prim and primvar, counting the prim's drawn copies. Each names the property Hydra reads its primvar from, on the copy it names: `primvars:normals` over `normals`, as UsdGeomMesh specifies, where it has a value, but the point-based `velocities` and `accelerations` over primvars of those names, which Hydra never reads. A constant primvar the mesh inherits names no property, since its property is another prim's: an ancestor's, or, for one Hydra's instance aggregation moves onto an instancer, an instance root's.
 
 | Code | Category | Severity |
 |---|---|---|

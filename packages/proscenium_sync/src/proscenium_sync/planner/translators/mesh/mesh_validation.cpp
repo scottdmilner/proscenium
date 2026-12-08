@@ -187,7 +187,10 @@ void ValidatePrimvars(const MeshRecord& record, MeshValidation& out) {
     auto [code, message] = PrimvarProblem(record, primvar);
     if (message.empty()) continue;
     out.primvarsKept[i] = 0;
-    out.diagnostics.push_back(Problem(code, std::move(message)));
+    Diagnostic diagnostic = Problem(code, std::move(message));
+    if (!primvar.sourceProperty.IsEmpty())
+      diagnostic.propertyPath = SdfPath::ReflexiveRelativePath().AppendProperty(primvar.sourceProperty);
+    out.diagnostics.push_back(std::move(diagnostic));
   }
 }
 

@@ -63,7 +63,9 @@ struct Diagnostic {
   DiagnosticCode code;
   PXR_NS::SdfPath sourcePath;  // the source entity it concerns, as a composed-stage path; a Hydra path in a snapshot
   std::string message;
-  PXR_NS::SdfPath propertyPath;     // the property it concerns
+  // The property it concerns, on its source entity. A translator gives it relative to its copy's prim (.name), and the
+  // plan makes it absolute on the source it names.
+  PXR_NS::SdfPath propertyPath;
   std::string assetIdentifier;      // the asset it concerns, as authored
   std::string fallbackDescription;  // what is displayed in its place
   // What SummarizeRepeatedDiagnostics words into the message once planning is done:
@@ -81,9 +83,9 @@ void AppendUniqueDiagnostics(const Diagnostics& from, Diagnostics& to);
 // a problem repeated across thousands of prims, such as curves of one untranslated type, stays a short list.
 inline constexpr std::size_t kListedPerProblem = 10;
 
-// Finishes a plan's diagnostics in place. A problem, a diagnostic's code, message, property, asset, and fallback, keeps
-// the kListedPerProblem of its diagnostics first in source order, sorted, then one with no source counting the rest.
-// Problems are in the order each first appears. Each kept one's message then names its Hydra prim and counts its
+// Finishes a plan's diagnostics in place. A problem, a diagnostic's code, message, property name, asset, and fallback,
+// keeps the kListedPerProblem of its diagnostics first in source order, sorted, then one with no source counting the
+// rest. Problems are in the order each first appears. Each kept one's message then names its Hydra prim and counts its
 // copies.
 void SummarizeRepeatedDiagnostics(Diagnostics& diagnostics);
 

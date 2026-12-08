@@ -84,12 +84,13 @@ FIXTURES: tuple[Fixture, ...] = (
             ),
             # Each interpolation's domain, and indexed primvars expanded.
             Case("domains-and-indexing", SYNC, Outcome.COMPLETED_WITH_ISSUES, ("GEOM-07", "PVAR-11", "PVAR-14"), 1),
-            # Wrong sizes and indices, element sizes, precision, narrowed integers, reserved and translated names.
+            # Wrong sizes and indices, element sizes, precision, narrowed integers, reserved and translated names, and
+            # the property each diagnostic names.
             Case(
                 "rules",
                 SYNC,
                 Outcome.COMPLETED_WITH_ISSUES,
-                ("PVAR-16", "PVAR-17", "PVAR-18", "PVAR-19", "PVAR-20", "PVAR-21", "PVAR-49")
+                ("PVAR-16", "PVAR-17", "PVAR-18", "PVAR-19", "PVAR-20", "PVAR-21", "PVAR-49", "PVAR-50")
                 + tuple(f"PVAR-{n}" for n in range(23, 30)),
                 1,
             ),

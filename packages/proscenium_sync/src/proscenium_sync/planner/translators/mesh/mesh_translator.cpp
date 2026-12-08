@@ -2,6 +2,8 @@
 
 #include <pxr/base/gf/range3d.h>
 #include <pxr/base/gf/vec3d.h>
+#include <pxr/base/tf/stringUtils.h>
+#include <pxr/base/vt/array.h>
 #include <pxr/base/work/loops.h>
 #include <pxr/imaging/hd/geomSubsetSchema.h>
 #include <pxr/imaging/hd/meshSchema.h>
@@ -10,15 +12,23 @@
 #include <pxr/imaging/hd/retainedDataSource.h>
 #include <pxr/imaging/hd/subdivisionTagsSchema.h>
 #include <pxr/imaging/hd/tokens.h>
+#include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/path.h>
+#include <pxr/usd/sdf/propertySpec.h>
+#include <pxr/usd/usd/primDefinition.h>
 #include <pxr/usd/usdGeom/gprim.h>
 #include <pxr/usd/usdGeom/mesh.h>
+#include <pxr/usd/usdGeom/pointBased.h>
+#include <pxr/usd/usdGeom/primvar.h>
+#include <pxr/usd/usdGeom/primvarsAPI.h>
 #include <pxr/usd/usdGeom/subset.h>
 #include <pxr/usd/usdGeom/tokens.h>
 #include <pxr/usd/usdShade/tokens.h>
 #include <pxr/usdImaging/usdImaging/dataSourceAttribute.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
@@ -61,6 +71,26 @@ const TfToken& MeshFactTokens::DoubleSided() {
   return token;
 }
 
+const TfToken& MeshFactTokens::AuthoredPrimvars() {
+  static const TfToken token("authoredPrimvars");
+  return token;
+}
+
+const TfToken& MeshFactTokens::Names() {
+  static const TfToken token("names");
+  return token;
+}
+
+const TfToken& MeshFactTokens::Properties() {
+  static const TfToken token("properties");
+  return token;
+}
+
+const TfToken& MeshFactTokens::Types() {
+  static const TfToken token("types");
+  return token;
+}
+
 namespace {
 
 // The attribute UsdGeomSubset reads a family's type from, subsetFamily:materialBind:familyType.
@@ -68,6 +98,59 @@ const TfToken& MaterialBindFamilyTypeName() {
   static const TfToken name(SdfPath::JoinIdentifier(
       TfTokenVector{TfToken("subsetFamily"), UsdShadeTokens->materialBind, TfToken("familyType")}));
   return name;
+}
+
+// The type name of the attribute's strongest spec. A schema attribute's own type name is its schema's whatever is
+// authored, as a color4f[] displayColor's is color3f[], so only its specs say what was authored.
+TfToken AuthoredTypeName(const UsdPrim& prim, const UsdAttribute& attribute) {
+  if (!prim.GetPrimDefinition().GetAttributeDefinition(attribute.GetName()))
+    return attribute.GetTypeName().GetAsToken();
+  const SdfPropertySpecHandleVector specs = attribute.GetPropertyStack();
+  for (const SdfPropertySpecHandle& spec : specs)
+    if (const SdfAttributeSpecHandle authored = TfDynamic_cast<SdfAttributeSpecHandle>(spec))
+      return authored->GetTypeName().GetAsToken();
+  return attribute.GetTypeName().GetAsToken();
+}
+
+// The AuthoredPrimvars fact of a gprim: the properties with authored values Hydra reads its primvars from, as
+// UsdImaging chooses them (checked): primvars:normals over normals, as UsdGeomMesh specifies, unless it is only
+// declared or blocked, when Hydra reads normals; but the point-based velocities and accelerations over primvars of
+// those names, whose values Hydra never reads, even with the attributes unauthored. A property with no authored value
+// gives Hydra none, so it isn't listed. Null if the gprim authors none.
+HdContainerDataSourceHandle AuthoredPrimvarFacts(const UsdPrim& prim) {
+  VtTokenArray names;
+  VtTokenArray properties;
+  VtTokenArray types;
+  const auto add = [&](const TfToken& name, const UsdAttribute& attribute) {
+    names.push_back(name);
+    properties.push_back(attribute.GetName());
+    types.push_back(AuthoredTypeName(prim, attribute));
+  };
+  for (const UsdGeomPrimvar& primvar : UsdGeomPrimvarsAPI(prim).GetPrimvarsWithAuthoredValues()) {
+    const TfToken name = primvar.GetPrimvarName();
+    if (name != UsdGeomTokens->velocities && name != UsdGeomTokens->accelerations) add(name, primvar.GetAttr());
+  }
+  if (const UsdGeomPointBased pointBased{prim}) {
+    for (const UsdAttribute& attribute :
+         {pointBased.GetNormalsAttr(), pointBased.GetVelocitiesAttr(), pointBased.GetAccelerationsAttr()}) {
+      if (!attribute.HasAuthoredValue() || std::find(names.cbegin(), names.cend(), attribute.GetName()) != names.cend())
+        continue;
+      add(attribute.GetName(), attribute);
+    }
+  }
+  if (names.empty()) return nullptr;
+  return HdRetainedContainerDataSource::New(
+      MeshFactTokens::Names(), HdRetainedTypedSampledDataSource<VtTokenArray>::New(names), MeshFactTokens::Properties(),
+      HdRetainedTypedSampledDataSource<VtTokenArray>::New(properties), MeshFactTokens::Types(),
+      HdRetainedTypedSampledDataSource<VtTokenArray>::New(types));
+}
+
+// Whether a gprim's primvar may be read from `property`: a primvars:* property, or a point-based attribute Hydra reads
+// as one.
+bool IsPrimvarProperty(const TfToken& property) {
+  static const std::string kNamespace = "primvars:";
+  return TfStringStartsWith(property.GetString(), kNamespace) || property == UsdGeomTokens->normals ||
+         property == UsdGeomTokens->velocities || property == UsdGeomTokens->accelerations;
 }
 
 }  // namespace
@@ -82,28 +165,35 @@ const std::vector<CapturedSchemas>& MeshTranslator::Schemas() {
 HdContainerDataSourceHandle MeshTranslator::SourceFacts(const UsdPrim& prim,
                                                         const UsdImagingDataSourceStageGlobals& globals,
                                                         const HdDataSourceLocator& at) {
-  UsdAttribute attribute;
-  const TfToken* name = nullptr;
+  TfTokenVector names;
+  std::vector<HdDataSourceBaseHandle> values;
+  const auto read = [&](const TfToken& name, const UsdAttribute& attribute) {
+    if (!attribute || !attribute.HasAuthoredValue()) return;
+    names.push_back(name);
+    values.push_back(UsdImagingDataSourceAttributeNew(attribute, globals, prim.GetPath(), at.Append(name)));
+  };
   if (const UsdGeomSubset subset{prim}) {
-    attribute = subset.GetFamilyNameAttr();
-    name = &MeshFactTokens::FamilyName();
-  } else if (prim.IsA<UsdGeomMesh>()) {
-    attribute = prim.GetAttribute(MaterialBindFamilyTypeName());
-    name = &MeshFactTokens::MaterialBindFamilyType();
+    read(MeshFactTokens::FamilyName(), subset.GetFamilyNameAttr());
   } else if (const UsdGeomGprim gprim{prim}) {
-    attribute = gprim.GetDoubleSidedAttr();
-    name = &MeshFactTokens::DoubleSided();
+    if (prim.IsA<UsdGeomMesh>())
+      read(MeshFactTokens::MaterialBindFamilyType(), prim.GetAttribute(MaterialBindFamilyTypeName()));
+    else
+      read(MeshFactTokens::DoubleSided(), gprim.GetDoubleSidedAttr());
+    if (HdContainerDataSourceHandle primvars = AuthoredPrimvarFacts(prim)) {
+      names.push_back(MeshFactTokens::AuthoredPrimvars());
+      values.push_back(std::move(primvars));
+    }
   }
-  // Each prim carries at most one of the facts.
-  if (name == nullptr || !attribute || !attribute.HasAuthoredValue()) return nullptr;
-  return HdRetainedContainerDataSource::New(
-      *name, UsdImagingDataSourceAttributeNew(attribute, globals, prim.GetPath(), at.Append(*name)));
+  if (names.empty()) return nullptr;
+  return HdRetainedContainerDataSource::New(names.size(), names.data(), values.data());
 }
 
+// A value edit to a primvar dirties the facts too, though it changes none of them: the listener sees only the property.
 bool MeshTranslator::FactReadsProperty(const UsdPrim& prim, const TfToken& property) {
   if (prim.IsA<UsdGeomSubset>()) return property == UsdGeomTokens->familyName;
-  if (prim.IsA<UsdGeomMesh>()) return property == MaterialBindFamilyTypeName();
-  return property == UsdGeomTokens->doubleSided && prim.IsA<UsdGeomGprim>();
+  if (!prim.IsA<UsdGeomGprim>()) return false;
+  if (IsPrimvarProperty(property)) return true;
+  return prim.IsA<UsdGeomMesh>() ? property == MaterialBindFamilyTypeName() : property == UsdGeomTokens->doubleSided;
 }
 
 HdDataSourceLocatorSet MeshTranslator::UnflaggedTimeVarying(const UsdPrim& prim) {

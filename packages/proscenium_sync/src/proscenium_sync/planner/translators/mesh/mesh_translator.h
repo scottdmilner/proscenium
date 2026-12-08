@@ -22,7 +22,8 @@
 namespace proscenium {
 
 // The source facts the mesh translator adds, in its container inside the source-info filter's: what Hydra drops of a
-// mesh's, read from USD. Each is a UsdImaging attribute data source, so it reads at the chain's time.
+// mesh's, read from USD. Each but AuthoredPrimvars is a UsdImaging attribute data source, so it reads at the chain's
+// time.
 struct MeshFactTokens {
   // token, on a GeomSubset with an authored familyName: that name. Hydra keeps none, so every family's subsets appear
   // alike, where only materialBind's assign faces (geometry.md "Face Subsets").
@@ -32,6 +33,14 @@ struct MeshFactTokens {
   // bool, on a gprim other than a mesh with doubleSided authored: that value. Hydra's implicit-surface filter gives
   // the meshes it makes false but for a plane, so a cube's authored true is lost; a NURBS patch's is read the same way.
   static const PXR_NS::TfToken& DoubleSided();
+  // container, on a gprim that authors a primvar: each one's Hydra name, the property it is read from, and the type
+  // name of its strongest spec, as three token arrays in step, Names, Properties, and Types. Hydra's names don't say
+  // which property a primvar came from, and a schema attribute's type is its schema's, as Hydra reads it, whatever is
+  // authored. Types don't vary with time, so these are plain values.
+  static const PXR_NS::TfToken& AuthoredPrimvars();
+  static const PXR_NS::TfToken& Names();
+  static const PXR_NS::TfToken& Properties();
+  static const PXR_NS::TfToken& Types();
 };
 
 // Provisional (M8 replaces it): a mesh's content, shared by every drawn copy of the mesh.
@@ -63,8 +72,8 @@ struct MeshTranslator {
   static PXR_NS::HdContainerDataSourceHandle SourceFacts(const PXR_NS::UsdPrim& prim,
                                                          const PXR_NS::UsdImagingDataSourceStageGlobals& globals,
                                                          const PXR_NS::HdDataSourceLocator& at);
-  // Whether one of its facts for `prim` reads `property`: a subset's familyName, a mesh's materialBind family type, or
-  // a gprim's doubleSided.
+  // Whether one of its facts for `prim` reads `property`: a subset's familyName, a mesh's materialBind family type, a
+  // gprim's doubleSided, or a gprim's primvar, so adding, removing, or retyping one dirties the facts.
   static bool FactReadsProperty(const PXR_NS::UsdPrim& prim, const PXR_NS::TfToken& property);
   // What Hydra never flags as time-varying (M1b plan, "Change tracking and time"), where its attribute might vary: a
   // mesh's orientation, subdivision scheme, doubleSided, and subdivision tags other than holes, and a subset's element

@@ -93,13 +93,15 @@ void SummarizeRepeatedDiagnostics(Diagnostics& diagnostics) {
     return std::tie(diagnostics[left].sourcePath, left) < std::tie(diagnostics[right].sourcePath, right);
   };
   {
-    // Keys borrow the input's strings, so this map dies before any message is moved or given context.
-    using Problem = std::tuple<DiagnosticCode, std::string_view, SdfPath, std::string_view, std::string_view>;
+    // Keys borrow the input's strings, all but the property's name, a token copy, so this map dies before any message
+    // is moved or given context.
+    // A property by its name, so the same problem with each prim's own property is one problem.
+    using Problem = std::tuple<DiagnosticCode, std::string_view, TfToken, std::string_view, std::string_view>;
     std::map<Problem, std::size_t> groupIndices;
     for (std::size_t diagnosticIndex = 0; diagnosticIndex < diagnostics.size(); ++diagnosticIndex) {
       const Diagnostic& diagnostic = diagnostics[diagnosticIndex];
-      const Problem problem{diagnostic.code, diagnostic.message, diagnostic.propertyPath, diagnostic.assetIdentifier,
-                            diagnostic.fallbackDescription};
+      const Problem problem{diagnostic.code, diagnostic.message, diagnostic.propertyPath.GetNameToken(),
+                            diagnostic.assetIdentifier, diagnostic.fallbackDescription};
       const auto [found, inserted] = groupIndices.emplace(problem, groups.size());
       if (inserted) groups.push_back({diagnosticIndex, 0, {}});
       ProblemReports& group = groups[found->second];
@@ -131,6 +133,7 @@ void SummarizeRepeatedDiagnostics(Diagnostics& diagnostics) {
     if (group.count > kListedPerProblem) {
       count = diagnostics[group.first];
       count.sourcePath = {};
+      count.propertyPath = {};
       count.hydraPrimPath = {};
       count.drawnCopyCount = 0;
       count.message +=
