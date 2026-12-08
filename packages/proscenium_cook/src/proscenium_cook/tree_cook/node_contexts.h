@@ -210,13 +210,14 @@ class AuthoringContext final : public NodeContext {
   //   to the zone's file, so the stage finds what it names before Write, and the write table keeps the path as typed
   //   (docs/phase3/node-tree.md "Provenance").
   // - Its prim: one the layer has no spec for gets an over, as does each ancestor the layer lacks.
+  // - Its time samples: any the layer's spec has are cleared, since they'd hide the default at every numeric time.
   // - An earlier node of the chain whose default opinion this replaces warns that it's replaced.
   [[nodiscard]] OpinionResult SetDefaultOpinion(const PXR_NS::SdfPath& attributePath,
                                                 const PXR_NS::SdfValueTypeName& type, const PXR_NS::VtValue& value);
 
   // Authors a value block as the default opinion of the attribute at attributePath, as SetDefaultOpinion authors a
-  // value, so the attribute ignores weaker layers' values and time samples. Authors nothing, returning why, when the
-  // zone's stage has no attribute there to block, or one SetDefaultOpinion refuses.
+  // value, so the attribute ignores weaker layers' values and time samples, and the spec's own are cleared. Authors
+  // nothing, returning why, when the zone's stage has no attribute there to block, or one SetDefaultOpinion refuses.
   [[nodiscard]] OpinionResult BlockDefaultOpinion(const PXR_NS::SdfPath& attributePath);
 
   // Authors one of the layer's metadata fields, such as defaultPrim, recorded as this node's. A field the layer doesn't

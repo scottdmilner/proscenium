@@ -194,6 +194,9 @@ void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const 
     attribute->SetField(SdfFieldKeys->TypeName, VtValue(fields.typeName.GetAsToken()));
   }
   attribute->SetDefaultValue(value);
+  // The spec's own time samples are stronger than its default at every numeric time, so a default under them would
+  // have no effect there; clearing them makes value hold at every time, as it does over a weaker layer's samples.
+  if (attribute->HasInfo(SdfFieldKeys->TimeSamples)) attribute->ClearInfo(SdfFieldKeys->TimeSamples);
   // Update what ReadProperty keeps for this path to the attribute just authored, so reading it again returns what the
   // stage would, without a read that closes the change block.
   PropertyFacts& kept = properties_[attributePath];

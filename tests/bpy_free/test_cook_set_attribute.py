@@ -158,6 +158,27 @@ def test_block_of_a_missing_attribute_warns_and_authors_nothing(tmp_path: Path) 
     assert diagnostic.source_path == "/Tree/BlockMissing.props:name"
 
 
+# Time samples
+
+
+def test_value_and_block_clear_the_specs_own_time_samples(tmp_path: Path) -> None:
+    # A spec's time samples are stronger than its default at every numeric time, so each mode clears the Template's,
+    # and its value holds at every time, with no warning.
+    result = _cook(tmp_path, "set_attributes.usda")
+    stage = result.stage_outputs["Out"]  # it holds its root layer
+    layer = stage.GetRootLayer()
+    times = (Usd.TimeCode.Default(), 1, 1.5)
+    spinning = _attribute(layer, "/World/Spinning.radius")
+    assert (spinning.default, spinning.HasInfo("timeSamples")) == (5.0, False)
+    assert [stage.GetAttributeAtPath("/World/Spinning.radius").Get(time) for time in times] == [5.0, 5.0, 5.0]
+    swinging = _attribute(layer, "/World/Swinging.radius")
+    assert (swinging.default, swinging.HasInfo("timeSamples")) == (Sdf.ValueBlock(), False)
+    # The Sphere's fallback, 1, at a time, and no value at the default time, as a block over a weaker layer gives.
+    assert [stage.GetAttributeAtPath("/World/Swinging.radius").Get(time) for time in times] == [None, 1.0, 1.0]
+    assert _codes(result, "SetSpinning") == []
+    assert _codes(result, "BlockSwinging") == []
+
+
 # The edit table, typed asset paths, and recorded reads
 
 
@@ -180,6 +201,8 @@ def test_edit_table_gives_each_default_opinion_to_the_node_that_wrote_it(tmp_pat
         "/World/Props.tint": "SetTint",
         "/World/Props.userProperties:color": "NewColor",
         "/World/Props.userProperties:note": "NewNote",
+        "/World/Spinning.radius": "SetSpinning",
+        "/World/Swinging.radius": "BlockSwinging",
     }
 
 
@@ -218,6 +241,8 @@ def test_reads_of_the_zones_stage_are_recorded(tmp_path: Path) -> None:
         "/World/Pebble",
         "/World/Plane",
         "/World/Props",
+        "/World/Spinning",
+        "/World/Swinging",
     ]
     assert list(reads["properties"]) == [
         "/World/Ball.radius",
@@ -235,6 +260,8 @@ def test_reads_of_the_zones_stage_are_recorded(tmp_path: Path) -> None:
         "/World/Props.tint",
         "/World/Props.userProperties:color",
         "/World/Props.userProperties:note",
+        "/World/Spinning.radius",
+        "/World/Swinging.radius",
     ]
 
 

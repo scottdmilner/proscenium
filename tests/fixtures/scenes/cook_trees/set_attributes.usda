@@ -10,7 +10,8 @@
 # makes it. BlockSizes blocks an array, and BlockMissing an attribute Props doesn't have, so it warns. Anchored's asset
 # path starts with ./, so it's anchored to the zone's file; BareFile's names chair.usda, a file beside it, so it's
 # anchored too, and BareMissing's names no file there, so it's kept as typed. Missing's prim isn't on the zone's stage,
-# so it matches nothing.
+# so it matches nothing. SetSpinning sets Spinning's radius, and BlockSwinging blocks Swinging's, which the Template
+# animates with time samples; each clears its spec's samples, so its value holds at every time.
 
 def NodeTree "Tree"
 {
@@ -229,10 +230,31 @@ def NodeTree "Tree"
         opaque outputs:editableLayer
     }
 
+    def SetAttribute "SetSpinning"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Missing.outputs:editableLayer>
+        string inputs:prims = "/World/Spinning"
+        double inputs:value = 5
+        string props:name = "radius"
+        token props:type = "double"
+        opaque outputs:editableLayer
+    }
+
+    def SetAttribute "BlockSwinging"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetSpinning.outputs:editableLayer>
+        string inputs:prims = "/World/Swinging"
+        token props:mode = "block"
+        string props:name = "radius"
+        opaque outputs:editableLayer
+    }
+
     def NewLayerZoneEnd "ZoneEnd"
     {
         int node:version = 1
-        opaque inputs:layer.connect = </Tree/Missing.outputs:editableLayer>
+        opaque inputs:layer.connect = </Tree/BlockSwinging.outputs:editableLayer>
         opaque outputs:layer
     }
 
