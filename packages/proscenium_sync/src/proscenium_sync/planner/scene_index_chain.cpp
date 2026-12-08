@@ -26,7 +26,7 @@ namespace proscenium {
 namespace {
 
 HdContainerDataSourceHandle ImplicitSurfacesToMesh() {
-  auto toMesh = HdRetainedTypedSampledDataSource<TfToken>::New(HdsiImplicitSurfaceSceneIndexTokens->toMesh);
+  const auto toMesh = HdRetainedTypedSampledDataSource<TfToken>::New(HdsiImplicitSurfaceSceneIndexTokens->toMesh);
   return HdRetainedContainerDataSource::New(HdPrimTypeTokens->cube, toMesh, HdPrimTypeTokens->sphere, toMesh,
                                             HdPrimTypeTokens->cone, toMesh, HdPrimTypeTokens->cylinder, toMesh,
                                             HdPrimTypeTokens->capsule, toMesh, HdPrimTypeTokens->plane, toMesh);

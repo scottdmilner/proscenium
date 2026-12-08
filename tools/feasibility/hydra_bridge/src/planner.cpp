@@ -103,7 +103,7 @@ public:
         // A point instancer's descendants are drawn only as copies of its prototypes, as UsdImaging culls them:
         // its prototype originals (which carry Hydra's piPropagatedPrototypes marker) and anything else under it,
         // such as a prototype it doesn't target, get no objects.
-        auto underPointInstancer = [&](SdfPath path) {
+        const auto underPointInstancer = [&](SdfPath path) {
             for (; !path.IsEmpty() && !path.IsAbsoluteRootPath(); path = path.GetParentPath()) {
                 const PrimRecord *record = table_.Find(path);
                 if (record && (record->pointInstancerPrototype || record->usdTypeName == kPointInstancer)) return true;
@@ -262,7 +262,7 @@ private:
         const ConstantPrimvars constants = OwnConstants(prim);
         // An unimaged prim can lack a purpose; USD's default is Hydra's "geometry".
         const TfToken purpose = prim.purpose.IsEmpty() ? HdRenderTagTokens->geometry : prim.purpose;
-        auto includes = [&](const Destination &destination) {
+        const auto includes = [&](const Destination &destination) {
             const TfTokenVector &purposes = destination.purposes;
             return std::find(purposes.begin(), purposes.end(), purpose) != purposes.end();
         };
@@ -582,7 +582,7 @@ private:
 
     int MaterialIndex(const SdfPath &path) {
         if (path.IsEmpty()) return -1;
-        if (auto found = materials_.find(path); found != materials_.end()) return found->second;
+        if (const auto found = materials_.find(path); found != materials_.end()) return found->second;
         int &index = materials_[path];
         index = -1;
         const PrimRecord *prim = table_.Find(path);

@@ -172,7 +172,7 @@ const std::vector<DrawnCopy>& InstanceResolver::CopiesOf(const PrimRecord& prim,
 
 const std::vector<DrawnCopy>& InstanceResolver::CopiesUnder(  // NOLINT(misc-no-recursion)
     const SdfPath& instancer, const SdfPath& prototypeRoot, int depth) {
-  if (auto found = cache_.find(prototypeRoot); found != cache_.end()) return found->second;
+  if (const auto found = cache_.find(prototypeRoot); found != cache_.end()) return found->second;
   // Inserted before expanding, so a cycle in malformed data ends with no copies. References into an unordered_map
   // survive later insertions.
   std::vector<DrawnCopy>& copies = cache_[prototypeRoot];
