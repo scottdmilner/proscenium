@@ -269,7 +269,7 @@ class CachedDisplay:
         """A holder's track: itself, or a prototype's first, whose mesh prediction it shares (cached_batches.py)."""
         if self.batches is not None and key[0] == "prototype":
             return self.batches.batches[key[1]].tracks[0]  # ty: ignore[invalid-argument-type]
-        return key  # ty: ignore[invalid-return-type]
+        return key  # ty: ignore[invalid-explicit-return]
 
     def _cache(self, time: float, plan: Plan, diff: Any, result: Synchronization) -> None:
         """Add `plan`, at `time`, to the caches, from its diff against the current plan."""

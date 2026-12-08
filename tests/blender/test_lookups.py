@@ -531,9 +531,9 @@ def test_a_manifest_cant_be_changed_through_a_caller(bindings: Bindings, tmp_pat
     with pytest.raises((TypeError, AttributeError)):
         found.record.entries[key("c")] = entries[key("b")]  # ty: ignore[invalid-assignment] - the point: it's read-only
     with pytest.raises((TypeError, AttributeError)):
-        found.record.entries[key("a")].source_entity_paths.append("/Elsewhere")  # ty: ignore[unresolved-attribute]
+        found.record.entries[key("a")].source_entity_paths.append("/Elsewhere")  # ty: ignore[missing-attribute]
     with pytest.raises((TypeError, AttributeError)):
-        found.record.entries[key("a")].dependency_entry_keys.append(key("a"))  # ty: ignore[unresolved-attribute]
+        found.record.entries[key("a")].dependency_entry_keys.append(key("a"))  # ty: ignore[missing-attribute]
     assert ownership.manifest(handle.binding_id) == manifests.read_manifest(bpy.data.collections["Shot"])
 
 

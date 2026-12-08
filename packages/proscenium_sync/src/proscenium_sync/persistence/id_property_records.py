@@ -139,7 +139,7 @@ def _version(schema: Schema[Any], stored: object) -> int | RefusedRecord:
     """
     if not isinstance(stored, Mapping) and not _is_group(stored):
         return _refuse(schema, RefusalReason.UNREADABLE, None, f"stored as {type(stored).__name__}, not a group")
-    version = stored.get(VERSION_KEY)  # ty: ignore[unresolved-attribute] - a Mapping or an IDPropertyGroup
+    version = stored.get(VERSION_KEY)  # ty: ignore[missing-attribute] - a Mapping or an IDPropertyGroup
     if type(version) is not int or version < 1:
         return _refuse(schema, RefusalReason.UNREADABLE, None, f"no {VERSION_KEY} of 1 or more")
     if version > schema.version:

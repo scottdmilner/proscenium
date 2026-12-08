@@ -186,9 +186,9 @@ def main() -> None:
     tree = scene_graph_views.scene_graph_view(VIEW_NAME).prim_tree_view.tree
     assert tree is not None
     world_row_index = tree.row_index(stage.GetPrimAtPath("/World").GetPath())
-    bpy.ops.proscenium.scene_graph_toggle_row(view_name=VIEW_NAME, row_index=world_row_index)  # ty: ignore[unresolved-attribute]
+    bpy.ops.proscenium.scene_graph_toggle_row(view_name=VIEW_NAME, row_index=world_row_index)  # ty: ignore[missing-attribute]
     wide_row_index = tree.row_index(stage.GetPrimAtPath("/World/Wide").GetPath())
-    bpy.ops.proscenium.scene_graph_toggle_row(view_name=VIEW_NAME, row_index=wide_row_index)  # ty: ignore[unresolved-attribute]
+    bpy.ops.proscenium.scene_graph_toggle_row(view_name=VIEW_NAME, row_index=wide_row_index)  # ty: ignore[missing-attribute]
     BenchmarkState.started = time.perf_counter()
     bpy.app.timers.register(_tick, first_interval=0.5)
 

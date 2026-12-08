@@ -72,7 +72,7 @@ class CachedBatch:
 
     @property
     def points(self) -> bpy.types.Mesh:
-        return self.carrier.data  # ty: ignore[invalid-return-type] - a carrier's data is its points
+        return self.carrier.data  # ty: ignore[invalid-explicit-return] - a carrier's data is its points
 
     def content(self) -> tuple[tuple[Any, ...], tuple[float, ...], PrimvarAttributeTypes]:
         """What its tracks share but their mesh: its materials, object color, and primvar attribute types."""
@@ -86,7 +86,7 @@ class CachedBatch:
 def batchable_primvar_types(record: ObjectRecord) -> PrimvarAttributeTypes | None:
     """A copy's primvar attribute types, or None if a point attribute can't hold one of them."""
     found = tuple(sorted((name, attribute_type(value)) for name, value in record["properties"].items()))
-    return None if any(attribute_type_name is None for _, attribute_type_name in found) else found  # ty: ignore[invalid-return-type]
+    return None if any(attribute_type_name is None for _, attribute_type_name in found) else found  # ty: ignore[invalid-explicit-return]
 
 
 def batch_compatibility_key(record: ObjectRecord, materials: Callable[[int], Any]) -> Content | None:

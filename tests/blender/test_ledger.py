@@ -101,7 +101,9 @@ def test_a_change_writes_only_its_entries(bindings: Bindings) -> None:
     runtime.pending_cleanup.set_ledger_entries({}, [key("mesh")])
     assert list(group.keys()) == [key("object")]  # the stored group, changed in place
     assert group[key("object")].to_dict() == kept
-    assert dict(runtime.pending_cleanup.ledger().record.entries).keys() == {key("object")}  # ty: ignore[unresolved-attribute]
+    ledger = runtime.pending_cleanup.ledger()
+    assert isinstance(ledger, LoadedRecord)
+    assert dict(ledger.record.entries).keys() == {key("object")}
 
 
 def test_a_ledger_update_reads_the_ledger_once(bindings: Bindings) -> None:

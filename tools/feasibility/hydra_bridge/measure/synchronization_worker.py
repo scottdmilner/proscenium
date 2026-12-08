@@ -165,7 +165,7 @@ def run_importer(config: dict[str, Any], markers: Markers) -> dict[str, Any]:
 
 def run_prototype(config: dict[str, Any], markers: Markers) -> dict[str, Any]:
     sys.path.insert(0, config["module_dir"])
-    import _hydra_bridge as native  # ty: ignore[unresolved-import] - built into build/hydra-bridge
+    import _hydra_bridge as native  # ty: ignore[import-not-found] - built into build/hydra-bridge
     import batched_display
     import object_display
     from pxr import Usd
@@ -311,7 +311,7 @@ def run_prototype(config: dict[str, Any], markers: Markers) -> dict[str, Any]:
 
 def run_update(scenario: str, time: float, session: SimpleNamespace, stage: Any, done: Any) -> dict[str, Any]:
     """The scenario's edit, then the incremental capture, planning, diff, and update by the diff."""
-    import _hydra_bridge as native  # ty: ignore[unresolved-import] - built into build/hydra-bridge
+    import _hydra_bridge as native  # ty: ignore[import-not-found] - built into build/hydra-bridge
     import batched_display_updates
     import object_display_updates
 

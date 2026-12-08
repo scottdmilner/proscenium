@@ -458,7 +458,7 @@ def _corners(obj: bpy.types.Object) -> list[tuple[float, float, float]]:
     """The corners obj's bounds mesh holds, as application.corners orders them."""
     mesh = obj.data
     assert isinstance(mesh, bpy.types.Mesh)
-    return [tuple(v.co[:]) for v in mesh.vertices]  # ty: ignore[invalid-return-type] - three floats each
+    return [tuple(v.co[:]) for v in mesh.vertices]  # ty: ignore[invalid-explicit-return] - three floats each
 
 
 def _unparent(obj: bpy.types.Object, basis: Matrix) -> None:

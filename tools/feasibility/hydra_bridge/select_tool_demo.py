@@ -18,7 +18,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[2] / "build/hydra-bridge")]
 
-import _hydra_bridge as native  # noqa: E402  # ty: ignore[unresolved-import] - built into build/hydra-bridge
+import _hydra_bridge as native  # noqa: E402  # ty: ignore[import-not-found] - built into build/hydra-bridge
 import batched_display  # noqa: E402
 import bpy  # noqa: E402
 import select_tool  # noqa: E402

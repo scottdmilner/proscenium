@@ -7,7 +7,7 @@ stage_inspect.py before building, so both exchange checks share one inspector.
 """
 
 # stage_inspect.py is copied in by probe_packaging; receive_stage is called by the probe.
-from .stage_inspect import inspect as receive_stage  # noqa: F401  # ty: ignore[unresolved-import]
+from .stage_inspect import inspect as receive_stage  # noqa: F401  # ty: ignore[import-not-found]
 
 events: list[str] = []
 

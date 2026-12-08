@@ -77,7 +77,7 @@ def _row_index(name: str, property_name: str) -> int:
 
 def _jump(row_index: int) -> set[str]:
     """Click the jump button on a row of the view named viewport."""
-    return bpy.ops.proscenium.property_viewer_jump_to_target(view_name="viewport", row_index=row_index)  # ty: ignore[unresolved-attribute]
+    return bpy.ops.proscenium.property_viewer_jump_to_target(view_name="viewport", row_index=row_index)  # ty: ignore[missing-attribute]
 
 
 def _show_ball(name: str, stage: Usd.Stage) -> None:
@@ -100,7 +100,7 @@ def test_registration_adds_only_a_popover_panel_and_unregistration_removes_every
 def test_both_widgets_register_together_and_share_the_display(registered: None) -> None:
     display.register()
     display.unregister()  # the shared display stays registered for the property viewer
-    assert bpy.ops.proscenium.copy_usd_path(usd_path="/World/Ball.radius") == {"FINISHED"}  # ty: ignore[unresolved-attribute]
+    assert bpy.ops.proscenium.copy_usd_path(usd_path="/World/Ball.radius") == {"FINISHED"}  # ty: ignore[missing-attribute]
 
 
 def test_a_view_shows_a_prims_properties_as_rows(registered: None, stage: Usd.Stage) -> None:
@@ -122,7 +122,7 @@ def test_the_triangle_shows_a_relationships_targets(registered: None, stage: Usd
     assert toggle.description(bpy.context, _ButtonProperties("viewport", includes_row)).startswith(
         f"Show the targets of {INCLUDES}."
     )
-    assert bpy.ops.proscenium.property_viewer_toggle_row(view_name="viewport", row_index=includes_row) == {"FINISHED"}  # ty: ignore[unresolved-attribute]
+    assert bpy.ops.proscenium.property_viewer_toggle_row(view_name="viewport", row_index=includes_row) == {"FINISHED"}  # ty: ignore[missing-attribute]
     assert len(_properties("viewport").rows) == BALL_AUTHORED_COUNT + 2
     assert toggle.description(bpy.context, _ButtonProperties("viewport", includes_row)).startswith("Hide")
     assert toggle.description(bpy.context, _ButtonProperties("nowhere", 0)) == ""
@@ -225,7 +225,7 @@ def test_a_targets_jump_button_hands_its_path_to_the_host(registered: None, stag
     property_display.create_view("viewport", _never, None, jumps.append)
     _show_ball("viewport", stage)
     for name in (INCLUDES, "missing"):
-        bpy.ops.proscenium.property_viewer_toggle_row(view_name="viewport", row_index=_row_index("viewport", name))  # ty: ignore[unresolved-attribute]
+        bpy.ops.proscenium.property_viewer_toggle_row(view_name="viewport", row_index=_row_index("viewport", name))  # ty: ignore[missing-attribute]
     property_list = property_viewer_views.property_viewer_view("viewport").property_list_view.live_list()
     assert property_list is not None
     sun_row = property_list.row_index(PropertyRow(INCLUDES, Sdf.Path("/World/Sun")))
@@ -247,7 +247,7 @@ def test_a_targets_jump_button_hands_its_path_to_the_host(registered: None, stag
 def test_without_a_jump_callback_a_jump_does_nothing(registered: None, stage: Usd.Stage) -> None:
     property_display.create_view("viewport", _never)
     _show_ball("viewport", stage)
-    bpy.ops.proscenium.property_viewer_toggle_row(view_name="viewport", row_index=_row_index("viewport", INCLUDES))  # ty: ignore[unresolved-attribute]
+    bpy.ops.proscenium.property_viewer_toggle_row(view_name="viewport", row_index=_row_index("viewport", INCLUDES))  # ty: ignore[missing-attribute]
     target_row = _row_index("viewport", INCLUDES) + 1
     assert _jump(target_row) == {"CANCELLED"}
 

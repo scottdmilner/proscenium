@@ -51,6 +51,13 @@ def _config(handle: BindingHandle) -> BindingConfig:
     return found.config
 
 
+def _entries(handle: BindingHandle) -> list[str]:
+    """The keys of the binding's manifest entries, sorted."""
+    manifest = ownership.manifest(handle.binding_id)
+    assert isinstance(manifest, LoadedRecord)
+    return sorted(manifest.record.entries)
+
+
 def _saved(handle: BindingHandle) -> dict[str, object]:
     """The binding's records and its destination's content, by name: references don't survive a reopen."""
     config = _config(handle)
@@ -233,7 +240,7 @@ def test_undoing_the_removal_restores_the_binding(bindings: Bindings, tmp_path: 
             "config": replace(_config(handle), scene=None),
             "attempt": binding_state.read_last_attempt(destination(handle)),
             "generation": binding_state.read_generation(destination(handle)),
-            "entries": sorted(ownership.manifest(handle.binding_id).record.entries),  # ty: ignore[unresolved-attribute]
+            "entries": _entries(handle),
         }
         undo.push("base")
         bpy.data.collections.remove(bpy.data.collections["Shot"])
@@ -244,7 +251,7 @@ def test_undoing_the_removal_restores_the_binding(bindings: Bindings, tmp_path: 
             "config": replace(_config(handle), scene=None),
             "attempt": binding_state.read_last_attempt(destination(handle)),
             "generation": binding_state.read_generation(destination(handle)),
-            "entries": sorted(ownership.manifest(handle.binding_id).record.entries),  # ty: ignore[unresolved-attribute]
+            "entries": _entries(handle),
         } == saved
         assert _config(handle).scene == _scene()
         assert handle.synchronize(0).state is ResultState.SUCCESS

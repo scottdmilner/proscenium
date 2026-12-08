@@ -179,7 +179,7 @@ def _start_missing_watchers() -> None:
             continue
         override: Any = bpy.context.temp_override(window=window)  # the stubs miss its context manager methods
         with override:
-            bpy.ops.proscenium.watch_list_keys("INVOKE_DEFAULT")  # ty: ignore[unresolved-attribute]
+            bpy.ops.proscenium.watch_list_keys("INVOKE_DEFAULT")  # ty: ignore[missing-attribute]
 
 
 def _schedule_start(delay_seconds: float) -> None:

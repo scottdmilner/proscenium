@@ -268,7 +268,7 @@ def _start_watchers() -> None:
     for window in wm.windows:
         override: Any = bpy.context.temp_override(window=window)  # the stubs miss its context manager methods
         with override:
-            bpy.ops.uilist_demo.watch_right_click("INVOKE_DEFAULT")  # ty: ignore[unresolved-attribute]
+            bpy.ops.uilist_demo.watch_right_click("INVOKE_DEFAULT")  # ty: ignore[missing-attribute]
 
 
 class RightClickList(bpy.types.UIList):
