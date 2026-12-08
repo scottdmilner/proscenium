@@ -21,6 +21,18 @@ from blender_deps import Platform, current_platform
 if TYPE_CHECKING:
     from pathlib import Path
 
+# The sources where the analyzer's undefined-return check reports inside USD's boost.python, on calls to
+# bp::extract<T>(...)(): it can't see the registered converter fill the value they return. The report lands in USD's
+# header, where no NOLINT reaches, so these sources alone run without the check.
+UNDEF_RETURN_FALSE_POSITIVES = frozenset(
+    native_build.ROOT / path
+    for path in (
+        "packages/proscenium_sync/src/proscenium_sync/planner/python_bindings.cpp",
+        "tools/feasibility/hydra_bridge/src/python_views.cpp",
+    )
+)
+WITHOUT_UNDEF_RETURN = "--checks=-clang-analyzer-core.uninitialized.UndefReturn"
+
 
 def _sources(module: native_build.NativeModule) -> list[Path]:
     """The project's C++ sources: top level and one directory down (the bridge's src/, the planner's inspection/)."""
@@ -29,6 +41,9 @@ def _sources(module: native_build.NativeModule) -> list[Path]:
 
 def main() -> int:
     """Run clang-tidy on each project's sources; the exit status, nonzero if any project's run failed."""
+    if missing := sorted(str(path) for path in UNDEF_RETURN_FALSE_POSITIVES if not path.is_file()):
+        sys.stderr.write(f"tools/clang_tidy.py names sources that don't exist: {', '.join(missing)}\n")
+        return 1
     key = current_platform()
     status = 0
     for module in (native_build.PLANNER, native_build.COOK, native_build.HYDRA_BRIDGE):
@@ -49,7 +64,8 @@ def main() -> int:
 
         # One clang-tidy per source, in parallel; each prints its findings once it finishes.
         def tidy(path: Path, command: list[str] = command, env: dict[str, str] = env) -> int:
-            result = subprocess.run([*command, str(path)], check=False, env=env, capture_output=True, text=True)
+            extra = [WITHOUT_UNDEF_RETURN] if path in UNDEF_RETURN_FALSE_POSITIVES else []
+            result = subprocess.run([*command, *extra, str(path)], check=False, env=env, capture_output=True, text=True)
             sys.stdout.write(result.stdout + result.stderr)
             return result.returncode
 

@@ -253,7 +253,7 @@ std::optional<MeshData> BuildMesh(const PrimRecord &prim, const PrimRefs &subset
     work = {};
     if (!prim.mesh) return std::nullopt;  // the planner builds only meshes, so never taken
     const MeshRecord &mesh = *prim.mesh;
-    auto fail = [&](const std::string &message) {
+    const auto fail = [&](const std::string &message) {
         problems.push_back({Severity::Error, "invalid-mesh", prim.hydraPath, message});
         return std::nullopt;
     };
@@ -327,7 +327,7 @@ std::optional<MeshData> BuildMesh(const PrimRecord &prim, const PrimRefs &subset
     for (const PrimvarRecord &primvar : prim.primvars) {
         // Positions are handled above; constants travel with each object, not the shared mesh.
         if (primvar.name == HdTokens->points || primvar.interpolation == HdPrimvarSchemaTokens->constant) continue;
-        auto skip = [&](Severity severity, const char *code, const std::string &why) {
+        const auto skip = [&](Severity severity, const char *code, const std::string &why) {
             problems.push_back({severity, code, prim.hydraPath, "Primvar '" + primvar.name.GetString() + "': " + why});
         };
         const std::string name = BlenderName(primvar);

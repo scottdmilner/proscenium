@@ -28,7 +28,7 @@ public:
 };
 
 HdContainerDataSourceHandle ImplicitSurfacesToMesh() {
-    auto toMesh = HdRetainedTypedSampledDataSource<TfToken>::New(HdsiImplicitSurfaceSceneIndexTokens->toMesh);
+    const auto toMesh = HdRetainedTypedSampledDataSource<TfToken>::New(HdsiImplicitSurfaceSceneIndexTokens->toMesh);
     return HdRetainedContainerDataSource::New(HdPrimTypeTokens->cube, toMesh, HdPrimTypeTokens->sphere, toMesh,
                                               HdPrimTypeTokens->cone, toMesh, HdPrimTypeTokens->cylinder, toMesh,
                                               HdPrimTypeTokens->capsule, toMesh, HdPrimTypeTokens->plane, toMesh);
@@ -91,7 +91,7 @@ SceneIndexGraph::SceneIndexGraph(const UsdStageRefPtr &stage) {
     scene = HdsiNurbsApproximatingSceneIndex::New(scene);
     // Turns __dependencies into dirties, e.g. a cube's size dirtying the points generated from it.
     scene = HdDependencyForwardingSceneIndex::New(scene);
-    auto priorities = std::make_shared<SinglePriority>();
+    const auto priorities = std::make_shared<SinglePriority>();
     batching_ = HdsiPrimTypeNoticeBatchingSceneIndex::New(
         scene,
         HdRetainedContainerDataSource::New(

@@ -10,6 +10,8 @@
 #   Python entry points take them as keyword arguments;
 # - the analyzer's leak check (cplusplus.NewDeleteLeaks), which reports inside USD's TfNotice::Register, whose
 #   registry owns what it allocates; cppcoreguidelines-owning-memory covers the code's own allocations.
+# tools/clang_tidy.py also leaves out the analyzer's undefined-return check for the two sources where it reports inside
+# USD's boost.python, on calls to bp::extract.
 # A NOLINT names its check and says why the code needs the exception.
 Checks: >
   -*,

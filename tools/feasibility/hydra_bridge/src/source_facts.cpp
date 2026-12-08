@@ -207,7 +207,7 @@ HdContainerDataSourceHandle ComputedExtent(const UsdPrim &prim, const TfToken &h
 HdContainerDataSourceHandle SourceInfo(const UsdPrim &prim, const UsdImagingDataSourceStageGlobals &globals) {
     TfTokenVector names;
     std::vector<HdDataSourceBaseHandle> values;
-    auto add = [&](const TfToken &name, HdDataSourceBaseHandle value) {
+    const auto add = [&](const TfToken &name, HdDataSourceBaseHandle value) {
         names.push_back(name);
         values.push_back(std::move(value));
     };
@@ -264,7 +264,7 @@ HdContainerDataSourceHandle SourceInfo(const UsdPrim &prim, const UsdImagingData
         const ScopedFactTiming timing(FactTiming::StrongPurposes);
         const UsdShadeMaterialBindingAPI binding(prim);
         VtTokenArray strong;
-        auto isStrong = [](const UsdRelationship &rel) {
+        const auto isStrong = [](const UsdRelationship &rel) {
             return UsdShadeMaterialBindingAPI::GetMaterialBindingStrength(rel) ==
                    UsdShadeTokens->strongerThanDescendants;
         };

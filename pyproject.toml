@@ -28,7 +28,7 @@ stubs = [
 ]
 lint = [
     "clang-format>=23.1.5",  # clang-format and clang-tidy check the C++ (pre-commit)
-    "clang-tidy>=22.1.8",
+    "clang-tidy>=23.1.6",
     "import-linter[ui]>=2.17",  # ui: `import-linter explore` (the import graph in a browser)
     "pre-commit>=4.7.0",
     "ruff>=0.17.6",

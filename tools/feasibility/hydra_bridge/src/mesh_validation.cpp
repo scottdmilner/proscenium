@@ -124,11 +124,11 @@ RejectedFaces FacesBlenderDeletes(const PxOsdMeshTopology &topology) {
         if (rejected.drop[face]) continue;
         auto seed = static_cast<size_t>(counts[face]);
         for (size_t corner = offsets[face]; corner < offsets[face + 1]; ++corner)
-            seed ^= std::hash<int>()(sorted[corner]) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+            seed ^= std::hash<int>()(sorted[corner]) + 0x9e3779b9 + (seed << 6U) + (seed >> 2U);
         keyed.emplace_back(seed, face);
     }
     std::sort(keyed.begin(), keyed.end());
-    auto same = [&](size_t a, size_t b) {
+    const auto same = [&](size_t a, size_t b) {
         return std::equal(sorted.cbegin() + static_cast<std::ptrdiff_t>(offsets[a]),
                           sorted.cbegin() + static_cast<std::ptrdiff_t>(offsets[a + 1]),
                           sorted.cbegin() + static_cast<std::ptrdiff_t>(offsets[b]),
