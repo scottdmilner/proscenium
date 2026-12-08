@@ -250,6 +250,7 @@ Each node reports its own errors and warnings on itself.
 - An error in a chain stops it: the zone gives no layer out, the nodes after the one with the error don't run, and the zone's end warns, naming it. A layer with an edit missing never reaches a stage as if it were whole. A muted node isn't an error: it stays on its chain and passes its Editable Layer through.
 - Composition errors (`UsdStage::GetCompositionErrors`), such as an unresolved asset path or a relocate USD rejects, are reported on the node that authored the arc ([Provenance](#provenance)). An arc in a file the tree reads reports on the Layer from File node or Substitution Zone begin that reads it.
 - Verification warnings from a Stage Output's stage are reported on the node whose edit is hidden ([The Zone's Stage](#the-zones-stage)).
+- A warning one node's edit causes about another node's edit is reported on the node whose edit it concerns, not on the node that ran: a default opinion a later node of its chain replaces warns on the node that authored it (`replaced-edit`, [Provenance](#provenance)). Both nodes are on one zone's chain, which cooks as one, so the warning is made and dropped with the zone's cook.
 - Write refuses while any node that some Stage Output depends on has an error, so a file never holds a result with an edit missing. Errors on nodes with no path of links to a Stage Output don't block Write.
 
 ### Provenance

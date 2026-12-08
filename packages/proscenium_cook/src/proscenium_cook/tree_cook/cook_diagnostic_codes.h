@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <string_view>
 
 namespace proscenium {
 
@@ -14,6 +15,12 @@ namespace proscenium {
 class DiagnosticCode {
  public:
   [[nodiscard]] constexpr const char* name() const { return name_; }
+
+  // Codes compare by name: a code two node types share, such as missing-path, is a constant of each.
+  [[nodiscard]] friend constexpr bool operator==(const DiagnosticCode& a, const DiagnosticCode& b) {
+    return std::string_view(a.name_) == std::string_view(b.name_);
+  }
+  [[nodiscard]] friend constexpr bool operator!=(const DiagnosticCode& a, const DiagnosticCode& b) { return !(a == b); }
 
   // an end its begin's chain doesn't reach
   static const DiagnosticCode kBrokenChain;
