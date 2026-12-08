@@ -17,6 +17,7 @@ Environment variables:
 | `BLENDER` | Path to the Blender binary for the isolated layer's binary runs. Without it, the platform default install path is tried. |
 | `PROSCENIUM_REQUIRE_BLENDER` | Binary runs fail, rather than skip, when no binary is found. Set in CI. |
 | `PROSCENIUM_ALAB_ROOT` | [ALab example production scene](https://dpel.aswf.io/alab/) checkout location. Tests marked `alab` are skipped without it. |
+| `PROSCENIUM_TEST_TEMP_ROOT` | The directory the tests' temporary files go under: pytest's `tmp_path` directories and the throwaway Blender user dirs. It is created if missing. Unset, they go in the system's temp dir. Point it at a directory excluded from on-access virus scanning: deleting a run's files is several times slower when each deletion is scanned. Each worktree has its own `.env`, so set it in each worktree's `.env`, or in the shell's profile. |
 | `PROSCENIUM_TEST_SLOTS` | The number of [CPU slots](#cpu-slots) that every session on the machine shares. The default is the P-core count, or on a processor without core types the physical cores, as xdist's `-n auto` counts them. `0` turns the pool off, so tests run with no thread limits. |
 
 Variables can also be set in a `.env` file at the repository root (gitignored; copy `.env.example`). The root conftest loads it; variables already set in the environment take precedence.
@@ -96,6 +97,7 @@ tests/
 - Marks each test with its layer, so `-m bpy_free` selects `tests/bpy_free/` without per-test markers.
 - Skips `alab` tests without `PROSCENIUM_ALAB_ROOT`.
 - Points `BLENDER_USER_RESOURCES` at a temporary dir per worker, so neither the wheel nor any Blender subprocess touches the developer's real Blender configuration.
+- With `PROSCENIUM_TEST_TEMP_ROOT` set, makes that directory pytest's temp root (`PYTEST_DEBUG_TEMPROOT`) and the Blender user dir's parent.
 - Loads `support/cpu_slots.py`, which holds each test's [CPU slots](#cpu-slots) and sets its thread limit.
 
 ### `bpy_free/`
