@@ -8,7 +8,14 @@
 #include <pxr/pxr.h>
 #include <pxr/usd/sdf/valueTypeName.h>
 
+#include <string>
+#include <vector>
+
 namespace proscenium {
+
+// The socket types, by their role-less names, such as float3: the list the type menus and front ends are checked
+// against (tests/bpy_free/test_cook_node_definitions.py, tests/blender/test_cook_value_sockets.py).
+std::vector<std::string> SocketTypeNames();
 
 // The socket type of a USD value type's name, with any role dropped: float3 for color3f, asset for asset. Empty for a
 // name that isn't a value type a socket carries: an unknown name, an array, opaque, or a family no node takes yet.

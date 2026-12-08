@@ -14,7 +14,7 @@ import bpy
 from pxr import Sdf
 
 import proscenium_cook
-from proscenium.interface import cook_node_types, cook_panel, cook_tree_layer
+from proscenium.interface import cook_node_types, cook_panel, cook_tree_layer, cook_value_sockets
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -63,6 +63,24 @@ def _chain(tree: Any, *names: str) -> list[Any]:
     output = _node(tree, "StageOutput", "Out")
     tree.links.new(_socket(end.outputs, "layer"), _socket(output.inputs, "layer"))
     return nodes
+
+
+# Every socket type has a Blender socket
+
+# The socket types no Blender socket holds, which get the unsupported socket: it takes links but no value.
+NO_BLENDER_SOCKET = {"int4"}
+
+
+def test_every_socket_type_has_a_blender_socket_but_the_listed_ones() -> None:
+    socket_types = proscenium_cook.socket_value_types()
+    missing = {name for name in socket_types if cook_value_sockets.socket_idname(name) is None}
+    assert missing == NO_BLENDER_SOCKET
+
+
+def test_every_blender_socket_row_is_a_type_the_tree_authors() -> None:
+    # A row no socket type maps to, such as one left behind by a type the cook dropped, fails here.
+    authored = {proscenium_cook.tree_value_type(name) for name in proscenium_cook.socket_value_types()}
+    assert set(cook_value_sockets._SOCKETS) <= authored  # noqa: SLF001 - the table itself is what's checked
 
 
 # A socket follows its node's Type

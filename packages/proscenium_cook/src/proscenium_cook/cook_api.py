@@ -49,6 +49,11 @@ def link_problem(
     return problem or None
 
 
+def socket_value_types() -> tuple[str, ...]:
+    """The cook's value socket types, by their role-less names, such as float3: every type a value socket carries."""
+    return tuple(tree_cook.socket_value_types())
+
+
 def tree_value_type(type_name: str) -> str | None:
     """The value type a tree stores a value of type_name with; None when no value socket carries type_name.
 

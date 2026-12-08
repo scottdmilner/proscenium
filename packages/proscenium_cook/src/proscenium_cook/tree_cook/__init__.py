@@ -7,13 +7,22 @@ It loads only into a process that already has that library. Its names are the pa
 # registers the Python converters for USD types that _cook's arguments will use.
 from pxr import Usd  # noqa: F401
 
-from ._cook import NodeDefinitions, TreeCook, diagnostic_codes, prim_name_from_node_id, tree_value_type, usd_version
+from ._cook import (
+    NodeDefinitions,
+    TreeCook,
+    diagnostic_codes,
+    prim_name_from_node_id,
+    socket_value_types,
+    tree_value_type,
+    usd_version,
+)
 
 __all__ = [
     "NodeDefinitions",
     "TreeCook",
     "diagnostic_codes",
     "prim_name_from_node_id",
+    "socket_value_types",
     "tree_value_type",
     "usd_version",
 ]

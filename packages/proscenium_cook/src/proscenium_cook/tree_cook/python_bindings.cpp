@@ -45,8 +45,19 @@ std::string PrimName(const std::string& nodeId) {
 // The value type a tree stores a value of typeName with (value_types.h): float3 for color3f, since a role is dropped,
 // and string for asset; "" when no value socket carries typeName.
 std::string TreeType(const std::string& typeName) {
-  const SdfValueTypeName socketType = SocketValueType(TfToken(typeName));
-  return socketType ? TreeValueType(socketType).GetAsToken().GetString() : std::string();
+  return Guarded([&] {
+    const SdfValueTypeName socketType = SocketValueType(TfToken(typeName));
+    return socketType ? TreeValueType(socketType).GetAsToken().GetString() : std::string();
+  });
+}
+
+// The socket types, by their role-less names (value_types.h).
+bp::list SocketTypes() {
+  return Guarded([] {
+    bp::list names;
+    for (const std::string& name : SocketTypeNames()) names.append(name);
+    return names;
+  });
 }
 
 std::shared_ptr<NodeDefinitions> LoadNodeDefinitions(const std::string& path) {
@@ -147,6 +158,7 @@ PXR_BOOST_PYTHON_MODULE(_cook) {
   bp::def("diagnostic_codes", &DiagnosticCodes);
   bp::def("prim_name_from_node_id", &PrimName, (bp::arg("node_id")));
   bp::def("tree_value_type", &TreeType, (bp::arg("type_name")));
+  bp::def("socket_value_types", &SocketTypes);
   bp::class_<NodeDefinitions, std::shared_ptr<NodeDefinitions>, bp::noncopyable>("NodeDefinitions", bp::no_init)
       .def("__init__", bp::make_constructor(&LoadNodeDefinitions))
       .def("type_names", &TypeNames)

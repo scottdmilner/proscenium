@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from pxr import Sdf
 
 import proscenium_cook
 from fixtures.scenes import Scene, copy_scene
@@ -32,6 +33,40 @@ def test_shipped_definitions_match_the_registry() -> None:
         "Value",
         "Viewer",
     ]
+
+
+def _type_menu(type_name: str) -> list[str]:
+    """A shipped definition's Type menu. The caller needn't hold the layer: the tokens are copied out."""
+    layer = Sdf.Layer.FindOrOpen(str(SHIPPED_DEFINITIONS))
+    return [str(token) for token in layer.GetAttributeAtPath(f"/{type_name}.props:type").allowedTokens]
+
+
+def test_values_type_menu_is_every_socket_type() -> None:
+    # A socket type the cook adds is offered by Value, so the list it keeps and the menu can't drift apart.
+    assert _type_menu("Value") == list(proscenium_cook.socket_value_types())
+
+
+def test_set_attributes_type_menu_is_every_socket_type_then_every_role_of_one() -> None:
+    socket_types = proscenium_cook.socket_value_types()
+    menu = _type_menu("SetAttribute")
+    assert menu[: len(socket_types)] == list(socket_types)
+    # Then each role USD gives a socket type, such as color3f for float3, once: a role left out, or listed twice, fails.
+    roles = menu[len(socket_types) :]
+    assert len(roles) == len(set(roles))
+    assert set(roles) == _roles_of(socket_types)
+
+
+def _roles_of(socket_types: tuple[str, ...]) -> set[str]:
+    """Every USD value type with a role whose stored type is one of socket_types, such as color3f and point3f."""
+    names = (getattr(Sdf.ValueTypeNames, name) for name in dir(Sdf.ValueTypeNames))
+    return {
+        str(value)
+        for value in names
+        if isinstance(value, Sdf.ValueTypeName)
+        and value.role
+        and not value.isArray
+        and proscenium_cook.tree_value_type(str(value)) in socket_types
+    }
 
 
 def test_definitions_without_implementations_are_refused(tmp_path: Path) -> None:

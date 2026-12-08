@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <string>
+#include <vector>
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -25,6 +26,8 @@ constexpr std::array kSocketTypeNames{
 };
 
 }  // namespace
+
+std::vector<std::string> SocketTypeNames() { return {kSocketTypeNames.begin(), kSocketTypeNames.end()}; }
 
 SdfValueTypeName SocketValueType(const TfToken& typeName) {
   const SdfValueTypeName type = SdfSchema::GetInstance().FindType(typeName);

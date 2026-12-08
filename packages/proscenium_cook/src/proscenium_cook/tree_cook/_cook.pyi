@@ -14,6 +14,9 @@ def prim_name_from_node_id(node_id: str) -> str: ...
 # asset; "" when no value socket carries type_name (value_types.h).
 def tree_value_type(type_name: str) -> str: ...
 
+# The socket types, by their role-less names, such as float3 (value_types.h).
+def socket_value_types() -> list[str]: ...
+
 class NodeDefinitions:
     """Every node type's definition, from a node definitions file (node_definitions.h).
 
