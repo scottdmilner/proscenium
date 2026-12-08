@@ -20,6 +20,7 @@
 
 #include "revision_cached_container.h"
 #include "source_facts.h"
+#include "translators/translators.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -154,6 +155,10 @@ HdContainerDataSourceHandle SourceInfoSceneIndex::Added(const UsdPrim& prim, boo
         if (const HdContainerDataSourceHandle info = SourceInfo(prim, imaged, *self->globals_))
           overlay(HdRetainedContainerDataSource::New(SourceInfoTokens::Schema(), info));
         if (!imaged) overlay(UsdImagingDataSourcePrim::New(prim.GetPath(), prim, *self->globals_));
+        // Hydra's own data that a translator reads, where Hydra never flags it as time-varying, so a time change
+        // dirties it like the rest: SetTime dirties every flagged locator.
+        for (const HdDataSourceLocator& locator : TranslatorUnflaggedTimeVarying(prim))
+          self->globals_->FlagAsTimeVarying(prim.GetPath(), locator);
         if (ComputesExtent(prim) && !UsdGeomBoundable(prim).GetExtentAttr().HasAuthoredValue()) {
           overlay(ComputedExtent(prim, self->time_));
           if (ComputedExtentVaries(prim))

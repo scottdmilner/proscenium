@@ -55,7 +55,7 @@ struct PrimRecord {
   std::optional<PXR_NS::VtInt64Array> pointIds;            // source-info filter: a point instancer's authored ids
   std::optional<PXR_NS::GfMatrix4d> flattenedWorldMatrix;  // flattened
   std::optional<PXR_NS::GfRange3d> extent;                 // local
-  std::vector<PrimvarRecord> primvars;                     // the snapshot's, PlannedPrimvars() only
+  std::vector<PrimvarRecord> primvars;                     // the snapshot's
   std::optional<InstancedByRecord> instancedBy;
   std::optional<InstancerRecord> instancer;
 

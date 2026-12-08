@@ -3,6 +3,7 @@
 // content table, giving each copy its content index and diagnostics. Nothing here names a schema.
 #pragma once
 
+#include <pxr/base/tf/token.h>
 #include <pxr/pxr.h>
 #include <pxr/usd/sdf/path.h>
 
@@ -34,6 +35,12 @@ struct Translation {
   // object holds no data, as an empty marker's doesn't, so its partition has no data resource.
   std::vector<int> contentIndices;
   std::vector<TranslatorDiagnostic> diagnostics;
+};
+
+// The schemas a capture copies for each prim of one Hydra type, beside the pipeline's.
+struct CapturedSchemas {
+  PXR_NS::TfToken hydraPrimType;
+  PXR_NS::TfTokenVector schemas;
 };
 
 constexpr std::size_t kBoundsSize = 6;  // (min x, min y, min z, max x, max y, max z)

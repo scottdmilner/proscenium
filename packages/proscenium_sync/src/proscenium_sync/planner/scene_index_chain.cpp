@@ -2,7 +2,6 @@
 
 #include <pxr/base/work/loops.h>
 #include <pxr/imaging/hd/dependencyForwardingSceneIndex.h>
-#include <pxr/imaging/hd/primvarsSchema.h>
 #include <pxr/imaging/hd/retainedDataSource.h>
 #include <pxr/imaging/hd/tokens.h>
 #include <pxr/imaging/hdsi/extComputationPrimvarPruningSceneIndex.h>
@@ -34,30 +33,17 @@ HdContainerDataSourceHandle ImplicitSurfacesToMesh() {
 
 // A new prim container holding a frozen copy of each planned schema the prim has, and nothing else. HdMakeStaticCopy
 // samples every value at the chain's current time into retained data sources, so the copy no longer reads the stage.
-HdContainerDataSourceHandle CopyPlannedSchemas(const HdContainerDataSourceHandle& source) {
+// Its arrays are the chain's own, shared copy-on-write. An indexed primvar lists only its unflattened values and
+// indices, so it is copied without flattening.
+HdContainerDataSourceHandle CopyPlannedSchemas(const TfToken& primType, const HdContainerDataSourceHandle& source) {
   if (!source) return nullptr;
   TfTokenVector names;
   std::vector<HdDataSourceBaseHandle> copies;
-  for (const TfToken& name : PlannedSchemas()) {
+  for (const TfToken& name : PlannedSchemas(primType)) {
     if (const HdDataSourceBaseHandle schema = source->Get(name)) {
       names.push_back(name);
       copies.push_back(HdMakeStaticCopy(schema));
     }
-  }
-  // Only the planned primvars, so no prim's geometry is copied before planning reads it.
-  TfTokenVector primvarNames;
-  std::vector<HdDataSourceBaseHandle> primvarCopies;
-  const HdPrimvarsSchema primvars = HdPrimvarsSchema::GetFromParent(source);
-  for (const TfToken& name : primvars ? PlannedPrimvars() : TfTokenVector()) {
-    if (const HdContainerDataSourceHandle primvar = primvars.GetPrimvar(name).GetContainer()) {
-      primvarNames.push_back(name);
-      primvarCopies.push_back(HdMakeStaticCopy(primvar));
-    }
-  }
-  if (!primvarNames.empty()) {
-    names.push_back(HdPrimvarsSchema::GetSchemaToken());
-    copies.push_back(
-        HdRetainedContainerDataSource::New(primvarNames.size(), primvarNames.data(), primvarCopies.data()));
   }
   return HdRetainedContainerDataSource::New(names.size(), names.data(), copies.data());
 }
@@ -159,7 +145,7 @@ SnapshotPtr SceneIndexChain::Capture(UsdTimeCode time) {
       const TfDiagnosticCollector::ScopedSource source(paths[i]);
       const TfErrorMark mark;
       const HdSceneIndexPrim prim = terminal_->GetPrim(paths[i]);
-      entries[i] = {paths[i], prim.primType, CopyPlannedSchemas(prim.dataSource)};
+      entries[i] = {paths[i], prim.primType, CopyPlannedSchemas(prim.primType, prim.dataSource)};
       HarvestErrors(mark, paths[i], errors[i]);
     }
   });

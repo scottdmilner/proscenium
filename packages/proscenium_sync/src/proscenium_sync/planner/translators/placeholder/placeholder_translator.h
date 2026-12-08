@@ -5,7 +5,11 @@
 
 #include <pxr/base/tf/token.h>
 #include <pxr/base/vt/array.h>
+#include <pxr/imaging/hd/dataSource.h>
+#include <pxr/imaging/hd/dataSourceLocator.h>
 #include <pxr/pxr.h>
+#include <pxr/usd/usd/prim.h>
+#include <pxr/usdImaging/usdImaging/dataSourceStageGlobals.h>
 
 #include <cstddef>
 #include <string>
@@ -26,8 +30,17 @@ struct PlaceholderTranslator {
   static constexpr const char* kName = "placeholder";
   static constexpr bool kBatches = false;
 
-  // The schemas a capture copies for placeholders, beside the pipeline's.
-  static const PXR_NS::TfTokenVector& Schemas();
+  // None beside the pipeline's: a placeholder reads only its bounds and type.
+  static const std::vector<CapturedSchemas>& Schemas();
+
+  // A placeholder adds no source facts and reads nothing Hydra leaves unflagged.
+  static PXR_NS::HdContainerDataSourceHandle SourceFacts(const PXR_NS::UsdPrim& /*prim*/,
+                                                         const PXR_NS::UsdImagingDataSourceStageGlobals& /*globals*/,
+                                                         const PXR_NS::HdDataSourceLocator& /*at*/) {
+    return nullptr;
+  }
+  static bool FactReadsProperty(const PXR_NS::UsdPrim& /*prim*/, const PXR_NS::TfToken& /*property*/) { return false; }
+  static PXR_NS::HdDataSourceLocatorSet UnflaggedTimeVarying(const PXR_NS::UsdPrim& /*prim*/) { return {}; }
 
   // Each copy's placeholder: its bounds, at the next index, or with none, a marker, whose object holds no data.
   static Translation Translate(const std::vector<TranslatorCopy>& copies, Contents& to);

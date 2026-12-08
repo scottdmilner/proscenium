@@ -6,7 +6,10 @@
 //   Contents      its content table's type, which TranslatorContents holds
 //   kName         its name, which its builder in Python names too
 //   kBatches      whether its copies can be batched as instances of one prototype
-//   Schemas()     the schemas a capture copies for it, beside the pipeline's
+//   Schemas()     the schemas a capture copies for it, beside the pipeline's, per Hydra prim type
+//   SourceFacts(prim, globals, at)     what the source-info filter adds for it, read from USD; null for none
+//   FactReadsProperty(prim, property)  whether one of its facts for the prim reads the property
+//   UnflaggedTimeVarying(prim)         Hydra's locators it reads that may vary at the prim but Hydra never flags
 //   Translate(copies, contents)  each copy's content index, -1 for none, and its diagnostics
 //   Count(contents)              how many contents its table holds
 //   Bounds(contents, index)      a content's local bounds, as the stub application layer draws them

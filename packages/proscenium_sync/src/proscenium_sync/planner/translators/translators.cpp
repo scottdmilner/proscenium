@@ -8,6 +8,8 @@
 #include <string>
 #include <tuple>
 #include <type_traits>
+#include <utility>
+#include <vector>
 
 #include "translator_contents.h"
 
@@ -53,16 +55,52 @@ Translator ChooseTranslator(const PrimRecord& prim) {
                                                       : TranslatorOf<PlaceholderTranslator>();
 }
 
-const TfTokenVector& TranslatorSchemas() {
-  static const TfTokenVector schemas = [] {
-    TfTokenVector all;
-    for (const Translator translator : kTranslators)
-      for (const TfToken& schema :
-           Visit(translator, [](auto listed) -> const TfTokenVector& { return decltype(listed)::Schemas(); }))
-        if (std::find(all.begin(), all.end(), schema) == all.end()) all.push_back(schema);
+const SchemasByPrimType& TranslatorSchemas() {
+  static const SchemasByPrimType schemas = [] {
+    SchemasByPrimType all;
+    for (const Translator translator : kTranslators) {
+      Visit(translator, [&](auto listed) {
+        for (const CapturedSchemas& captured : decltype(listed)::Schemas()) {
+          TfTokenVector& listedSchemas = all[captured.hydraPrimType];
+          for (const TfToken& schema : captured.schemas)
+            if (std::find(listedSchemas.begin(), listedSchemas.end(), schema) == listedSchemas.end())
+              listedSchemas.push_back(schema);
+        }
+        return 0;
+      });
+    }
     return all;
   }();
   return schemas;
+}
+
+void AppendTranslatorSourceFacts(const UsdPrim& prim, const UsdImagingDataSourceStageGlobals& globals,
+                                 const HdDataSourceLocator& facts, TfTokenVector& names,
+                                 std::vector<HdDataSourceBaseHandle>& values) {
+  for (const Translator translator : kTranslators) {
+    Visit(translator, [&](auto listed) {
+      using Listed = decltype(listed);
+      static const TfToken name(Listed::kName);
+      if (HdContainerDataSourceHandle own = Listed::SourceFacts(prim, globals, facts.Append(name))) {
+        names.push_back(name);
+        values.push_back(std::move(own));
+      }
+      return 0;
+    });
+  }
+}
+
+bool TranslatorFactReadsProperty(const UsdPrim& prim, const TfToken& property) {
+  return std::any_of(kTranslators.begin(), kTranslators.end(), [&](Translator translator) {
+    return Visit(translator, [&](auto listed) { return decltype(listed)::FactReadsProperty(prim, property); });
+  });
+}
+
+HdDataSourceLocatorSet TranslatorUnflaggedTimeVarying(const UsdPrim& prim) {
+  HdDataSourceLocatorSet locators;
+  for (const Translator translator : kTranslators)
+    locators.insert(Visit(translator, [&](auto listed) { return decltype(listed)::UnflaggedTimeVarying(prim); }));
+  return locators;
 }
 
 Translation Translate(Translator translator, const std::vector<TranslatorCopy>& copies, TranslatorContents& to) {

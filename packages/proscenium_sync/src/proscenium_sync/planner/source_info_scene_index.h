@@ -8,6 +8,8 @@
 //   instancing.h).
 // - For an imageable prim, its authored guide, proxy, and render visibility (UsdGeomVisibilityAPI is not imaged), as
 //   UsdImaging attribute data sources, so animated opinions read at the chain's time.
+// - What each schema translator adds (translators.h): its source facts, and Hydra's own data it reads that Hydra never
+//   flags as time-varying, which the filter flags for it.
 // Prims inside prototypes are read at their stage paths (/__Prototype_N/...), and their facts propagate with them.
 // It runs right after the stage scene index (UsdImagingCreateSceneIndices' overrides callback), where paths are still
 // USD paths. Its containers read USD when built, at the chain's current time, and are rebuilt when their prim is

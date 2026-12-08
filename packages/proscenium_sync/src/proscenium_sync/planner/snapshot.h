@@ -18,11 +18,11 @@
 
 namespace proscenium {
 
-// The schemas a capture copies, the only ones planning reads.
-const PXR_NS::TfTokenVector& PlannedSchemas();
-// The primvars a capture copies, out of each prim's primvars schema: a native instancer's instance transforms, and a
-// point instancer's per-point translations, rotations, and scales.
-const PXR_NS::TfTokenVector& PlannedPrimvars();
+// The schemas a capture copies for a prim of Hydra type `hydraPrimType`, the only ones planning reads: the pipeline's
+// for every prim, an instancer's primvars (its instances' transforms and their constant primvars, which Hydra's
+// instance aggregation moves onto it), and each translator's for the type. Each schema is copied whole, so no other
+// prim's primvars, such as curves' points or the constant primvars Hydra's flattening gives every prim, are copied.
+const PXR_NS::TfTokenVector& PlannedSchemas(const PXR_NS::TfToken& hydraPrimType);
 
 struct Snapshot {
   PXR_NS::UsdTimeCode timeCode;

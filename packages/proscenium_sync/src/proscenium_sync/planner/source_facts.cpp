@@ -17,6 +17,8 @@
 
 #include <vector>
 
+#include "translators/translators.h"
+
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
@@ -117,6 +119,7 @@ HdContainerDataSourceHandle SourceInfo(const UsdPrim& prim, bool imaged,
                                                         HdDataSourceLocator(SourceInfoTokens::Schema(), purpose)));
     }
   }
+  AppendTranslatorSourceFacts(prim, globals, HdDataSourceLocator(SourceInfoTokens::Schema()), names, values);
   if (names.empty()) return nullptr;
   return HdRetainedContainerDataSource::New(names.size(), names.data(), values.data());
 }
@@ -131,7 +134,7 @@ bool FactReadsProperty(const UsdPrim& prim, const TfToken& property) {
       property == UsdGeomTokens->renderVisibility || property == UsdGeomTokens->xformOpOrder)
     return true;
   if (property == UsdGeomTokens->ids && prim.IsA<UsdGeomPointInstancer>()) return true;
-  return ComputesExtent(prim);
+  return ComputesExtent(prim) || TranslatorFactReadsProperty(prim, property);
 }
 
 HdContainerDataSourceHandle ComputedExtent(const UsdPrim& prim, UsdTimeCode time) {

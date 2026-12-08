@@ -8,13 +8,18 @@
 #pragma once
 
 #include <pxr/base/tf/token.h>
+#include <pxr/imaging/hd/dataSource.h>
+#include <pxr/imaging/hd/dataSourceLocator.h>
 #include <pxr/pxr.h>
+#include <pxr/usd/usd/prim.h>
+#include <pxr/usdImaging/usdImaging/dataSourceStageGlobals.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -54,8 +59,24 @@ const char* TranslatorName(Translator translator);
 // The translator of a drawn gprim: the mesh translator's for a Hydra mesh, else the fallback's.
 Translator ChooseTranslator(const PrimRecord& prim);
 
-// Every translator's schemas, each once, which the snapshot copies beside the pipeline's.
-const PXR_NS::TfTokenVector& TranslatorSchemas();
+// Every translator's schemas for a prim of each Hydra type, each once, which the snapshot copies beside the
+// pipeline's. A type with none isn't listed.
+using SchemasByPrimType = std::unordered_map<PXR_NS::TfToken, PXR_NS::TfTokenVector, PXR_NS::TfToken::HashFunctor>;
+const SchemasByPrimType& TranslatorSchemas();
+
+// What the source-info filter adds for translators (source_info_scene_index.h), which reads USD for what Hydra drops.
+// - Each translator's source facts for `prim`, appended to `names` and `values` as a container under the
+//   translator's name, inside the filter's container at `facts`. Facts that can vary are UsdImaging attribute data
+//   sources on `globals`, under their locators, so they read at its time and flag themselves time-varying.
+void AppendTranslatorSourceFacts(const PXR_NS::UsdPrim& prim, const PXR_NS::UsdImagingDataSourceStageGlobals& globals,
+                                 const PXR_NS::HdDataSourceLocator& facts, PXR_NS::TfTokenVector& names,
+                                 std::vector<PXR_NS::HdDataSourceBaseHandle>& values);
+// - Whether a translator's fact for `prim` reads its `property`, so the filter dirties the fact on an edit to it,
+//   which Hydra doesn't notice.
+bool TranslatorFactReadsProperty(const PXR_NS::UsdPrim& prim, const PXR_NS::TfToken& property);
+// - The locators of Hydra's own data on `prim` that translators read and that may vary over time, but that Hydra never
+//   flags as time-varying, so the filter flags them and a time change dirties them.
+PXR_NS::HdDataSourceLocatorSet TranslatorUnflaggedTimeVarying(const PXR_NS::UsdPrim& prim);
 
 // The translator's content for `copies`, which are all of the plan's for that translator, in source order, added to
 // its table in `to`. Throws std::logic_error for a translation that doesn't match its copies and table: a content

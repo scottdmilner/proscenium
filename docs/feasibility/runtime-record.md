@@ -1969,6 +1969,26 @@ Before these runs, both trees' measure scripts got one fix: they put only `src/`
 - **Memory is unchanged.** The plan added 6 MB to the heap at first and 4 MB again in both trees. The first synchronization's undo push was 300 MB in both, and the three held plans freed 11 MB in both when released.
 - **Not measured:** a quiet machine, `updates-N`, Linux and Windows.
 
+### Mesh content in the snapshot (M8 Phase B)
+
+What B2's capture of mesh content costs ([M8 plan](../plans/M08-geometry.md#phase-b-log)): a mesh's topology, subdivision settings, `doubleSided`, and every primvar, a GeomSubset's element type and indices, and an instancer's primvars, which the planner doesn't read yet. The baseline is the branch's base, `m08-geometry` at `5bb12b5`, built from its own sources in a separate tree. The two were measured alternately in one session, in two rounds of `measure/evaluation_cost.py --scenes alab --repeats 3` each, in the binary (Blender 5.2.2) on an Apple M1 Max with 32 GB, on AC power (2026-11-25), at a load average of 16 to 20 when each run began. Each value is a median over three processes, with its range.
+
+| ALab | B2, round 1 | B2, round 2 | Base, round 1 | Base, round 2 |
+|---|---|---|---|---|
+| Capture, first (ms) | 173 (162–277) | 211 (190–260) | 87 (80–105) | 81 (78–218) |
+| Capture, again (ms) | 142 (137–149) | 171 (149–328) | 81 (73–88) | 83 (75–98) |
+| The snapshot, held once the chain is released (MB) | 430 (430–431) | 430 (429–431) | 16 (16–16) | 17 (16–17) |
+| Planning, first (ms) | 28 (27–28) | 34 (28–38) | 26 (24–33) | 24 (22–30) |
+| Planning, again (ms) | 21 (20–21) | 24 (21–31) | 19 (18–19) | 19 (18–20) |
+| Dropping the snapshot and plan, again (ms) | 48 (45–51) | 57 (54–63) | 37 (35–41) | 35 (34–36) |
+| Peak footprint (MB) | 791 (789–792) | 794 (793–859) | 366 (366–369) | 368 (368–369) |
+
+**Findings:**
+- **Capture took about 60 to 90 ms more,** 142 to 211 ms against 81 to 87 ms, still under the bridge's 0.46 s with mesh content (M6). How much of the increase is reading the mesh data and how much is the time-varying checks wasn't settled: a run without the checks ran at a load average of up to 57 and came out slower than with them.
+- **The snapshot holds 414 MB more,** 430 MB against 16 MB, under the bridge's 904 MB plan. USD's arrays for ALab's 3,945 meshes total about 795 MB at time 1004, counted once per prototype mesh with `UsdGeomMesh` and `UsdGeomPrimvar` (points 91 MB, face indices 120 MB and counts 30 MB, normals 89 MB, primvars 257 MB and their indices 208 MB). One run with `USDC_ENABLE_ZERO_COPY_ARRAYS=0` held 893 MB. So, by that one run, about 480 MB of the arrays reach the snapshot as zero-copy views into the crate files' mapped pages, which the heap doesn't count. That the snapshot holds USD's own arrays rather than copies is an inference from these totals, not checked array by array.
+- **Planning took 2 to 10 ms more,** since the prim reader now also reads each mesh's primvars into its record, which no translator reads yet.
+- **Not measured:** a quiet machine, `updates-N`, the large-array scene, Linux and Windows.
+
 ### Distribution (M1b Phase F)
 
 The bridge shipped as users would get it from a GitHub release: Proscenium's extension zip for one platform, installed from disk into the Blender binary. Reproduce with:

@@ -5,13 +5,14 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
 
-const TfTokenVector& PlaceholderTranslator::Schemas() {
-  static const TfTokenVector schemas;
+const std::vector<CapturedSchemas>& PlaceholderTranslator::Schemas() {
+  static const std::vector<CapturedSchemas> schemas;
   return schemas;
 }
 

@@ -5,8 +5,12 @@
 
 #include <pxr/base/tf/token.h>
 #include <pxr/base/vt/array.h>
+#include <pxr/imaging/hd/dataSource.h>
+#include <pxr/imaging/hd/dataSourceLocator.h>
 #include <pxr/pxr.h>
 #include <pxr/usd/sdf/path.h>
+#include <pxr/usd/usd/prim.h>
+#include <pxr/usdImaging/usdImaging/dataSourceStageGlobals.h>
 
 #include <cstddef>
 #include <string>
@@ -15,6 +19,19 @@
 #include "../translation.h"
 
 namespace proscenium {
+
+// The source facts the mesh translator adds, in its container inside the source-info filter's: what Hydra drops of a
+// mesh's, read from USD. Each is a UsdImaging attribute data source, so it reads at the chain's time.
+struct MeshFactTokens {
+  // token, on a GeomSubset with an authored familyName: that name. Hydra keeps none, so every family's subsets appear
+  // alike, where only materialBind's assign faces (geometry.md "Face Subsets").
+  static const PXR_NS::TfToken& FamilyName();
+  // token, on a mesh with subsetFamily:materialBind:familyType authored: that type, which a family is checked against.
+  static const PXR_NS::TfToken& MaterialBindFamilyType();
+  // bool, on a gprim other than a mesh with doubleSided authored: that value. Hydra's implicit-surface filter gives
+  // the meshes it makes false but for a plane, so a cube's authored true is lost; a NURBS patch's is read the same way.
+  static const PXR_NS::TfToken& DoubleSided();
+};
 
 // Provisional (M8 replaces it): a mesh's content, shared by every drawn copy of the mesh.
 struct MeshContent {
@@ -37,8 +54,21 @@ struct MeshTranslator {
   static constexpr const char* kName = "mesh";
   static constexpr bool kBatches = true;
 
-  // The schemas a capture copies for meshes, beside the pipeline's.
-  static const PXR_NS::TfTokenVector& Schemas();
+  // The schemas a capture copies beside the pipeline's: a mesh's topology, subdivision settings, doubleSided, and
+  // every primvar, its inherited constant ones included, and a GeomSubset's element type and indices.
+  static const std::vector<CapturedSchemas>& Schemas();
+
+  // The facts MeshFactTokens names, on the prims that carry them; null for none.
+  static PXR_NS::HdContainerDataSourceHandle SourceFacts(const PXR_NS::UsdPrim& prim,
+                                                         const PXR_NS::UsdImagingDataSourceStageGlobals& globals,
+                                                         const PXR_NS::HdDataSourceLocator& at);
+  // Whether one of its facts for `prim` reads `property`: a subset's familyName, a mesh's materialBind family type, or
+  // a gprim's doubleSided.
+  static bool FactReadsProperty(const PXR_NS::UsdPrim& prim, const PXR_NS::TfToken& property);
+  // What Hydra never flags as time-varying (M1b plan, "Change tracking and time"), where its attribute might vary: a
+  // mesh's orientation, subdivision scheme, doubleSided, and subdivision tags other than holes, and a subset's element
+  // type and indices.
+  static PXR_NS::HdDataSourceLocatorSet UnflaggedTimeVarying(const PXR_NS::UsdPrim& prim);
 
   // Each copy's content, made at its prim's first copy, which `copies` gives in source order, so a content's source
   // is deterministic. A filter's inexact conversion to a mesh, such as a sphere's, is an approximation (SNAP-16).

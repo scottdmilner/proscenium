@@ -2,11 +2,25 @@
 
 #include <pxr/base/gf/range3d.h>
 #include <pxr/base/gf/vec3d.h>
+#include <pxr/imaging/hd/geomSubsetSchema.h>
+#include <pxr/imaging/hd/meshSchema.h>
+#include <pxr/imaging/hd/meshTopologySchema.h>
+#include <pxr/imaging/hd/primvarsSchema.h>
+#include <pxr/imaging/hd/retainedDataSource.h>
+#include <pxr/imaging/hd/subdivisionTagsSchema.h>
+#include <pxr/imaging/hd/tokens.h>
+#include <pxr/usd/sdf/path.h>
+#include <pxr/usd/usdGeom/gprim.h>
+#include <pxr/usd/usdGeom/mesh.h>
+#include <pxr/usd/usdGeom/subset.h>
 #include <pxr/usd/usdGeom/tokens.h>
+#include <pxr/usd/usdShade/tokens.h>
+#include <pxr/usdImaging/usdImaging/dataSourceAttribute.h>
 
 #include <cstddef>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -27,9 +41,91 @@ void AppendBounds(const GfRange3d& bounds, VtFloatArray& values) {
 
 }  // namespace
 
-const TfTokenVector& MeshTranslator::Schemas() {
-  static const TfTokenVector schemas;
+const TfToken& MeshFactTokens::FamilyName() {
+  static const TfToken token("familyName");
+  return token;
+}
+
+const TfToken& MeshFactTokens::MaterialBindFamilyType() {
+  static const TfToken token("materialBindFamilyType");
+  return token;
+}
+
+const TfToken& MeshFactTokens::DoubleSided() {
+  static const TfToken token("doubleSided");
+  return token;
+}
+
+namespace {
+
+// The attribute UsdGeomSubset reads a family's type from, subsetFamily:materialBind:familyType.
+const TfToken& MaterialBindFamilyTypeName() {
+  static const TfToken name(SdfPath::JoinIdentifier(
+      TfTokenVector{TfToken("subsetFamily"), UsdShadeTokens->materialBind, TfToken("familyType")}));
+  return name;
+}
+
+}  // namespace
+
+const std::vector<CapturedSchemas>& MeshTranslator::Schemas() {
+  static const std::vector<CapturedSchemas> schemas{
+      {HdPrimTypeTokens->mesh, {HdMeshSchema::GetSchemaToken(), HdPrimvarsSchema::GetSchemaToken()}},
+      {HdPrimTypeTokens->geomSubset, {HdGeomSubsetSchema::GetSchemaToken()}}};
   return schemas;
+}
+
+HdContainerDataSourceHandle MeshTranslator::SourceFacts(const UsdPrim& prim,
+                                                        const UsdImagingDataSourceStageGlobals& globals,
+                                                        const HdDataSourceLocator& at) {
+  UsdAttribute attribute;
+  const TfToken* name = nullptr;
+  if (const UsdGeomSubset subset{prim}) {
+    attribute = subset.GetFamilyNameAttr();
+    name = &MeshFactTokens::FamilyName();
+  } else if (prim.IsA<UsdGeomMesh>()) {
+    attribute = prim.GetAttribute(MaterialBindFamilyTypeName());
+    name = &MeshFactTokens::MaterialBindFamilyType();
+  } else if (const UsdGeomGprim gprim{prim}) {
+    attribute = gprim.GetDoubleSidedAttr();
+    name = &MeshFactTokens::DoubleSided();
+  }
+  // Each prim carries at most one of the facts.
+  if (name == nullptr || !attribute || !attribute.HasAuthoredValue()) return nullptr;
+  return HdRetainedContainerDataSource::New(
+      *name, UsdImagingDataSourceAttributeNew(attribute, globals, prim.GetPath(), at.Append(*name)));
+}
+
+bool MeshTranslator::FactReadsProperty(const UsdPrim& prim, const TfToken& property) {
+  if (prim.IsA<UsdGeomSubset>()) return property == UsdGeomTokens->familyName;
+  if (prim.IsA<UsdGeomMesh>()) return property == MaterialBindFamilyTypeName();
+  return property == UsdGeomTokens->doubleSided && prim.IsA<UsdGeomGprim>();
+}
+
+HdDataSourceLocatorSet MeshTranslator::UnflaggedTimeVarying(const UsdPrim& prim) {
+  HdDataSourceLocatorSet locators;
+  auto flag = [&locators](const UsdAttribute& attribute, const HdDataSourceLocator& locator) {
+    if (attribute && attribute.ValueMightBeTimeVarying()) locators.insert(locator);
+  };
+  if (const UsdGeomMesh mesh{prim}) {
+    flag(mesh.GetOrientationAttr(), HdMeshSchema::GetTopologyLocator().Append(HdMeshTopologySchemaTokens->orientation));
+    flag(mesh.GetSubdivisionSchemeAttr(), HdMeshSchema::GetSubdivisionSchemeLocator());
+    flag(mesh.GetDoubleSidedAttr(), HdMeshSchema::GetDoubleSidedLocator());
+    const HdDataSourceLocator& tags = HdMeshSchema::GetSubdivisionTagsLocator();
+    flag(mesh.GetInterpolateBoundaryAttr(), tags.Append(HdSubdivisionTagsSchemaTokens->interpolateBoundary));
+    flag(mesh.GetFaceVaryingLinearInterpolationAttr(),
+         tags.Append(HdSubdivisionTagsSchemaTokens->faceVaryingLinearInterpolation));
+    flag(mesh.GetTriangleSubdivisionRuleAttr(), tags.Append(HdSubdivisionTagsSchemaTokens->triangleSubdivisionRule));
+    flag(mesh.GetCornerIndicesAttr(), tags.Append(HdSubdivisionTagsSchemaTokens->cornerIndices));
+    flag(mesh.GetCornerSharpnessesAttr(), tags.Append(HdSubdivisionTagsSchemaTokens->cornerSharpnesses));
+    flag(mesh.GetCreaseIndicesAttr(), tags.Append(HdSubdivisionTagsSchemaTokens->creaseIndices));
+    flag(mesh.GetCreaseLengthsAttr(), tags.Append(HdSubdivisionTagsSchemaTokens->creaseLengths));
+    flag(mesh.GetCreaseSharpnessesAttr(), tags.Append(HdSubdivisionTagsSchemaTokens->creaseSharpnesses));
+  } else if (const UsdGeomSubset subset{prim}) {
+    const HdDataSourceLocator& geomSubset = HdGeomSubsetSchema::GetDefaultLocator();
+    flag(subset.GetElementTypeAttr(), geomSubset.Append(HdGeomSubsetSchemaTokens->type));
+    flag(subset.GetIndicesAttr(), geomSubset.Append(HdGeomSubsetSchemaTokens->indices));
+  }
+  return locators;
 }
 
 Translation MeshTranslator::Translate(const std::vector<TranslatorCopy>& copies, Contents& to) {

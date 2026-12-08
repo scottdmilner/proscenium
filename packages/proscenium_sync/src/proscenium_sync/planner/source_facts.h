@@ -37,6 +37,7 @@ struct SourceInfoTokens {
   static const PXR_NS::TfToken& AuthoredExtent();
   // The authored guide, proxy, and render visibility, as tokens named by the purpose they control, which Hydra
   // doesn't image (UsdGeomVisibilityAPI): UsdGeomTokens' guide, proxy, and render.
+  // And each schema translator's facts, as a container named by the translator (translators.h).
 };
 
 // The source facts of `prim` (the prosceniumSource container's contents), `imaged` if Hydra images it; null for none.
@@ -46,9 +47,10 @@ PXR_NS::HdContainerDataSourceHandle SourceInfo(const PXR_NS::UsdPrim& prim, bool
                                                const PXR_NS::UsdImagingDataSourceStageGlobals& globals);
 
 // Whether a fact the filter adds for `prim` reads its `property`, which Hydra doesn't dirty an edit to: its authored
-// purpose visibility, the op order a transform-stack reset is read from, a point instancer's ids, or any property of a
-// prim whose extent USD computes for the filter (ComputesExtent), which may read it. A prim's type, an instance root's
-// prototype, and a point instancer's prototype targets change only with a resync, which Hydra reports.
+// purpose visibility, the op order a transform-stack reset is read from, a point instancer's ids, any property of a
+// prim whose extent USD computes for the filter (ComputesExtent), which may read it, or what a translator's fact reads.
+// A prim's type, an instance root's prototype, and a point instancer's prototype targets change only with a resync,
+// which Hydra reports.
 bool FactReadsProperty(const PXR_NS::UsdPrim& prim, const PXR_NS::TfToken& property);
 
 // Whether USD computes the extent of `prim` for the filter when none is authored: gprims other than meshes, so the
