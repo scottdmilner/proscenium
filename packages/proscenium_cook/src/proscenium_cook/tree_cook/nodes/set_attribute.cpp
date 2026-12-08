@@ -16,26 +16,16 @@ PXR_NAMESPACE_USING_DIRECTIVE
 namespace proscenium {
 namespace {
 
-// Whether the attribute at path, as the zone's stage has it, can take the node's edit, reporting why not. A
-// relationship can't, nor an attribute of a type USD doesn't know. In Block mode any other can, since a block keeps
-// the attribute's own type, and Type goes unused. In Value mode, an attribute the stage has, authored or a schema's
-// built-in one, keeps its own type, so only one of Type's stored type can be set, and a role mismatch only warns; a
-// new one is created with Type.
-bool CanEdit(const AuthoringContext& context, const SdfPath& path, const SdfValueTypeName& type, bool block) {
+// Whether the attribute at path, as the zone's stage has it, takes a value of Type, reporting why not. In Value mode,
+// an attribute the stage has, authored or a schema's built-in one, keeps its own type, so only one of Type's stored
+// type can be set, and not an array, which no value socket carries; a role mismatch only warns. In Block mode any
+// type does, since a block keeps the attribute's own, and Type goes unused. What has no type to check, a new
+// attribute, a relationship, or a type USD doesn't know, is left to the context, which refuses what it can't author.
+bool TypeFits(const AuthoringContext& context, const SdfPath& path, const SdfValueTypeName& type, bool isBlock) {
+  // Read in either mode, so the node's reads all come before its writes.
   const PropertyFacts facts = context.ReadProperty(path);
-  if (!facts.exists) return true;
+  if (isBlock || !facts.isAttribute || !facts.typeName) return true;
   const SdfPath name = context.AttributePath(TfToken(SetAttributeInputs::kName));
-  if (!facts.isAttribute) {
-    context.ReportError(SetAttributeDiagnostics::kNotAnAttribute,
-                        path.GetString() + " is a relationship, not an attribute", name);
-    return false;
-  }
-  if (!facts.typeName) {
-    context.ReportError(SetAttributeDiagnostics::kAttributeTypeMismatch,
-                        path.GetString() + "'s type isn't one USD knows", name);
-    return false;
-  }
-  if (block) return true;
   if (facts.typeName.IsArray()) {
     context.ReportError(SetAttributeDiagnostics::kArrayAttribute,
                         path.GetString() + " holds an array, " + facts.typeName.GetAsToken().GetString() +
@@ -56,6 +46,33 @@ bool CanEdit(const AuthoringContext& context, const SdfPath& path, const SdfValu
   return true;
 }
 
+// Reports why the context authored nothing at path, on Name.
+void ReportRefusal(const AuthoringContext& context, OpinionResult result, const SdfPath& path) {
+  const SdfPath name = context.AttributePath(TfToken(SetAttributeInputs::kName));
+  switch (result) {
+    case OpinionResult::kAuthored:
+      return;
+    case OpinionResult::kNotAnAttribute:
+      context.ReportError(SetAttributeDiagnostics::kNotAnAttribute,
+                          path.GetString() + " is a relationship, not an attribute", name);
+      return;
+    case OpinionResult::kUnknownType:
+      context.ReportError(SetAttributeDiagnostics::kAttributeTypeMismatch,
+                          path.GetString() + "'s type isn't one USD knows", name);
+      return;
+    case OpinionResult::kNoConversion:
+      // TypeFits holds an existing attribute to Type's stored type, and the shared checks and link checks hold Value
+      // to it or one that widens to it, so this is a value that doesn't convert all the same.
+      context.ReportError(SetAttributeDiagnostics::kAttributeTypeMismatch,
+                          "Value doesn't convert to " + path.GetString() + "'s type", name);
+      return;
+    case OpinionResult::kNothingToBlock:
+      context.ReportWarning(SetAttributeDiagnostics::kNothingToBlock, path.GetString() + " has no attribute to block",
+                            name);
+      return;
+  }
+}
+
 }  // namespace
 
 void AuthorSetAttribute(AuthoringContext& context) {
@@ -69,29 +86,20 @@ void AuthorSetAttribute(AuthoringContext& context) {
     return;
   }
   const SdfValueTypeName type = SdfSchema::GetInstance().FindType(inputs.type);
-  const bool block = inputs.mode == "block";
+  const bool isBlock = inputs.mode == "block";
   // Two passes, so the node's edits are one change, which the stage composes once rather than once per prim. The first
-  // reads and checks each matched prim's attribute, in CanEdit, and only reads. The second authors those that passed;
-  // its own reads, in SetDefaultOpinion and BlockDefaultOpinion, get what the context kept from the first, without a
-  // read of the stage, which would close the zone's change block (node_contexts.h ReadProperty).
+  // reads each matched prim's attribute and checks it against Type, in TypeFits, and only reads. The second authors
+  // those that passed; its own reads, in SetDefaultOpinion and BlockDefaultOpinion, get what the context kept from the
+  // first, without a read of the stage, which would close the zone's change block (node_contexts.h ReadProperty).
   SdfPathVector editable;
   for (const SdfPath& prim : context.MatchPrims(inputs.prims)) {
     const SdfPath path = prim.AppendProperty(TfToken(inputs.name));
-    if (CanEdit(context, path, type, block)) editable.push_back(path);
+    if (TypeFits(context, path, type, isBlock)) editable.push_back(path);
   }
   for (const SdfPath& path : editable) {
-    if (block) {
-      // CanEdit has refused what can't be blocked, so only a missing attribute isn't: a block would only make one.
-      if (!context.BlockDefaultOpinion(path)) {
-        context.ReportWarning(SetAttributeDiagnostics::kNothingToBlock, path.GetString() + " has no attribute to block",
-                              name);
-      }
-    } else if (!context.SetDefaultOpinion(path, type, inputs.value)) {
-      // CanEdit has refused what can't be set, and the shared checks and link checks hold Value to Type's stored type
-      // or one that widens to it, so this is a value that doesn't convert all the same.
-      context.ReportError(SetAttributeDiagnostics::kAttributeTypeMismatch,
-                          "Value doesn't convert to " + path.GetString() + "'s type", name);
-    }
+    const OpinionResult result =
+        isBlock ? context.BlockDefaultOpinion(path) : context.SetDefaultOpinion(path, type, inputs.value);
+    ReportRefusal(context, result, path);
   }
 }
 

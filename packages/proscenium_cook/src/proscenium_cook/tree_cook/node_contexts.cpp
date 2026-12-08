@@ -15,6 +15,18 @@
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
+namespace {
+
+// Why the property facts describe can't take a default opinion: a relationship, or an attribute of a type USD doesn't
+// know. Nothing for an attribute that can, or for no property, where a new attribute can be made.
+std::optional<OpinionResult> Refusal(const PropertyFacts& facts) {
+  if (!facts.exists) return std::nullopt;
+  if (!facts.isAttribute) return OpinionResult::kNotAnAttribute;
+  if (!facts.typeName) return OpinionResult::kUnknownType;
+  return std::nullopt;
+}
+
+}  // namespace
 
 VtValue TreeInputReader::Read(const TfToken& attributeName) const {
   // A link that brings a value: the first one's, traced back through muted nodes.
@@ -123,41 +135,29 @@ void AuthoringContext::CreatePrimSpec(const SdfPath& path, SdfSpecifier specifie
   zone_.edits.primSpecs[path] = {NodeId()};
 }
 
-std::optional<PropertyFacts> AuthoringContext::AttributeFields(const SdfPath& attributePath,
-                                                               const SdfValueTypeName& type) const {
+OpinionResult AuthoringContext::SetDefaultOpinion(const SdfPath& attributePath, const SdfValueTypeName& type,
+                                                  const VtValue& value) {
   PropertyFacts fields = ReadProperty(attributePath);
+  if (const std::optional<OpinionResult> refused = Refusal(fields)) return *refused;
   // A new attribute takes type, and PropertyFacts' defaults: varying and custom.
-  if (!fields.exists) {
-    fields.typeName = type;
-    return fields;
-  }
-  // A relationship, or an attribute of a type USD doesn't know, has none.
-  if (!fields.isAttribute || !fields.typeName) return std::nullopt;
-  return fields;
-}
-
-bool AuthoringContext::SetDefaultOpinion(const SdfPath& attributePath, const SdfValueTypeName& type,
-                                         const VtValue& value) {
-  const std::optional<PropertyFacts> fields = AttributeFields(attributePath, type);
-  if (!fields) return false;
-  VtValue authored = AttributeValue(value, fields->typeName);
-  if (authored.IsEmpty()) return false;
+  if (!fields.exists) fields.typeName = type;
+  VtValue authored = AttributeValue(value, fields.typeName);
+  if (authored.IsEmpty()) return OpinionResult::kNoConversion;
   // An asset path typed relative is anchored, so the zone's stage resolves it from the zone's file.
   if (authored.IsHolding<SdfAssetPath>()) {
     authored = VtValue(SdfAssetPath(AnchoredAssetPath(authored.UncheckedGet<SdfAssetPath>().GetAssetPath())));
   }
-  AuthorDefaultOpinion(attributePath, *fields, authored);
-  return true;
+  AuthorDefaultOpinion(attributePath, fields, authored);
+  return OpinionResult::kAuthored;
 }
 
-bool AuthoringContext::BlockDefaultOpinion(const SdfPath& attributePath) {
+OpinionResult AuthoringContext::BlockDefaultOpinion(const SdfPath& attributePath) {
+  const PropertyFacts fields = ReadProperty(attributePath);
   // An attribute the stage doesn't have has nothing to block: its block would only make one.
-  const PropertyFacts facts = ReadProperty(attributePath);
-  if (!facts.exists) return false;
-  const std::optional<PropertyFacts> fields = AttributeFields(attributePath, facts.typeName);
-  if (!fields) return false;
-  AuthorDefaultOpinion(attributePath, *fields, ValueBlock());
-  return true;
+  if (!fields.exists) return OpinionResult::kNothingToBlock;
+  if (const std::optional<OpinionResult> refused = Refusal(fields)) return *refused;
+  AuthorDefaultOpinion(attributePath, fields, ValueBlock());
+  return OpinionResult::kAuthored;
 }
 
 void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const PropertyFacts& fields,
