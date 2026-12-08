@@ -2054,6 +2054,22 @@ What B4's second commit costs ([M8 plan](../plans/M08-geometry.md#phase-b-log)):
 - **Planning took longer than in B3's and B4's first commit's records** in both trees, 40 to 70 ms for the base against 27 to 30 ms, at a higher load; so these runs compare the two trees, not against those records.
 - **Not measured:** a quiet machine, a single large mesh (B6), `updates-N`, Linux and Windows.
 
+### Material slots from subsets (M8 Phase B)
+
+What B4's third commit costs ([M8 plan](../plans/M08-geometry.md#phase-b-log)): each drawn mesh's material slots and each face's slot from its `materialBind` subsets, in the pass that reads, validates, and lays it out. The baseline is the branch's base, `m08-geometry` at `edfd8a0`, built from its own sources in a separate tree. The two were measured alternately in one session, in two rounds of `measure/evaluation_cost.py --scenes alab --repeats 3` each, in the same environment as B2's above, on 2026-12-07, at a load average of 16 to 33 when each run began. Each value is a median over three processes, with its range.
+
+| ALab | B4, round 1 | B4, round 2 | Base, round 1 | Base, round 2 |
+|---|---|---|---|---|
+| Planning, first (ms) | 98 (95–133) | 100 (99–101) | 100 (100–105) | 102 (100–104) |
+| Planning, again (ms) | 89 (84–89) | 84 (82–93) | 90 (87–94) | 88 (87–94) |
+| The plan, held, again (MB) | 41 (41–41) | 41 (41–41) | 40 (40–41) | 41 (40–41) |
+| Peak footprint (MB) | 883 (880–887) | 885 (879–889) | 886 (875–889) | 878 (875–887) |
+
+**Findings:**
+- **The slots cost nothing these runs can tell apart,** in planning time or in the plan's memory. Whether ALab's meshes have `materialBind` subsets wasn't counted; a mesh without them pays one empty loop.
+- **Planning with topology, the base, took 87 to 102 ms** at this load, within the 95 to 144 ms that B4's second commit measured at a load of 29 to 52.
+- **Not measured:** a quiet machine, a mesh with many subsets, `updates-N`, Linux and Windows.
+
 ### Distribution (M1b Phase F)
 
 The bridge shipped as users would get it from a GitHub release: Proscenium's extension zip for one platform, installed from disk into the Blender binary. Reproduce with:

@@ -55,7 +55,11 @@ struct MeshContent {
   // Per Blender face: whether it is a hole, Blender's proscenium_hole; empty for no attribute, when no kept face is a
   // hole.
   PXR_NS::VtBoolArray holeFaces;
-  bool doubleSided = false;  // as authored; Blender shows both sides, and M9's materials may cull
+  // Its material slots (geometry.md "Face Subsets"): slot 0 is the mesh's own binding, and each after it a materialBind
+  // subset, by name; M9 binds their materials.
+  PXR_NS::VtTokenArray materialSlotSubsets;  // per slot after slot 0: its subset's name
+  PXR_NS::VtIntArray faceMaterialSlots;      // per Blender face: its slot, Blender's material_index; empty for all 0
+  bool doubleSided = false;                  // as authored; Blender shows both sides, and M9's materials may cull
   // Provisional: the source path, one per mesh Hydra draws, so a prototype's mesh is shared by its copies. M8 keys
   // a mesh by its content.
   std::string contentKey;

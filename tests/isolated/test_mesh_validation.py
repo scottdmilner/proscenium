@@ -2,11 +2,11 @@
 
 Every count and index is checked before use, so the planner reads no input past its arrays (GEOM-01, GEOM-11, DIAG-13).
 Each mesh is drawn, a placeholder box of its usable bounds, a marker without them, or for a nonfinite world transform
-not drawn (XFORM-15), as Mesh Cases classify it, with its codes each reported once for its USD prim, however many
-copies draw it. A drawn mesh holds its points, the faces Blender keeps with their points in Blender's order, its hole
-faces, and its doubleSided (GEOM-03, GEOM-12). Expected values come from the fixture, which its bpy_free test checks
-against what the layer authors, and points from the layer. WrappingCounts could make a careless planner read past its
-arrays, so the plan is made in a fresh process.
+not drawn (XFORM-15), as Mesh Cases classify it, with its codes each reported once for its USD prim, however many copies
+draw it. A drawn mesh holds its points, the faces Blender keeps with their points in Blender's order, its hole faces,
+the faces its subsets assign, and its doubleSided (GEOM-03, GEOM-08, GEOM-12). Expected values come from the fixture,
+which its bpy_free test checks against what the layer authors, and points from the layer. WrappingCounts could make a
+careless planner read past its arrays, so the plan is made in a fresh process.
 """
 
 from __future__ import annotations
@@ -106,3 +106,12 @@ def test_hole_faces_and_sidedness(planned: dict[str, Any], scene: geometry.MeshV
         hole_faces = topology["hole_faces"]
         assert (tuple(hole_faces) if hole_faces is not None else None) == outcome.hole_faces, path
         assert topology["double_sided"] == outcome.double_sided, path
+
+
+def test_left_out_faces_take_their_subsets_indices(planned: dict[str, Any], scene: geometry.MeshValidityScene) -> None:
+    # Face Subsets: a subset's faces are the Blender faces kept from its source faces.
+    for path, outcome, topology in _drawn_meshes(planned, scene):
+        slots = topology["face_material_slots"]
+        for name, blender_faces in outcome.subset_faces.items():
+            slot = topology["material_slot_subsets"].index(name) + 1
+            assert tuple(face for face, held in enumerate(slots) if held == slot) == blender_faces, (path, name)

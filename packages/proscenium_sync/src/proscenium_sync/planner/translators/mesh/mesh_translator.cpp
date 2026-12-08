@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "mesh_record.h"
+#include "mesh_slots.h"
 #include "mesh_topology.h"
 #include "mesh_validation.h"
 
@@ -254,6 +255,9 @@ Translation MeshTranslator::Translate(const std::vector<TranslatorCopy>& copies,
       content.faceOffsets = std::move(topology.faceOffsets);
       content.cornerPoints = std::move(topology.cornerPoints);
       content.holeFaces = std::move(topology.holeFaces);
+      MeshSlots slots = ConvertSlots(record, validation, topology.layout, content.faceOffsets.size());
+      content.materialSlotSubsets = std::move(slots.subsets);
+      content.faceMaterialSlots = std::move(slots.faceSlots);
       content.doubleSided = record.doubleSided;
     }
   });

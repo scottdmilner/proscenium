@@ -17,7 +17,7 @@ from support.mesh_forms import copy_forms, reported_codes
 
 
 def _topology(content: planner.MeshContent) -> dict[str, Any]:
-    """A mesh content's points, each Blender face's points, and its holes and sidedness, as plain values."""
+    """A mesh content's points, each Blender face's points, slots, holes, and sidedness, as plain values."""
     offsets = memoryview(content.face_offsets).tolist()
     corners = memoryview(content.corner_points).tolist()
     ends = [*offsets[1:], len(corners)]
@@ -29,6 +29,8 @@ def _topology(content: planner.MeshContent) -> dict[str, Any]:
         "flat_points_format": (flat.format, flat.ndim, flat.readonly),
         "face_points": [corners[start:end] for start, end in zip(offsets, ends, strict=True)],
         "hole_faces": memoryview(content.hole_faces).tolist() or None,
+        "material_slot_subsets": list(content.material_slot_subsets),
+        "face_material_slots": memoryview(content.face_material_slots).tolist(),
         "double_sided": content.double_sided,
     }
 

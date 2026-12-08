@@ -125,6 +125,10 @@ class MeshContent:
     @property
     def hole_faces(self) -> Buffer: ...  # '?', per Blender face: proscenium_hole; empty for no such attribute
     @property
+    def material_slot_subsets(self) -> tuple[str, ...]: ...  # per slot after slot 0, its own binding: its subset's name
+    @property
+    def face_material_slots(self) -> Buffer: ...  # 'i', per Blender face: its material slot; empty when all are 0
+    @property
     def double_sided(self) -> bool: ...  # as authored; Blender shows both sides
     @property
     def content_key(self) -> str: ...  # provisional: its source's path; M8 keys a mesh by its content

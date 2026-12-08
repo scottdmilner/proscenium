@@ -1,5 +1,7 @@
 #include "translator_bindings.h"
 
+#include <pxr/base/tf/token.h>
+
 #include <cstddef>
 #include <tuple>
 #include <vector>
@@ -28,6 +30,15 @@ void WrapTranslatorContents(bp::class_<PlanView>& plan) {
           "corner_points", +[](const MeshContent& c) { return c.cornerPoints; })
       .add_property(
           "hole_faces", +[](const MeshContent& c) { return c.holeFaces; })
+      .add_property(
+          "material_slot_subsets",
+          +[](const MeshContent& c) {
+            bp::list names;
+            for (const TfToken& name : c.materialSlotSubsets) names.append(name.GetString());
+            return bp::tuple(names);
+          })
+      .add_property(
+          "face_material_slots", +[](const MeshContent& c) { return c.faceMaterialSlots; })
       .add_property(
           "double_sided", +[](const MeshContent& c) { return c.doubleSided; })
       .add_property("content_key", +[](const MeshContent& c) { return c.contentKey; });
