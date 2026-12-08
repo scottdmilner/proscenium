@@ -107,9 +107,17 @@ SdfPrimSpecHandle AuthoringContext::EnsurePrimSpec(const SdfPath& path) {
   return prim;
 }
 
+PropertyFacts AuthoringContext::ReadProperty(const SdfPath& propertyPath) const {
+  const auto kept = properties_.find(propertyPath);
+  if (kept != properties_.end()) return kept->second;
+  return properties_[propertyPath] = zone_.stage.ReadProperty(propertyPath);
+}
+
 void AuthoringContext::CreatePrimSpec(const SdfPath& path, SdfSpecifier specifier, const TfToken& typeName) {
   const SdfPrimSpecHandle prim = EnsurePrimSpec(path);
   if (!prim) return;  // its Tf error is the node's
+  // A new type name may give the prim other built-in properties.
+  properties_.clear();
   prim->SetSpecifier(specifier);
   if (!typeName.IsEmpty()) prim->SetTypeName(typeName.GetString());
   zone_.edits.primSpecs[path] = {NodeId()};
@@ -174,6 +182,11 @@ void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const 
     attribute->SetField(SdfFieldKeys->TypeName, VtValue(fields.typeName.GetAsToken()));
   }
   attribute->SetDefaultValue(value);
+  // Update what ReadProperty keeps for this path to the attribute just authored, so reading it again returns what the
+  // stage would, without a read that closes the change block.
+  PropertyFacts& kept = properties_[attributePath];
+  kept = fields;
+  kept.exists = kept.isAttribute = true;
   // Only the last writer is kept, and an earlier node of the chain whose default opinion this replaces warns, so a
   // value it shows isn't lost silently. A Template's is where the zone starts, replaced without a warning.
   EditAuthor& author = zone_.edits.defaultOpinions[attributePath];

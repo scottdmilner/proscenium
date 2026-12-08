@@ -70,9 +70,16 @@ void AuthorSetAttribute(AuthoringContext& context) {
   }
   const SdfValueTypeName type = SdfSchema::GetInstance().FindType(inputs.type);
   const bool block = inputs.mode == "block";
+  // Two passes, so the node's edits are one change, which the stage composes once rather than once per prim. The first
+  // reads and checks each matched prim's attribute, in CanEdit, and only reads. The second authors those that passed;
+  // its own reads, in SetDefaultOpinion and BlockDefaultOpinion, get what the context kept from the first, without a
+  // read of the stage, which would close the zone's change block (node_contexts.h ReadProperty).
+  SdfPathVector editable;
   for (const SdfPath& prim : context.MatchPrims(inputs.prims)) {
     const SdfPath path = prim.AppendProperty(TfToken(inputs.name));
-    if (!CanEdit(context, path, type, block)) continue;
+    if (CanEdit(context, path, type, block)) editable.push_back(path);
+  }
+  for (const SdfPath& path : editable) {
     if (block) {
       // CanEdit has refused what can't be blocked, so only a missing attribute isn't: a block would only make one.
       if (!context.BlockDefaultOpinion(path)) {

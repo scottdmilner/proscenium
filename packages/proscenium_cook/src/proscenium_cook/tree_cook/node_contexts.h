@@ -170,10 +170,12 @@ class AuthoringContext final : public NodeContext {
     return zone_.stage.MatchPrims(expression);
   }
 
-  // What the zone's stage holds at a property's path, as the chain has left it, recorded as a read.
-  [[nodiscard]] PropertyFacts ReadProperty(const PXR_NS::SdfPath& propertyPath) const {
-    return zone_.stage.ReadProperty(propertyPath);
-  }
+  // What the zone's stage holds at a property's path, as the chain has left it, recorded as a read. The context keeps
+  // what it reads, and gives a path it has read again what it kept, updated by this node's own default opinions, so a
+  // node that reads all its paths before it authors any authors them as one change: only a read of the stage closes
+  // the zone's change block (zone_stage.h). A prim spec this node creates or retypes forgets them, since its type
+  // gives its properties.
+  [[nodiscard]] PropertyFacts ReadProperty(const PXR_NS::SdfPath& propertyPath) const;
 
   // Authors a prim spec at path, with its specifier and type name, recorded as this node's, and an over for each
   // ancestor the layer lacks, recorded as this node's for a missing ancestor. A spec already at path takes the
@@ -222,6 +224,7 @@ class AuthoringContext final : public NodeContext {
   std::string AnchoredAssetPath(const std::string& typed);
 
   ZoneWork& zone_;
+  mutable std::map<PXR_NS::SdfPath, PropertyFacts> properties_;  // what ReadProperty has read, kept up to date
 };
 
 // The Stage Outputs' stages a cook returns, each keyed by node ID.
