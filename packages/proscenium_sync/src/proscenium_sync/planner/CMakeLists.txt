@@ -87,6 +87,7 @@ Python_add_library(_planner MODULE WITH_SOABI
   scene_index_notices.cpp
   translators/mesh/mesh_record.cpp
   translators/mesh/mesh_slots.cpp
+  translators/mesh/mesh_subdivision.cpp
   translators/mesh/mesh_topology.cpp
   translators/mesh/mesh_translator.cpp
   translators/mesh/mesh_validation.cpp

@@ -59,7 +59,18 @@ struct MeshContent {
   // subset, by name; M9 binds their materials.
   PXR_NS::VtTokenArray materialSlotSubsets;  // per slot after slot 0: its subset's name
   PXR_NS::VtIntArray faceMaterialSlots;      // per Blender face: its slot, Blender's material_index; empty for all 0
-  bool doubleSided = false;                  // as authored; Blender shows both sides, and M9's materials may cull
+  // Its Subdivision Surface modifier (geometry.md "Subdivision Surfaces"), as mesh_subdivision.h gives it: the
+  // modifier's settings, as Blender's enum identifiers, empty for an unsubdivided mesh; its faces' shading; and its
+  // creases and corners, with the edges they lie on when it has creases.
+  PXR_NS::TfToken subdivisionType;
+  PXR_NS::TfToken boundarySmooth;
+  PXR_NS::TfToken uvSmooth;
+  bool smoothFaces = true;
+  PXR_NS::VtIntArray edgePoints;
+  PXR_NS::VtIntArray cornerEdges;
+  PXR_NS::VtFloatArray edgeCreases;
+  PXR_NS::VtFloatArray pointCreases;
+  bool doubleSided = false;  // as authored; Blender shows both sides, and M9's materials may cull
   // Provisional: the source path, one per mesh Hydra draws, so a prototype's mesh is shared by its copies. M8 keys
   // a mesh by its content.
   std::string contentKey;

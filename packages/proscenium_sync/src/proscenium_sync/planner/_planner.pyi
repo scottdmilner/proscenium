@@ -128,6 +128,25 @@ class MeshContent:
     def material_slot_subsets(self) -> tuple[str, ...]: ...  # per slot after slot 0, its own binding: its subset's name
     @property
     def face_material_slots(self) -> Buffer: ...  # 'i', per Blender face: its material slot; empty when all are 0
+    # Its Subdivision Surface modifier: Blender's enum identifiers, each "" for an unsubdivided mesh, with no modifier.
+    @property
+    def subdivision_type(self) -> str: ...  # CATMULL_CLARK or SIMPLE
+    @property
+    def boundary_smooth(self) -> str: ...  # PRESERVE_CORNERS or ALL
+    @property
+    def uv_smooth(self) -> str: ...  # one per faceVaryingLinearInterpolation
+    @property
+    def smooth_faces(self) -> bool: ...  # flat only for the Simple type
+    # Creases: Blender's edges only for a mesh with a crease on one, which Blender otherwise calculates; each value a
+    # USD sharpness clamped at 10 until Phase C settles Blender's crease for it.
+    @property
+    def edge_points(self) -> Buffer: ...  # 'i', 2 per edge; empty for edges Blender calculates
+    @property
+    def corner_edges(self) -> Buffer: ...  # 'i', per Blender corner: the edge to the next corner's point
+    @property
+    def edge_creases(self) -> Buffer: ...  # 'f', per edge in edge_points: crease_edge
+    @property
+    def point_creases(self) -> Buffer: ...  # 'f', per point: crease_vert; empty for none
     @property
     def double_sided(self) -> bool: ...  # as authored; Blender shows both sides
     @property

@@ -43,7 +43,8 @@ class SubdivisionReason(StrEnum):
     LOOP = "loop"  # Catmull-Clark approximating Loop's surface
     BOUNDARY_NONE = "boundary none"  # interpolateBoundary none, smoothed all
     FACE_VARYING = "face-varying"  # a face-varying primvar other than a UV set, under a rule other than all
-    SMOOTH_TRIANGLES = "smooth triangles"  # triangleSubdivisionRule smooth, subdivided by Catmull-Clark's rule
+    # triangleSubdivisionRule smooth on a Catmull-Clark surface with a triangle, subdivided by Catmull-Clark's rule
+    SMOOTH_TRIANGLES = "smooth triangles"
     VARYING = "varying"  # a varying primvar, interpolated as a vertex one
 
 
@@ -62,8 +63,9 @@ class SubdivisionMesh:
 
     modifier: SubdivisionModifier | None  # None: unsubdivided
     smooth_faces: bool
-    # USD's sharpness of each creased edge, by its points in order, and of each cornered point, clamped at 10, which
-    # OpenSubdiv treats as infinitely sharp and Blender's crease 1 is. C's probe settles the crease values of the rest.
+    # USD's sharpness above 0 of each creased edge, by its points in order, and of each cornered point, clamped at 10,
+    # which OpenSubdiv treats as infinitely sharp and Blender's crease 1 is. C's probe settles the crease values of the
+    # rest.
     crease_sharpness: dict[tuple[int, int], float]
     corner_sharpness: dict[int, float]
     codes: frozenset[str]
@@ -123,6 +125,8 @@ def subdivision(dest: Path) -> Generator[SubdivisionScene]:
         "CreasesPerCrease": subdivided({(0, 1): 2.0, (1, 2): 2.0, (0, 3): 10.0, (3, 6): 10.0}, {2: 5.0, 8: 10.0}),
         "CreasesPerEdge": subdivided({(0, 1): 1.0, (1, 2): 3.0}),
         "CreaseNoEdge": subdivided(),
+        "ZeroSharpness": subdivided(),
+        "NanSharpness": subdivided(invalid_tags=True),
         "NegativeSharpness": subdivided(corners={8: 3.0}, invalid_tags=True),
         "ShortCrease": subdivided(invalid_tags=True),
         "SharpnessCount": subdivided(invalid_tags=True),
@@ -132,6 +136,7 @@ def subdivision(dest: Path) -> Generator[SubdivisionScene]:
         "BoundaryNone": subdivided(boundary=SMOOTH_ALL, reasons=(reason.BOUNDARY_NONE,)),
         **face_varying,
         "SmoothTriangles": subdivided(reasons=(reason.SMOOTH_TRIANGLES,)),
+        "SmoothQuads": subdivided(),
         "Varying": subdivided(reasons=(reason.VARYING,)),
         "VaryingUnsubdivided": unsubdivided,
         "ManyReasons": subdivided(

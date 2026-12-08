@@ -30,7 +30,7 @@ VALIDATION_CODES = frozenset(
         "overlapping-subsets",
     }
 )
-CONVERSION_CODES = frozenset({"faces-left-out", "hole-faces"})
+CONVERSION_CODES = frozenset({"faces-left-out", "hole-faces", "approximated-subdivision"})
 PLANNED_CODES = VALIDATION_CODES | CONVERSION_CODES
 
 

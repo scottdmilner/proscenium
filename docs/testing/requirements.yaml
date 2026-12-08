@@ -2222,7 +2222,7 @@ requirements:
       - id: MCLS-47
         quote: "triangleSubdivisionRule smooth has no Blender equivalent, so triangles subdivide by Catmull-Clark's rule"
         fixtures: [F-SUBDIVISION]
-        oracle: "On F-SUBDIVISION, SmoothTriangles has a CATMULL_CLARK modifier, with approximated-subdivision naming smooth triangles."
+        oracle: "On F-SUBDIVISION, SmoothTriangles has a CATMULL_CLARK modifier, with approximated-subdivision naming smooth triangles, and SmoothQuads, whose faces are all quads, has no approximated-subdivision."
       - id: MCLS-48
         quote: "One approximated-subdivision per prim names each of its reasons."
         fixtures: [F-SUBDIVISION]

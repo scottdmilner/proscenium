@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 import pytest
@@ -71,7 +72,10 @@ def _creases(mesh: UsdGeom.Mesh) -> tuple[dict[tuple[int, int], float], bool]:
     """Each creased edge's sharpness, clamped, and whether the creases are dropped as invalid."""
     indices, lengths = _ints(mesh.GetCreaseIndicesAttr()), _ints(mesh.GetCreaseLengthsAttr())
     sharpnesses = _floats(mesh.GetCreaseSharpnessesAttr())
-    if not _validates(mesh, CreaseIndices=indices, CreaseLengths=lengths, CreaseWeights=sharpnesses):
+    # USD's validation accepts a NaN sharpness, which Mesh Cases rejects too.
+    if any(math.isnan(s) for s in sharpnesses) or not _validates(
+        mesh, CreaseIndices=indices, CreaseLengths=lengths, CreaseWeights=sharpnesses
+    ):
         return {}, True
     per_edge = len(sharpnesses) != len(lengths)
     edges, creased, start, edge_index = _edges(mesh), {}, 0, 0
@@ -80,7 +84,8 @@ def _creases(mesh: UsdGeom.Mesh) -> tuple[dict[tuple[int, int], float], bool]:
         for a, b in zip(points, points[1:], strict=False):
             sharpness = sharpnesses[edge_index if per_edge else crease]
             edge_index += 1
-            if frozenset((a, b)) in edges:  # a pair no edge joins isn't creased
+            # A pair no edge joins isn't creased, nor is a sharpness of 0.
+            if frozenset((a, b)) in edges and sharpness > 0:
                 creased[(a, b)] = min(float(sharpness), INFINITELY_SHARP)
         start += length
     return creased, False
@@ -88,9 +93,12 @@ def _creases(mesh: UsdGeom.Mesh) -> tuple[dict[tuple[int, int], float], bool]:
 
 def _corners(mesh: UsdGeom.Mesh) -> tuple[dict[int, float], bool]:
     indices, sharpnesses = _ints(mesh.GetCornerIndicesAttr()), _floats(mesh.GetCornerSharpnessesAttr())
-    if not _validates(mesh, CornerIndices=indices, CornerWeights=sharpnesses):
+    if any(math.isnan(s) for s in sharpnesses) or not _validates(
+        mesh, CornerIndices=indices, CornerWeights=sharpnesses
+    ):
         return {}, True
-    return {int(i): min(float(s), INFINITELY_SHARP) for i, s in zip(indices, sharpnesses, strict=True)}, False
+    pairs = zip(indices, sharpnesses, strict=True)
+    return {int(i): min(float(s), INFINITELY_SHARP) for i, s in pairs if s > 0}, False
 
 
 def _expected(mesh: UsdGeom.Mesh) -> geometry.SubdivisionMesh:
@@ -106,6 +114,7 @@ def _expected(mesh: UsdGeom.Mesh) -> geometry.SubdivisionMesh:
     creases, bad_creases = _creases(mesh)
     corners, bad_corners = _corners(mesh)
     primvars = UsdGeom.PrimvarsAPI(mesh).GetAuthoredPrimvars()
+    counts = _ints(mesh.GetFaceVertexCountsAttr())
     generic_face_varying = any(
         pv.GetInterpolation() == UsdGeom.Tokens.faceVarying and str(pv.GetTypeName()) != "texCoord2f[]"
         for pv in primvars
@@ -116,7 +125,7 @@ def _expected(mesh: UsdGeom.Mesh) -> geometry.SubdivisionMesh:
             (Reason.LOOP, scheme == "loop"),
             (Reason.BOUNDARY_NONE, boundary == "none"),
             (Reason.FACE_VARYING, generic_face_varying and face_varying != "all"),
-            (Reason.SMOOTH_TRIANGLES, triangles == "smooth"),
+            (Reason.SMOOTH_TRIANGLES, triangles == "smooth" and scheme == "catmullClark" and 3 in counts),
             (Reason.VARYING, any(pv.GetInterpolation() == UsdGeom.Tokens.varying for pv in primvars)),
         )
         if present

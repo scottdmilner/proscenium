@@ -58,8 +58,9 @@ bool WithinRange(const VtIntArray& indices, std::int64_t size) {
   return std::all_of(indices.begin(), indices.end(), [size](int index) { return index >= 0 && index < size; });
 }
 
-bool NoneNegative(const VtFloatArray& values) {
-  return std::none_of(values.begin(), values.end(), [](float value) { return value < 0.0F; });
+// Whether every sharpness is a sharpness: not negative, nor NaN, which USD's validation accepts but which has none.
+bool AllSharpnesses(const VtFloatArray& values) {
+  return std::all_of(values.begin(), values.end(), [](float value) { return value >= 0.0F; });
 }
 
 // `authored` if it is one of `known`, else `fallback`, adding `name` to `unknown`; an unauthored token is its fallback.
@@ -72,7 +73,8 @@ TfToken Known(const TfToken& authored, std::initializer_list<TfToken> known, con
   return fallback;
 }
 
-// Why the creases are dropped, or empty if they're kept (PxOsdMeshTopology::Validate's rules for creases).
+// Why the creases are dropped, or empty if they're kept (PxOsdMeshTopology::Validate's rules for creases, and NaN
+// sharpnesses, which it accepts).
 std::string CreaseProblem(const MeshRecord& record, std::int64_t pointCount) {
   std::int64_t creased = 0;  // the crease indices the lengths cover
   std::int64_t edges = 0;    // the edges they make, each length less one
@@ -87,7 +89,7 @@ std::string CreaseProblem(const MeshRecord& record, std::int64_t pointCount) {
   const auto sharpnesses = static_cast<std::int64_t>(record.creaseSharpnesses.size());
   if (sharpnesses != static_cast<std::int64_t>(record.creaseLengths.size()) && sharpnesses != edges)
     return "its crease sharpnesses match neither its creases nor their edges";
-  if (!NoneNegative(record.creaseSharpnesses)) return "a crease sharpness is negative";
+  if (!AllSharpnesses(record.creaseSharpnesses)) return "a crease sharpness is negative or NaN";
   return {};
 }
 
@@ -95,7 +97,7 @@ std::string CornerProblem(const MeshRecord& record, std::int64_t pointCount) {
   if (record.cornerSharpnesses.size() != record.cornerIndices.size())
     return "its corner sharpnesses don't match its corners";
   if (!WithinRange(record.cornerIndices, pointCount)) return "a corner index is outside its points";
-  if (!NoneNegative(record.cornerSharpnesses)) return "a corner sharpness is negative";
+  if (!AllSharpnesses(record.cornerSharpnesses)) return "a corner sharpness is negative or NaN";
   return {};
 }
 

@@ -88,6 +88,7 @@ class DiagnosticCode(StrEnum):
     # A mesh's, from the mesh translator's conversion to Blender's layout (geometry.md "Mesh Cases").
     FACES_LEFT_OUT = "faces-left-out"
     HOLE_FACES = "hole-faces"
+    APPROXIMATED_SUBDIVISION = "approximated-subdivision"
 
 
 # The codes the planner reports, whose messages state their problems (Diagnostic.aggregation_key);
@@ -112,6 +113,7 @@ PLANNER_CODES = frozenset(
         DiagnosticCode.OVERLAPPING_SUBSETS,
         DiagnosticCode.FACES_LEFT_OUT,
         DiagnosticCode.HOLE_FACES,
+        DiagnosticCode.APPROXIMATED_SUBDIVISION,
     }
 )
 
@@ -152,6 +154,7 @@ _KINDS: dict[DiagnosticCode, tuple[DiagnosticCategory, Severity]] = {
     DiagnosticCode.OVERLAPPING_SUBSETS: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
     DiagnosticCode.FACES_LEFT_OUT: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
     DiagnosticCode.HOLE_FACES: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
+    DiagnosticCode.APPROXIMATED_SUBDIVISION: (DiagnosticCategory.APPROXIMATION, Severity.INFO),
 }
 
 

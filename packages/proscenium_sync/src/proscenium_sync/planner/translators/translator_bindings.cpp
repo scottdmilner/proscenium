@@ -40,6 +40,22 @@ void WrapTranslatorContents(bp::class_<PlanView>& plan) {
       .add_property(
           "face_material_slots", +[](const MeshContent& c) { return c.faceMaterialSlots; })
       .add_property(
+          "subdivision_type", +[](const MeshContent& c) { return c.subdivisionType.GetString(); })
+      .add_property(
+          "boundary_smooth", +[](const MeshContent& c) { return c.boundarySmooth.GetString(); })
+      .add_property(
+          "uv_smooth", +[](const MeshContent& c) { return c.uvSmooth.GetString(); })
+      .add_property(
+          "smooth_faces", +[](const MeshContent& c) { return c.smoothFaces; })
+      .add_property(
+          "edge_points", +[](const MeshContent& c) { return c.edgePoints; })
+      .add_property(
+          "corner_edges", +[](const MeshContent& c) { return c.cornerEdges; })
+      .add_property(
+          "edge_creases", +[](const MeshContent& c) { return c.edgeCreases; })
+      .add_property(
+          "point_creases", +[](const MeshContent& c) { return c.pointCreases; })
+      .add_property(
           "double_sided", +[](const MeshContent& c) { return c.doubleSided; })
       .add_property("content_key", +[](const MeshContent& c) { return c.contentKey; });
   plan.add_property(

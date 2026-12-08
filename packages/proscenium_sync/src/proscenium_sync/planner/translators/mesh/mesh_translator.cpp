@@ -37,6 +37,7 @@
 
 #include "mesh_record.h"
 #include "mesh_slots.h"
+#include "mesh_subdivision.h"
 #include "mesh_topology.h"
 #include "mesh_validation.h"
 
@@ -248,6 +249,8 @@ Translation MeshTranslator::Translate(const std::vector<TranslatorCopy>& copies,
       validation = ValidateMesh(record, PlaceholderDescription(prim));
       if (!validation.drawable) continue;
       MeshTopology topology = ConvertTopology(record, validation);
+      // Before the topology's arrays move into the content: its edges are the laid-out faces'.
+      MeshSubdivision subdivision = ConvertSubdivision(record, validation, topology);
       validation.diagnostics.insert(validation.diagnostics.end(), std::make_move_iterator(topology.diagnostics.begin()),
                                     std::make_move_iterator(topology.diagnostics.end()));
       MeshContent& content = converted[p];
@@ -258,6 +261,17 @@ Translation MeshTranslator::Translate(const std::vector<TranslatorCopy>& copies,
       MeshSlots slots = ConvertSlots(record, validation, topology.layout, content.faceOffsets.size());
       content.materialSlotSubsets = std::move(slots.subsets);
       content.faceMaterialSlots = std::move(slots.faceSlots);
+      content.subdivisionType = subdivision.subdivisionType;
+      content.boundarySmooth = subdivision.boundarySmooth;
+      content.uvSmooth = subdivision.uvSmooth;
+      content.smoothFaces = subdivision.smoothFaces;
+      content.edgePoints = std::move(subdivision.edgePoints);
+      content.cornerEdges = std::move(subdivision.cornerEdges);
+      content.edgeCreases = std::move(subdivision.edgeCreases);
+      content.pointCreases = std::move(subdivision.pointCreases);
+      validation.diagnostics.insert(validation.diagnostics.end(),
+                                    std::make_move_iterator(subdivision.diagnostics.begin()),
+                                    std::make_move_iterator(subdivision.diagnostics.end()));
       content.doubleSided = record.doubleSided;
     }
   });

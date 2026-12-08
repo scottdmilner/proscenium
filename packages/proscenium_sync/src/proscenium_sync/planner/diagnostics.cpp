@@ -58,6 +58,8 @@ const char* DiagnosticCodeName(DiagnosticCode code) {
       return "faces-left-out";
     case DiagnosticCode::kHoleFaces:
       return "hole-faces";
+    case DiagnosticCode::kApproximatedSubdivision:
+      return "approximated-subdivision";
   }
   throw std::invalid_argument("Not a diagnostic code");
 }

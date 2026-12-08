@@ -81,6 +81,19 @@ def Xform "World"
         float[] cornerSharpnesses = [5, 10]
     }
 
+    # A crease and a corner of sharpness 0, which are no crease: no edge or point is creased.
+    def Mesh "ZeroSharpness" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices = [0, 1]
+        int[] creaseLengths = [2]
+        float[] creaseSharpnesses = [0]
+        int[] cornerIndices = [8]
+        float[] cornerSharpnesses = [0]
+    }
+
     # A sharpness per edge: the bottom edge's two at 1 and 3.
     def Mesh "CreasesPerEdge" (
         inherits = </_Grid>
@@ -104,6 +117,20 @@ def Xform "World"
     }
 
     # --- Tags USD rejects (invalid-mesh-tags): every tag of the kind is dropped, other kinds kept ---
+
+    # A NaN crease sharpness and a NaN corner sharpness, which USD's validation accepts but which are no sharpness:
+    # neither creases nor corners.
+    def Mesh "NanSharpness" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices = [0, 1]
+        int[] creaseLengths = [2]
+        float[] creaseSharpnesses = [nan]
+        int[] cornerIndices = [8]
+        float[] cornerSharpnesses = [nan]
+    }
 
     # A negative sharpness beside a valid crease: no creases; the corner is kept.
     def Mesh "NegativeSharpness" (
@@ -240,6 +267,15 @@ def Xform "World"
         int[] faceVertexCounts = [3, 3]
         int[] faceVertexIndices = [0, 1, 2, 0, 2, 3]
         point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 1), (0, 1, 0)]
+    }
+
+    # The smooth triangle rule on a surface of quads only: no triangle subdivides, so it is exact.
+    def Mesh "SmoothQuads" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        token triangleSubdivisionRule = "smooth"
     }
 
     # A varying primvar is interpolated as a vertex one on a subdivision surface.

@@ -2070,6 +2070,28 @@ What B4's third commit costs ([M8 plan](../plans/M08-geometry.md#phase-b-log)): 
 - **Planning with topology, the base, took 87 to 102 ms** at this load, within the 95 to 144 ms that B4's second commit measured at a load of 29 to 52.
 - **Not measured:** a quiet machine, a mesh with many subsets, `updates-N`, Linux and Windows.
 
+### Subdivision surfaces (M8 Phase B)
+
+What B4's fourth commit costs ([M8 plan](../plans/M08-geometry.md#phase-b-log)): each subdivided mesh's modifier settings and reasons for `approximated-subdivision`, and for a creased mesh, Blender's edges, each corner's edge, and each edge's crease, in the pass that reads, validates, and lays it out. The baseline is the branch's base, `m08-geometry` at `b5ef0a5`, built from its own sources in a separate tree. The two were measured alternately in one session, in two rounds of `measure/evaluation_cost.py --scenes alab --repeats 3` each, in the same environment as B2's above, on 2026-12-08, at a load average of 12 to 22 when each run began. Each value is a median over three processes, with its range.
+
+| ALab | B4, round 1 | B4, round 2 | Base, round 1 | Base, round 2 |
+|---|---|---|---|---|
+| Planning, first (ms) | 105 (98–145) | 114 (96–119) | 102 (98–117) | 97 (94–100) |
+| Planning, again (ms) | 92 (86–100) | 89 (86–94) | 91 (91–103) | 85 (84–93) |
+| The plan, held, again (MB) | 44 (44–44) | 44 (44–44) | 41 (41–41) | 41 (41–41) |
+| Diagnostics | 31 | 31 | 0 | 0 |
+
+One process planned ALab's measure scene once more, outside the binary, before review, to count what the diagnostics and creases are:
+- **ALab's subdivision:** 3,450 of its 3,945 mesh contents are Catmull-Clark and 495 unsubdivided. 39 have a crease on an edge, so their contents hold Blender's edges, and none has corners.
+- **Its diagnostics are all `approximated-subdivision`:** 29 name face-varying primvars other than UV maps (`displayColor`, `displayOpacity`, `st`, `fxuv`, `tension`) under the fallback rule, `cornersPlus1`, and 2 `interpolateBoundary` none. The one aggregate diagnostic names no source.
+- **Each flagged `st` is a `float2[]`,** 17 that resolve to a prim. ALab authors 323 `float2[]` and 393 `texCoord2f[]` `st` primvars, so with UV-set names matching `st` (B4's fifth commit), those `st`s are UV maps and leave the reason.
+
+**Findings:**
+- **Planning time is unchanged** within these runs' spread: 89 to 114 ms against 85 to 102 ms.
+- **The plan holds about 3 MB more,** inferred to be the 39 creased meshes' edges, corner edges, and creases, the only arrays this commit adds for ALab; not measured apart.
+- **After review,** the same planning outside the binary gives 13 diagnostics: the 29 face-varying ones are one problem once their messages name no primvar, listed 10 times with a count of the rest, and 2 for `interpolateBoundary` none. 30 meshes hold edges, since 9 of the 39 had creases only of sharpness 0, which are no creases. The timed runs weren't repeated.
+- **Not measured:** a quiet machine, a mesh with many creases, `updates-N`, Linux and Windows.
+
 ### Distribution (M1b Phase F)
 
 The bridge shipped as users would get it from a GitHub release: Proscenium's extension zip for one platform, installed from disk into the Blender binary. Reproduce with:
