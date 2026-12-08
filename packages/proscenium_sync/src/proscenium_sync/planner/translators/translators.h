@@ -47,6 +47,9 @@ constexpr std::array<Translator, sizeof...(Index)> Enumerate(std::index_sequence
 inline constexpr std::array<Translator, kTranslatorCount> kTranslators =
     translators_detail::Enumerate(std::make_index_sequence<kTranslatorCount>{});
 
+// The fallback translator, last in the registry, so the copies other translators decline reach it after they run.
+inline constexpr Translator kFallbackTranslator = kTranslators.back();
+
 // Every translator's content table, which the plan holds; opaque outside the registry.
 struct TranslatorContents;
 
@@ -80,8 +83,10 @@ PXR_NS::HdDataSourceLocatorSet TranslatorUnflaggedTimeVarying(const PXR_NS::UsdP
 
 // The translator's content for `copies`, which are all of the plan's for that translator, in source order, added to
 // its table in `to`. Throws std::logic_error for a translation that doesn't match its copies and table: a content
-// index per copy, each -1 or in the table, and each diagnostic naming one of the copies.
-Translation Translate(Translator translator, const std::vector<TranslatorCopy>& copies, TranslatorContents& to);
+// index per copy, each -1, in the table, or kDeclined from any translator but the fallback, and each diagnostic naming
+// one of the copies.
+Translation Translate(Translator translator, const std::vector<TranslatorCopy>& copies, const TranslatorInput& input,
+                      TranslatorContents& to);
 
 // Whether the translator's copies can be batched as instances of one prototype.
 bool Batches(Translator translator);

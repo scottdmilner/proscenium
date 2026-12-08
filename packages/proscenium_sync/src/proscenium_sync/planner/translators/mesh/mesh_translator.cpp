@@ -2,6 +2,7 @@
 
 #include <pxr/base/gf/range3d.h>
 #include <pxr/base/gf/vec3d.h>
+#include <pxr/base/work/loops.h>
 #include <pxr/imaging/hd/geomSubsetSchema.h>
 #include <pxr/imaging/hd/meshSchema.h>
 #include <pxr/imaging/hd/meshTopologySchema.h>
@@ -21,6 +22,9 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#include "mesh_record.h"
+#include "mesh_validation.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -128,21 +132,42 @@ HdDataSourceLocatorSet MeshTranslator::UnflaggedTimeVarying(const UsdPrim& prim)
   return locators;
 }
 
-Translation MeshTranslator::Translate(const std::vector<TranslatorCopy>& copies, Contents& to) {
+Translation MeshTranslator::Translate(const std::vector<TranslatorCopy>& copies, const TranslatorInput& input,
+                                      Contents& to) {
+  // Each Hydra prim once, at its first copy in source order.
+  std::vector<std::size_t> firstCopies;
+  std::vector<std::size_t> primOfCopy(copies.size());
+  std::unordered_map<const PrimRecord*, std::size_t> primIndices;
+  for (std::size_t i = 0; i < copies.size(); ++i) {
+    const auto [found, added] = primIndices.try_emplace(&copies[i].prim.get(), firstCopies.size());
+    if (added) firstCopies.push_back(i);
+    primOfCopy[i] = found->second;
+  }
+  // The snapshot is never changed after capture, so its prims are read in parallel.
+  std::vector<MeshValidation> validations(firstCopies.size());
+  WorkParallelForN(firstCopies.size(), [&](std::size_t begin, std::size_t end) {
+    for (std::size_t p = begin; p < end; ++p) {
+      const PrimRecord& prim = copies[firstCopies[p]].prim;
+      validations[p] = ValidateMesh(ReadMeshRecord(prim, input.snapshot), PlaceholderDescription(prim));
+    }
+  });
+  std::vector<int> contentIndices(firstCopies.size(), kDeclined);
+  for (std::size_t p = 0; p < firstCopies.size(); ++p) {
+    if (!validations[p].drawable) continue;
+    const TranslatorCopy& first = copies[firstCopies[p]];
+    const SdfPath& source = first.source;
+    MeshContent content{source, {}, source.GetString()};
+    if (first.prim.get().extent) AppendBounds(*first.prim.get().extent, content.extent);
+    contentIndices[p] = static_cast<int>(to.contents.size());
+    to.contents.push_back(std::move(content));
+  }
   Translation translation;
   translation.contentIndices.reserve(copies.size());
-  std::unordered_map<const PrimRecord*, int> contents;  // by Hydra prim
   for (std::size_t i = 0; i < copies.size(); ++i) {
     const PrimRecord& prim = copies[i].prim;
-    const SdfPath& source = copies[i].source;
-    const auto [found, added] = contents.try_emplace(&prim, static_cast<int>(to.contents.size()));
-    if (added) {
-      MeshContent content{source, {}, source.GetString()};
-      if (prim.extent) AppendBounds(*prim.extent, content.extent);
-      to.contents.push_back(std::move(content));
-    }
-    translation.contentIndices.push_back(found->second);
-    if (!prim.usdType.IsEmpty() && !ImplicitMeshConversionIsExact(prim.usdType))
+    const MeshValidation& validation = validations[primOfCopy[i]];
+    translation.contentIndices.push_back(contentIndices[primOfCopy[i]]);
+    if (validation.drawable && !prim.usdType.IsEmpty() && !ImplicitMeshConversionIsExact(prim.usdType))
       translation.diagnostics.push_back(
           {i,
            {DiagnosticCode::kApproximatedGeometry,
@@ -153,6 +178,7 @@ Translation MeshTranslator::Translate(const std::vector<TranslatorCopy>& copies,
             {},
             {},
             0}});
+    for (const Diagnostic& diagnostic : validation.diagnostics) translation.diagnostics.push_back({i, diagnostic});
   }
   return translation;
 }

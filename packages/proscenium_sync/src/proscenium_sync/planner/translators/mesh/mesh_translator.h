@@ -71,8 +71,10 @@ struct MeshTranslator {
   static PXR_NS::HdDataSourceLocatorSet UnflaggedTimeVarying(const PXR_NS::UsdPrim& prim);
 
   // Each copy's content, made at its prim's first copy, which `copies` gives in source order, so a content's source
-  // is deterministic. A filter's inexact conversion to a mesh, such as a sphere's, is an approximation (SNAP-16).
-  static Translation Translate(const std::vector<TranslatorCopy>& copies, Contents& to);
+  // is deterministic. Each Hydra mesh is read and validated once (mesh_validation.h), in parallel; one that can't be
+  // drawn is declined, so a placeholder stands in. A filter's inexact conversion to a mesh, such as a sphere's, is an
+  // approximation (SNAP-16).
+  static Translation Translate(const std::vector<TranslatorCopy>& copies, const TranslatorInput& input, Contents& to);
 
   // How many contents the table holds.
   static std::size_t Count(const Contents& table) { return table.contents.size(); }

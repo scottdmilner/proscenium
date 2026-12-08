@@ -44,12 +44,21 @@ struct DrawnGprim {
 
 // A drawn gprim a destination shows, as the copy pipeline places it before its translator translates it.
 struct PlacedCopy {
+  std::size_t gprimIndex;  // in the plan's drawn gprims, which are in source order
   const DrawnGprim* gprim;
   GfMatrix4d world;  // corrected and affine
   bool sheared;
   bool inViewport;
   bool inRender;
 };
+
+// Whether every element of the matrix is finite, so Blender can place a copy by it.
+bool Finite(const GfMatrix4d& matrix) {
+  for (int row = 0; row < 4; ++row)
+    for (int column = 0; column < 4; ++column)
+      if (!std::isfinite(matrix.GetRow(row)[column])) return false;
+  return true;
+}
 
 // The matrix's 16 elements appended to `values` in USD's row-major layout, which is Blender's column-major one: USD
 // multiplies row vectors and Blender column vectors, so each holds the other's transpose.
@@ -366,10 +375,10 @@ PlanPtr BuildPlan(const Snapshot& snapshot, const PlanSettings& settings, const 
   // 3. The copy pipeline places each drawn gprim a destination shows, in source order.
   std::vector<PlacedCopy> placed;
   placed.reserve(gprims.size());
-  // Planning's problems with each placed copy, placing's then its translator's, reported in source order after 4.
-  std::vector<std::vector<Diagnostic>> found;
-  found.reserve(gprims.size());
-  for (const DrawnGprim& gprim : gprims) {
+  // Planning's problems with each drawn gprim, placing's then its translator's, reported in source order after 4.
+  std::vector<std::vector<Diagnostic>> found(gprims.size());
+  for (std::size_t g = 0; g < gprims.size(); ++g) {
+    const DrawnGprim& gprim = gprims[g];
     // 3a. Participation. A copy neither destination's purposes include is left out of the plan; an invisible one
     //     stays, shown in neither. A guide shows only where it is explicitly visible, so one that isn't is never
     //     displayed.
@@ -380,7 +389,19 @@ PlanPtr BuildPlan(const Snapshot& snapshot, const PlanSettings& settings, const 
     // 3b. The world transform, corrected and made affine, and whether it shears, which a Blender object can't hold.
     //     Bounds and instances inherit the correction through the world transform; local geometry is unchanged.
     const GfMatrix4d corrected = gprim.world * correction;
-    std::vector<Diagnostic>& placing = found.emplace_back();
+    std::vector<Diagnostic>& placing = found[g];
+    //     A nonfinite world transform leaves the copy out at this time code, since Blender can't place it.
+    if (!Finite(corrected)) {
+      placing.push_back({DiagnosticCode::kInvalidTransform,
+                         {},
+                         "Its world transform isn't finite, so it isn't drawn",
+                         {},
+                         {},
+                         {},
+                         {},
+                         0});
+      continue;
+    }
     if (corrected.GetColumn(3) != AffineColumn())
       placing.push_back({DiagnosticCode::kProjectiveTransform,
                          {},
@@ -391,32 +412,44 @@ PlanPtr BuildPlan(const Snapshot& snapshot, const PlanSettings& settings, const 
                          {},
                          0});
     const GfMatrix4d world = WithoutProjectiveComponent(corrected);
-    placed.push_back({&gprim, world, Sheared(world), gprim.visible && inViewport, gprim.visible && inRender});
+    placed.push_back({g, &gprim, world, Sheared(world), gprim.visible && inViewport, gprim.visible && inRender});
   }
 
   // 4. What each copy draws is its translator's: each translator is given its copies, in source order, in one pass,
   //    and fills its own content table. Each behavior is decided on its own (MODEL-03): content a translator doesn't
-  //    translate keeps the pipeline's transform, participation, and correspondence.
+  //    translate keeps the pipeline's transform, participation, and correspondence. A copy its translator declines,
+  //    such as a mesh that can't be drawn, goes to the fallback translator, which runs last.
   const std::shared_ptr<TranslatorContents> contents = NewTranslatorContents();
   plan->contents = contents;
-  std::vector<int> contentIndices(placed.size(), -1);  // per placed copy
+  std::vector<int> contentIndices(placed.size(), -1);            // per placed copy
+  std::vector<Translator> translators(placed.size());            // per placed copy
+  std::vector<char> chosenTranslatorDeclined(placed.size(), 0);  // per placed copy
+  for (std::size_t i = 0; i < placed.size(); ++i) translators[i] = placed[i].gprim->translator;
+  const TranslatorInput input{*snapshot.sceneIndex};
   for (const Translator translator : kTranslators) {
     std::vector<std::size_t> positions;  // in placed
     std::vector<TranslatorCopy> copies;
     for (std::size_t i = 0; i < placed.size(); ++i) {
-      if (placed[i].gprim->translator != translator) continue;
+      if (translators[i] != translator) continue;
       positions.push_back(i);
-      copies.push_back({*placed[i].gprim->prim, placed[i].gprim->source});
+      copies.push_back({*placed[i].gprim->prim, placed[i].gprim->source, chosenTranslatorDeclined[i] != 0});
     }
     if (copies.empty()) continue;
-    Translation translation = Translate(translator, copies, *contents);
-    for (std::size_t i = 0; i < positions.size(); ++i) contentIndices[positions[i]] = translation.contentIndices[i];
+    Translation translation = Translate(translator, copies, input, *contents);
+    for (std::size_t i = 0; i < positions.size(); ++i) {
+      const std::size_t at = positions[i];
+      contentIndices[at] = translation.contentIndices[i];
+      if (contentIndices[at] == kDeclined) {
+        translators[at] = kFallbackTranslator;
+        chosenTranslatorDeclined[at] = 1;
+      }
+    }
     for (TranslatorDiagnostic& diagnostic : translation.diagnostics)
-      found[positions[diagnostic.copy]].push_back(std::move(diagnostic.diagnostic));
+      found[placed[positions[diagnostic.copy]].gprimIndex].push_back(std::move(diagnostic.diagnostic));
   }
-  for (std::size_t i = 0; i < placed.size(); ++i)
-    for (Diagnostic& diagnostic : found[i])
-      planned.Add(std::move(diagnostic), *placed[i].gprim->prim, *placed[i].gprim->copy, placed[i].gprim->source);
+  for (std::size_t g = 0; g < gprims.size(); ++g)
+    for (Diagnostic& diagnostic : found[g])
+      planned.Add(std::move(diagnostic), *gprims[g].prim, *gprims[g].copy, gprims[g].source);
 
   // 5. Each placed copy becomes a drawn copy: one element appended to every copy-table buffer, its resources, and its
   //    correspondence entry, all in the same order.
@@ -466,7 +499,7 @@ PlanPtr BuildPlan(const Snapshot& snapshot, const PlanSettings& settings, const 
     plan->copyShearParentResourceIndices.push_back(shearParent);
 
     // 5d. What it draws: its translator, and its content in that translator's table.
-    plan->copyTranslatorIndices.push_back(static_cast<int>(gprim.translator));
+    plan->copyTranslatorIndices.push_back(static_cast<int>(translators[i]));
     plan->copyContentIndices.push_back(contentIndices[i]);
   }
 

@@ -85,7 +85,9 @@ Python_add_library(_planner MODULE WITH_SOABI
   revision_cached_container.cpp
   scene_index_chain.cpp
   scene_index_notices.cpp
+  translators/mesh/mesh_record.cpp
   translators/mesh/mesh_translator.cpp
+  translators/mesh/mesh_validation.cpp
   translators/placeholder/placeholder_translator.cpp
   translators/translator_bindings.cpp
   translators/translators.cpp

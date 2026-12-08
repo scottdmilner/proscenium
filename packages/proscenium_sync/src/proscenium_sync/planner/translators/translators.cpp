@@ -103,19 +103,21 @@ HdDataSourceLocatorSet TranslatorUnflaggedTimeVarying(const UsdPrim& prim) {
   return locators;
 }
 
-Translation Translate(Translator translator, const std::vector<TranslatorCopy>& copies, TranslatorContents& to) {
+Translation Translate(Translator translator, const std::vector<TranslatorCopy>& copies, const TranslatorInput& input,
+                      TranslatorContents& to) {
   return Visit(translator, [&](auto listed) {
     using Listed = decltype(listed);
     auto& table = std::get<typename Listed::Contents>(to.tables);
-    Translation translation = Listed::Translate(copies, table);
+    Translation translation = Listed::Translate(copies, input, table);
     // The pipeline indexes its copies and the table by what a translator gives, so a faulty one fails planning here
     // rather than reading past either.
     const std::string named = std::string("The ") + Listed::kName + " translator gave ";
     if (translation.contentIndices.size() != copies.size())
       throw std::logic_error(named + "a content index count other than its copies'");
     const std::size_t count = Listed::Count(table);
+    const int least = translator == kFallbackTranslator ? -1 : kDeclined;
     for (const int index : translation.contentIndices)
-      if (index < -1 || (index >= 0 && static_cast<std::size_t>(index) >= count))
+      if (index < least || (index >= 0 && static_cast<std::size_t>(index) >= count))
         throw std::logic_error(named + "a content index outside its table");
     for (const TranslatorDiagnostic& found : translation.diagnostics)
       if (found.copy >= copies.size()) throw std::logic_error(named + "a diagnostic for a copy it wasn't given");

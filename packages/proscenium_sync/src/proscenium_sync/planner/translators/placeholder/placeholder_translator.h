@@ -42,8 +42,9 @@ struct PlaceholderTranslator {
   static bool FactReadsProperty(const PXR_NS::UsdPrim& /*prim*/, const PXR_NS::TfToken& /*property*/) { return false; }
   static PXR_NS::HdDataSourceLocatorSet UnflaggedTimeVarying(const PXR_NS::UsdPrim& /*prim*/) { return {}; }
 
-  // Each copy's placeholder: its bounds, at the next index, or with none, a marker, whose object holds no data.
-  static Translation Translate(const std::vector<TranslatorCopy>& copies, Contents& to);
+  // Each copy's placeholder: its bounds, at the next index, or with none, a marker, whose object holds no data. A copy
+  // another translator declined gets no diagnostic here, since that translator's says why it is a placeholder.
+  static Translation Translate(const std::vector<TranslatorCopy>& copies, const TranslatorInput& input, Contents& to);
 
   // How many placeholders the table holds.
   static std::size_t Count(const Contents& table) { return table.bounds.size() / kBoundsSize; }

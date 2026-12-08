@@ -16,7 +16,8 @@ const std::vector<CapturedSchemas>& PlaceholderTranslator::Schemas() {
   return schemas;
 }
 
-Translation PlaceholderTranslator::Translate(const std::vector<TranslatorCopy>& copies, Contents& to) {
+Translation PlaceholderTranslator::Translate(const std::vector<TranslatorCopy>& copies,
+                                             const TranslatorInput& /*input*/, Contents& to) {
   Translation translation;
   translation.contentIndices.reserve(copies.size());
   for (std::size_t i = 0; i < copies.size(); ++i) {
@@ -30,6 +31,7 @@ Translation PlaceholderTranslator::Translate(const std::vector<TranslatorCopy>& 
         for (std::size_t axis = 0; axis < GfVec3d::dimension; ++axis)
           to.bounds.push_back(static_cast<float>(corner[axis]));
     }
+    if (copies[i].chosenTranslatorDeclined) continue;
     const TfToken& type = prim.usdType.IsEmpty() ? prim.hydraPrimType : prim.usdType;
     translation.diagnostics.push_back(
         {i,
@@ -39,7 +41,7 @@ Translation PlaceholderTranslator::Translate(const std::vector<TranslatorCopy>& 
               (marker ? "an empty marker stands in, since it has no usable bounds" : "a box of its bounds stands in"),
           {},
           {},
-          marker ? "empty marker" : "bounding box",
+          PlaceholderDescription(prim),
           {},
           0}});
   }

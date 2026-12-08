@@ -10,7 +10,7 @@
 //   SourceFacts(prim, globals, at)     what the source-info filter adds for it, read from USD; null for none
 //   FactReadsProperty(prim, property)  whether one of its facts for the prim reads the property
 //   UnflaggedTimeVarying(prim)         Hydra's locators it reads that may vary at the prim but Hydra never flags
-//   Translate(copies, contents)  each copy's content index, -1 for none, and its diagnostics
+//   Translate(copies, input, contents)  each copy's content index, -1 for none or kDeclined, and its diagnostics
 //   Count(contents)              how many contents its table holds
 //   Bounds(contents, index)      a content's local bounds, as the stub application layer draws them
 //   Key(contents, index)         a content's key, which copies share it by; empty for one no copy shares
@@ -20,6 +20,7 @@
 
 #include <cstddef>
 #include <tuple>
+#include <type_traits>
 
 #include "mesh/mesh_translator.h"
 #include "placeholder/placeholder_translator.h"
@@ -31,6 +32,8 @@ namespace proscenium {
 using Translators = std::tuple<MeshTranslator, PlaceholderTranslator>;
 
 static_assert(std::tuple_size_v<Translators> == kTranslatorCount, "kTranslatorCount counts Translators");
+static_assert(std::is_same_v<std::tuple_element_t<kTranslatorCount - 1, Translators>, PlaceholderTranslator>,
+              "The fallback translator is last, so declined copies reach it after every other translator");
 
 namespace translators_detail {
 

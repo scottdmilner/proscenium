@@ -26,6 +26,15 @@ enum class DiagnosticCode : std::uint8_t {
   kUsdError,               // a Tf error USD or Hydra posted while reading the source: content it couldn't read
   kUntranslatedType,       // a prim whose type the planner doesn't translate, shown by a placeholder or marker
   kApproximatedGeometry,   // a filter's inexact conversion to a mesh, such as a sphere's (SNAP-16)
+  kInvalidMesh,            // a mesh that can't be drawn, which a placeholder stands for
+  kInvalidFaces,           // faces of fewer than three corners, left out of a mesh still drawn
+  kInvalidMeshTags,        // subdivision tags or tokens USD rejects, dropped by kind or given their fallbacks
+  kInvalidTransform,       // a nonfinite world transform, whose copy isn't drawn at that time code
+  kInvalidPrimvar,         // a primvar whose sizes or indices don't fit its mesh, which isn't transferred
+  kUnsupportedPrimvar,     // a primvar with an element size other than 1, which isn't transferred
+  kInvalidSubset,          // a subset with faces outside its mesh, ignored, or a family breaking its type
+  kUnsupportedSubset,      // a materialBind subset of elements other than faces, which is ignored
+  kOverlappingSubsets,     // faces in several materialBind subsets, which take the first's by name
 };
 
 // Every code the planner reports, which Python's list must hold.
@@ -35,7 +44,16 @@ inline constexpr std::array kDiagnosticCodes{DiagnosticCode::kProjectiveTransfor
                                              DiagnosticCode::kUsdWarning,
                                              DiagnosticCode::kUsdError,
                                              DiagnosticCode::kUntranslatedType,
-                                             DiagnosticCode::kApproximatedGeometry};
+                                             DiagnosticCode::kApproximatedGeometry,
+                                             DiagnosticCode::kInvalidMesh,
+                                             DiagnosticCode::kInvalidFaces,
+                                             DiagnosticCode::kInvalidMeshTags,
+                                             DiagnosticCode::kInvalidTransform,
+                                             DiagnosticCode::kInvalidPrimvar,
+                                             DiagnosticCode::kUnsupportedPrimvar,
+                                             DiagnosticCode::kInvalidSubset,
+                                             DiagnosticCode::kUnsupportedSubset,
+                                             DiagnosticCode::kOverlappingSubsets};
 
 // The code's name in Python's list.
 const char* DiagnosticCodeName(DiagnosticCode code);

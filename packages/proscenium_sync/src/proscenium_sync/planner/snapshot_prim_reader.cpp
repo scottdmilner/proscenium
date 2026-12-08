@@ -1,5 +1,6 @@
 #include "snapshot_prim_reader.h"
 
+#include <pxr/base/gf/vec3d.h>
 #include <pxr/base/vt/types.h>
 #include <pxr/base/work/loops.h>
 #include <pxr/imaging/hd/extentSchema.h>
@@ -13,6 +14,7 @@
 #include <pxr/imaging/hd/visibilitySchema.h>
 #include <pxr/imaging/hd/xformSchema.h>
 
+#include <cmath>
 #include <cstddef>
 #include <type_traits>
 #include <utility>
@@ -48,6 +50,17 @@ void ReadPrimvars(const HdContainerDataSourceHandle& source, PrimRecord& record)
     if (primvar.IsIndexed()) out.indices = ValueOf(primvar.GetIndices());
     if (!out.values.IsEmpty()) record.primvars.push_back(std::move(out));
   }
+}
+
+// Whether bounds can stand for a placeholder or a mesh's extent: finite, and no minimum past its maximum. USD's empty
+// range, as a NURBS patch with no points gets, is inverted.
+bool Usable(const GfRange3d& bounds) {
+  for (const GfVec3d& corner : {bounds.GetMin(), bounds.GetMax()})
+    for (std::size_t axis = 0; axis < GfVec3d::dimension; ++axis)
+      if (!std::isfinite(corner[axis])) return false;
+  for (std::size_t axis = 0; axis < GfVec3d::dimension; ++axis)
+    if (bounds.GetMin()[axis] > bounds.GetMax()[axis]) return false;
+  return true;
 }
 
 InstancerRecord ReadInstancer(const HdInstancerTopologySchema& topology) {
@@ -96,12 +109,15 @@ bool ReadPrim(const HdSceneIndexBase& scene, const SdfPath& path, PrimRecord& re
     if (const HdVec3dDataSourceHandle min = extent.GetMin(), max = extent.GetMax(); min && max)
       record.extent = GfRange3d(min->GetTypedValue(kNow), max->GetTypedValue(kNow));
   }
-  ReadPrimvars(source, record);
+  record.dataSource = source;
   if (const HdInstancedBySchema instancedBy = HdInstancedBySchema::GetFromParent(source))
     record.instancedBy = InstancedByRecord{ValueOf(instancedBy.GetPaths()), ValueOf(instancedBy.GetPrototypeRoots())};
   if (const HdInstancerTopologySchema topology = HdInstancerTopologySchema::GetFromParent(source))
     record.instancer = ReadInstancer(topology);
+  // Only instancing reads primvars here; a translator reads its own prims' from the container.
+  if (record.instancer) ReadPrimvars(source, record);
   ReadSourceInfo(source, record);
+  if (record.extent && !Usable(*record.extent)) record.extent.reset();
   return true;
 }
 

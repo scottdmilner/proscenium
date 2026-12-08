@@ -36,6 +36,24 @@ const char* DiagnosticCodeName(DiagnosticCode code) {
       return "untranslated-type";
     case DiagnosticCode::kApproximatedGeometry:
       return "approximated-geometry";
+    case DiagnosticCode::kInvalidMesh:
+      return "invalid-mesh";
+    case DiagnosticCode::kInvalidFaces:
+      return "invalid-faces";
+    case DiagnosticCode::kInvalidMeshTags:
+      return "invalid-mesh-tags";
+    case DiagnosticCode::kInvalidTransform:
+      return "invalid-transform";
+    case DiagnosticCode::kInvalidPrimvar:
+      return "invalid-primvar";
+    case DiagnosticCode::kUnsupportedPrimvar:
+      return "unsupported-primvar";
+    case DiagnosticCode::kInvalidSubset:
+      return "invalid-subset";
+    case DiagnosticCode::kUnsupportedSubset:
+      return "unsupported-subset";
+    case DiagnosticCode::kOverlappingSubsets:
+      return "overlapping-subsets";
   }
   throw std::invalid_argument("Not a diagnostic code");
 }

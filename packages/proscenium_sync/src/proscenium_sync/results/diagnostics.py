@@ -74,6 +74,17 @@ class DiagnosticCode(StrEnum):
     USD_ERROR = "usd-error"  # a Tf error USD or Hydra posted reading the source: content it couldn't read
     UNTRANSLATED_TYPE = "untranslated-type"  # a type not translated, shown by a placeholder or marker (its fallback)
     APPROXIMATED_GEOMETRY = "approximated-geometry"  # a filter's inexact conversion to a mesh, such as a sphere's
+    # A mesh's, from the mesh translator's validation (geometry.md "Mesh Classification" and "Rules for Every Primvar"),
+    # and a copy's nonfinite world transform (transforms.md).
+    INVALID_MESH = "invalid-mesh"
+    INVALID_FACES = "invalid-faces"
+    INVALID_MESH_TAGS = "invalid-mesh-tags"
+    INVALID_TRANSFORM = "invalid-transform"
+    INVALID_PRIMVAR = "invalid-primvar"
+    UNSUPPORTED_PRIMVAR = "unsupported-primvar"
+    INVALID_SUBSET = "invalid-subset"
+    UNSUPPORTED_SUBSET = "unsupported-subset"
+    OVERLAPPING_SUBSETS = "overlapping-subsets"
 
 
 # The codes the planner reports, whose messages state their problems (Diagnostic.aggregation_key);
@@ -87,6 +98,15 @@ PLANNER_CODES = frozenset(
         DiagnosticCode.USD_ERROR,
         DiagnosticCode.UNTRANSLATED_TYPE,
         DiagnosticCode.APPROXIMATED_GEOMETRY,
+        DiagnosticCode.INVALID_MESH,
+        DiagnosticCode.INVALID_FACES,
+        DiagnosticCode.INVALID_MESH_TAGS,
+        DiagnosticCode.INVALID_TRANSFORM,
+        DiagnosticCode.INVALID_PRIMVAR,
+        DiagnosticCode.UNSUPPORTED_PRIMVAR,
+        DiagnosticCode.INVALID_SUBSET,
+        DiagnosticCode.UNSUPPORTED_SUBSET,
+        DiagnosticCode.OVERLAPPING_SUBSETS,
     }
 )
 
@@ -116,6 +136,15 @@ _KINDS: dict[DiagnosticCode, tuple[DiagnosticCategory, Severity]] = {
     DiagnosticCode.USD_ERROR: (DiagnosticCategory.INVALID_DATA, Severity.WARNING),
     DiagnosticCode.UNTRANSLATED_TYPE: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
     DiagnosticCode.APPROXIMATED_GEOMETRY: (DiagnosticCategory.APPROXIMATION, Severity.WARNING),
+    DiagnosticCode.INVALID_MESH: (DiagnosticCategory.INVALID_DATA, Severity.WARNING),
+    DiagnosticCode.INVALID_FACES: (DiagnosticCategory.INVALID_DATA, Severity.WARNING),
+    DiagnosticCode.INVALID_MESH_TAGS: (DiagnosticCategory.INVALID_DATA, Severity.WARNING),
+    DiagnosticCode.INVALID_TRANSFORM: (DiagnosticCategory.INVALID_DATA, Severity.WARNING),
+    DiagnosticCode.INVALID_PRIMVAR: (DiagnosticCategory.INVALID_DATA, Severity.WARNING),
+    DiagnosticCode.UNSUPPORTED_PRIMVAR: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
+    DiagnosticCode.INVALID_SUBSET: (DiagnosticCategory.INVALID_DATA, Severity.WARNING),
+    DiagnosticCode.UNSUPPORTED_SUBSET: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
+    DiagnosticCode.OVERLAPPING_SUBSETS: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
 }
 
 

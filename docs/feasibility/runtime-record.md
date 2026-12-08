@@ -1989,6 +1989,23 @@ What B2's capture of mesh content costs ([M8 plan](../plans/M08-geometry.md#phas
 - **Planning took 2 to 10 ms more,** since the prim reader now also reads each mesh's primvars into its record, which no translator reads yet.
 - **Not measured:** a quiet machine, `updates-N`, the large-array scene, Linux and Windows.
 
+### Mesh validation (M8 Phase B)
+
+What B3's validation costs in planning ([M8 plan](../plans/M08-geometry.md#phase-b-log)): each Hydra mesh read into the mesh translator's record and every count and index checked, once per mesh, in parallel. Two rounds of `measure/evaluation_cost.py --scenes alab --repeats 3`, in the same environment as B2's above, on 2026-11-26, at a load average of 23 to 27 when each run began, against B2's 16 to 20. The B2 columns are B2's runs above; no base tree was built for B3, so the comparison is across loads.
+
+| ALab (ms) | B3, round 1 | B3, round 2 | B2, round 1 | B2, round 2 |
+|---|---|---|---|---|
+| Planning, first | 37 (35–59) | 35 (35–35) | 28 (27–28) | 34 (28–38) |
+| Planning, again | 28 (27–32) | 27 (27–29) | 21 (20–21) | 24 (21–31) |
+| Planning with conversion, again | 27 (26–29) | 26 (26–27) | 19 (19–21) | 24 (19–29) |
+| Capture, again | 135 (133–155) | 137 (128–144) | 142 (137–149) | 171 (149–328) |
+
+**Findings:**
+- **Validation added about 3 to 9 ms to planning,** over ALab's 3,945 meshes, whose face indices are 120 MB and points 91 MB. Planning used about 4.2 to 4.9 cores against B2's 2.0 to 2.6, as the meshes validate in parallel. The prim reader no longer reads meshes' primvars into the pipeline's records, which B2 added.
+- **ALab reports no validation diagnostic:** every mesh is drawn, with no primvar, tag, or subset left out.
+- **The snapshot and plan hold the same memory as B2's:** validation keeps no record between plans yet.
+- **Not measured:** the same load for both, a single large mesh (P4, B6), `updates-N`, Linux and Windows.
+
 ### Distribution (M1b Phase F)
 
 The bridge shipped as users would get it from a GitHub release: Proscenium's extension zip for one platform, installed from disk into the Blender binary. Reproduce with:

@@ -8,6 +8,7 @@
 #include <pxr/base/tf/token.h>
 #include <pxr/base/vt/array.h>
 #include <pxr/base/vt/value.h>
+#include <pxr/imaging/hd/dataSource.h>
 #include <pxr/pxr.h>
 #include <pxr/usd/sdf/path.h>
 
@@ -54,10 +55,13 @@ struct PrimRecord {
   PXR_NS::TfToken usdType;              // source-info filter: on a gprim other than a mesh or a point instancer
   std::optional<PXR_NS::VtInt64Array> pointIds;            // source-info filter: a point instancer's authored ids
   std::optional<PXR_NS::GfMatrix4d> flattenedWorldMatrix;  // flattened
-  std::optional<PXR_NS::GfRange3d> extent;                 // local
-  std::vector<PrimvarRecord> primvars;                     // the snapshot's
+  // Local and usable: absent where Hydra gives none, or where it isn't finite or a minimum exceeds its maximum.
+  std::optional<PXR_NS::GfRange3d> extent;
+  std::vector<PrimvarRecord> primvars;  // an instancer's, which instancing reads
   std::optional<InstancedByRecord> instancedBy;
   std::optional<InstancerRecord> instancer;
+  // The snapshot's frozen container for the prim, which each schema translator reads its own record from.
+  PXR_NS::HdContainerDataSourceHandle dataSource;
 
   // Null when the prim has no such primvar.
   [[nodiscard]] const PrimvarRecord* FindPrimvar(const PXR_NS::TfToken& name) const;
