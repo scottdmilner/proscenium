@@ -136,6 +136,7 @@ exclude = [".claude"]  # Claude Code's worktrees, each a copy of the repository
 
 [tool.ty.analysis]
 respect-type-ignore-comments = false  # only ty: ignore[rule] suppresses; a type: ignore does nothing
+strict-equality-semantics = true  # an == doesn't narrow: a class's __eq__ can return True for any other object
 
 [tool.ty.terminal]
 error-on-warning = true  # warnings, unused ignore comments among them, fail a check too: in pre-commit, CI, and the editor

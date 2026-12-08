@@ -88,6 +88,7 @@ def test_a_ledger_survives_save_and_reopen(bindings: Bindings, tmp_path: Path) -
         key("object"): replace(entries[key("object")], datablock=obj),
     }
     read = cleanup_ledgers.read_ledger(_text())
+    assert isinstance(read, LoadedRecord)
     assert read == LoadedRecord(Ledger(expected), 1)
     assert runtime.pending_cleanup.ledger() == read
     assert all(type(e.role) is RepresentationRole for e in read.record.entries.values())
