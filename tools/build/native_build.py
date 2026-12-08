@@ -6,6 +6,9 @@ clang_tidy.py checks each with its build's compile commands. The CMake project r
 of the locked Blender release (blender_deps.py), and on macOS and Linux USD_LIBRARY, the bpy wheel's libusd_ms to
 link. Each platform's audit checks that the module binds only to Blender's usd_ms and loads wherever that Blender
 does.
+
+A build compiles each source whose content changed since its cmake_dir last built it, by hash, since Ninja goes by
+modification times, which a restored or copied source may not have moved past its outputs'.
 """
 
 from __future__ import annotations
@@ -84,6 +87,8 @@ DEPS_LOCK = ROOT / "build" / "blender-deps.lock"
 # What sync_module hashes to tell whether a module is current: its project's sources, and these build tools.
 SOURCE_PATTERNS = ("*.cpp", "*.h", "CMakeLists.txt")
 BUILD_TOOLS = (Path(__file__), Path(__file__).with_name("blender_deps.py"))
+# In a module's cmake_dir: the hash of each source its last successful build compiled, by path in the CMake project.
+SOURCE_HASHES = "source-hashes.json"
 
 
 def wheel_tag() -> str:
@@ -131,9 +136,8 @@ def _install_module(module: NativeModule, inputs: dict[str, Any]) -> Path:
 
 def _build_inputs(source_dir: Path) -> dict[str, Any]:
     sources = hashlib.sha256()
-    files = {p for pattern in SOURCE_PATTERNS for p in source_dir.rglob(pattern)}
-    for path in sorted(files, key=lambda p: p.relative_to(source_dir).as_posix()):
-        sources.update(path.relative_to(source_dir).as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
+    for name, path in _source_files(source_dir).items():
+        sources.update(name.encode() + b"\0" + path.read_bytes() + b"\0")
     for path in BUILD_TOOLS:
         sources.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
     return {"platform": str(current_platform()), "blender_tag": blender_tag(), "sources_sha256": sources.hexdigest()}
@@ -155,8 +159,41 @@ def _installed_modules(module: NativeModule) -> list[Path]:
     return sorted(p for p in module.source_dir.glob(f"{module.name}.*") if p.suffix in {".so", ".pyd"})
 
 
+def _source_files(source_dir: Path) -> dict[str, Path]:
+    """The CMake project's sources (SOURCE_PATTERNS), by POSIX path relative to it, in sorted order."""
+    files = {p.relative_to(source_dir).as_posix(): p for pattern in SOURCE_PATTERNS for p in source_dir.rglob(pattern)}
+    return dict(sorted(files.items()))
+
+
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _touch_changed_sources(module: NativeModule) -> dict[str, str]:
+    """Set to now the modification time of each source whose content differs from what cmake_dir last built.
+
+    Ninja rebuilds an output only when an input is newer than it, so a source whose content changed but whose time
+    didn't move past the outputs' (restored from an archive, or copied with its times) would otherwise keep its stale
+    objects. A source the record doesn't name counts as changed, so with no record the whole module rebuilds. The
+    record then keeps only the unchanged sources until the build succeeds, so that after a failed build, which may
+    have compiled some changed sources and not others, the next build touches them all again. Returns each source's
+    hash, which _build_and_install records once the build succeeds.
+    """
+    hashes = {name: _sha256(path) for name, path in _source_files(module.source_dir).items()}
+    record = module.cmake_dir / SOURCE_HASHES
+    if not (module.cmake_dir / "build.ninja").is_file():
+        record.unlink(missing_ok=True)
+        return hashes  # nothing built yet, so everything builds
+    try:
+        built = json.loads(record.read_text(encoding="utf-8")) if record.is_file() else {}
+    except json.JSONDecodeError:
+        built = {}
+    for name, sha in hashes.items():
+        if built.get(name) != sha:
+            os.utime(module.source_dir / name)
+    unchanged = {name: sha for name, sha in hashes.items() if built.get(name) == sha}
+    record.write_text(json.dumps(unchanged, indent=2) + "\n")
+    return hashes
 
 
 @dataclass(frozen=True)
@@ -171,14 +208,12 @@ def build_module(module: NativeModule, usd_library: Path | None = None) -> Nativ
     """Configure, build, and install the module's CMake project, then move the module into its out_dir and audit it."""
     key = current_platform()
     module.out_dir.mkdir(parents=True, exist_ok=True)
+    # Before configuring, so that a changed CMakeLists.txt configures once, here, not again in the build.
+    hashes = _touch_changed_sources(module)
     command = configure(module, usd_library)
     blender = release()  # cached by configure
     deps = deps_dir(key)
-    env = build_env(key)
-    subprocess.run([command[0], "--build", str(module.cmake_dir)], check=True, env=env)
-    with tempfile.TemporaryDirectory(prefix=f"{module.name}-install-") as tmp:
-        subprocess.run([command[0], "--install", str(module.cmake_dir), "--prefix", tmp], check=True, env=env)
-        built = _take_module(Path(tmp), module.out_dir, module.name)
+    built = _build_and_install(module, command[0], hashes, build_env(key))
     audits = {
         Platform.MACOS_ARM64: _audit_macos,
         Platform.LINUX_X64: _audit_linux,
@@ -195,6 +230,18 @@ def build_module(module: NativeModule, usd_library: Path | None = None) -> Nativ
         **audits[key](built),
     }
     return NativeModuleBuildResult(built, manifest)
+
+
+def _build_and_install(module: NativeModule, cmake: str, hashes: dict[str, str], env: dict[str, str]) -> Path:
+    """Build the configured cmake_dir, record the sources' hashes it built, and move the installed module to out_dir.
+
+    hashes come from _touch_changed_sources, called before configuring.
+    """
+    subprocess.run([cmake, "--build", str(module.cmake_dir)], check=True, env=env)
+    (module.cmake_dir / SOURCE_HASHES).write_text(json.dumps(hashes, indent=2) + "\n")
+    with tempfile.TemporaryDirectory(prefix=f"{module.name}-install-") as tmp:
+        subprocess.run([cmake, "--install", str(module.cmake_dir), "--prefix", tmp], check=True, env=env)
+        return _take_module(Path(tmp), module.out_dir, module.name)
 
 
 def configure(module: NativeModule, usd_library: Path | None = None) -> list[str]:
