@@ -84,7 +84,8 @@ tests/
     ├── edit_sequence.py      the generator for F-EDIT-SEQUENCE
     ├── time_variations.py    the generator for F-TIME-VARIATIONS
     ├── production_like.py    the smaller generated CI fixture
-    ├── wrap_comments/        long_lines.py, a Python source of too-long comments and docstrings for tools/wrap_comments.py
+    ├── wrap_comments/        for tools/wrap_comments/: long_lines.py, too-long Python comments and docstrings;
+    │                         ragged_lines.py, ragged ones; comments.cpp, ragged and too-long C++ comments
     ├── native_build/         a CMake project that needs no compiler, for test_native_build.py to build with Ninja
     └── scenes/               static layers the generators copy
         ├── __init__.py       the Scene index and copy_scene
