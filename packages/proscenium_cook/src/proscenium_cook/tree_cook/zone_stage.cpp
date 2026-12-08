@@ -25,8 +25,9 @@ void ZoneStage::OpenChangeBlock() {
 void ZoneStage::CloseChangeBlock() { changeBlock_.reset(); }
 
 const UsdStageRefPtr& ZoneStage::Composed() {
-  // The zone's layer is the stage's root, with no session layer, so the stage holds the layer's opinions alone, and its
-  // layer metadata is the zone's. Every payload is loaded, as a Stage Output's are.
+  // The zone's layer is the stage's root, with no session layer, so the stage holds the layer's opinions alone, until
+  // zones have a context (docs/plans/cook-module.md step 12). Nodes read the zone's layer metadata from the layer, not
+  // from the stage's root layer. Every payload is loaded, as a Stage Output's are.
   if (!stage_) stage_ = UsdStage::Open(layer_, SdfLayerHandle(), UsdStage::LoadAll);
   return stage_;
 }
