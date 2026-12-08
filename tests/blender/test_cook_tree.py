@@ -84,9 +84,10 @@ def test_each_definition_is_a_node_type_with_its_sockets(extension: ModuleType) 
         assert [f"outputs:{socket.identifier}" for socket in node.outputs] == [
             n for n in names if n.startswith("outputs:")
         ]
-        for name in names:
-            if name.startswith("props:"):
-                assert hasattr(node, f"prop_{name.removeprefix('props:')}"), (prim.name, name)
+        # Each property has its node property; a dynamic one's is the one for its node's Type (test_cook_value_sockets).
+        for attribute in node.cook_definition.attributes:
+            if attribute.namespace == "props":
+                assert cook_node_types.value_property_name(node, attribute) is not None, (prim.name, attribute)
 
 
 def test_tree_layer_follows_the_tree_format(extension: ModuleType) -> None:
