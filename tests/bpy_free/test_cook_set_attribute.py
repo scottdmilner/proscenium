@@ -259,11 +259,11 @@ def test_typed_asset_paths_anchor_to_the_zones_file(tmp_path: Path) -> None:
 
 
 def test_each_matched_attributes_type_is_reported(tmp_path: Path) -> None:
-    # For the front end to fill in Type from (docs/phase3/node-tree.md "Set Attribute"): each attribute's type on the
-    # zone's stage, with its role, whether a schema's built-in or authored.
+    # For the front end to fill in Type from (docs/phase3/node-tree.md "Set Attribute"): each type the attributes have
+    # on the zone's stage, with its role, whether a schema's built-in or authored, and an attribute that has it.
     result = _cook(tmp_path, "set_attributes.usda")
-    assert dict(result.node_reports["SetRadius"].report_data["attributeTypes"]) == {"/World/Ball.radius": "double"}
-    assert dict(result.node_reports["SetTint"].report_data["attributeTypes"]) == {"/World/Props.tint": "color3f"}
+    assert dict(result.node_reports["SetRadius"].report_data["attributeTypes"]) == {"double": "/World/Ball.radius"}
+    assert dict(result.node_reports["SetTint"].report_data["attributeTypes"]) == {"color3f": "/World/Props.tint"}
     # A new attribute has no type yet.
     assert "NewNote" not in result.node_reports
 
@@ -271,7 +271,24 @@ def test_each_matched_attributes_type_is_reported(tmp_path: Path) -> None:
 def test_an_attributes_type_is_reported_even_when_type_doesnt_fit_it(tmp_path: Path) -> None:
     # Mistyped's Type is float, Ball's radius a double: the error stops the chain, and the type to fill in is reported.
     report = _cook(tmp_path, "set_attribute_errors.usda").node_reports["Mistyped"]
-    assert dict(report.report_data["attributeTypes"]) == {"/World/Ball.radius": "double"}
+    assert dict(report.report_data["attributeTypes"]) == {"double": "/World/Ball.radius"}
+    assert proscenium_cook.set_attribute_type(report) == "double"
+
+
+@pytest.mark.parametrize(
+    ("attribute_types", "expected"),
+    [
+        ({"color3f": "/World/Props.tint"}, "color3f"),
+        ({"float": "/A.power", "double": "/B.power"}, None),  # two types
+        ({"float[]": "/A.weights"}, None),  # Type's menu has no array type
+        ({}, None),  # no report data: each matched attribute is a new one
+    ],
+)
+def test_type_to_fill_in_is_the_one_type_types_menu_offers(
+    attribute_types: dict[str, str], expected: str | None
+) -> None:
+    report = proscenium_cook.NodeReport((), {"attributeTypes": attribute_types} if attribute_types else {})
+    assert proscenium_cook.set_attribute_type(report) == expected
 
 
 def test_reads_of_the_zones_stage_are_recorded(tmp_path: Path) -> None:

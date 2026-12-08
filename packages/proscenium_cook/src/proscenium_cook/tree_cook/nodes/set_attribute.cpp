@@ -98,10 +98,13 @@ void AuthorSetAttribute(AuthoringContext& context) {
   for (const SdfPath& prim : context.MatchPrims(inputs.prims, TfToken(SetAttributeInputs::kPrims))) {
     const SdfPath path = prim.AppendProperty(TfToken(inputs.name));
     if (TypeFits(context, path, type, isBlock)) editable.push_back(path);
-    // The type each matched prim's attribute has on the zone's stage, from TypeFits's read, which the front end fills
-    // Type in from when they agree, even when it doesn't fit.
+    // Each type the matched prims' attributes have on the zone's stage, from TypeFits's read, with the first attribute
+    // in the stage's order that has it, which the front end fills Type in from when there's one, even when it doesn't
+    // fit. One entry per type, not per prim, keeps the report small for an expression that matches a whole scene.
     const PropertyFacts facts = context.ReadProperty(path);
-    if (facts.isAttribute && facts.typeName) attributeTypes[path.GetString()] = VtValue(facts.typeName.GetAsToken());
+    if (facts.isAttribute && facts.typeName) {
+      attributeTypes.insert({facts.typeName.GetAsToken().GetString(), VtValue(path.GetString())});  // keeps the first
+    }
   }
   if (!attributeTypes.empty()) context.SetReportData("attributeTypes", VtValue(attributeTypes));
   for (const SdfPath& path : editable) {

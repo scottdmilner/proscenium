@@ -97,7 +97,7 @@ def test_a_prim_under_create_prims_overs_is_matched(result: proscenium_cook.Cook
     assert spec.default == 2.0
     report = result.node_reports["SetCreated"]
     assert report.diagnostics == ()
-    assert dict(report.report_data["attributeTypes"]) == {"/World/A/B.radius": "double"}  # the Sphere schema's
+    assert dict(report.report_data["attributeTypes"]) == {"double": "/World/A/B.radius"}  # the Sphere schema's
 
 
 def test_wildcards_leave_out_instance_proxies_without_a_warning(result: proscenium_cook.CookResult) -> None:
@@ -142,13 +142,15 @@ def test_an_expression_matching_nothing_warns_on_the_node_using_it(result: prosc
     assert "Out" in result.stage_outputs
 
 
-def test_set_attribute_reports_each_matched_attributes_type(result: proscenium_cook.CookResult) -> None:
-    # The front end fills in Type from these only when they agree, which these don't (docs/phase3/node-tree.md "Set
-    # Attribute").
-    assert dict(result.node_reports["BlockPower"].report_data["attributeTypes"]) == {
-        "/World/Set/LampA.userProperties:power": "float",
-        "/World/Set/Sub/LampB.userProperties:power": "double",
+def test_set_attribute_reports_each_type_its_matched_attributes_have_once(result: proscenium_cook.CookResult) -> None:
+    # Each with the first attribute in the stage's order that has it. The front end fills in Type only from one type
+    # (docs/phase3/node-tree.md "Set Attribute"), so not from these.
+    report = result.node_reports["BlockPower"]
+    assert dict(report.report_data["attributeTypes"]) == {
+        "float": "/World/Set/LampA.userProperties:power",
+        "double": "/World/Set/Sub/LampB.userProperties:power",
     }
+    assert proscenium_cook.set_attribute_type(report) is None
 
 
 def test_each_pattern_is_a_recorded_read(result: proscenium_cook.CookResult) -> None:

@@ -37,7 +37,8 @@ class NodeReport:
     """One node's diagnostics, in the order the cook found them, and its report data."""
 
     diagnostics: tuple[NodeDiagnostic, ...]
-    # A zone begin's tables, or Set Attribute's attributeTypes; empty for a node that reports none.
+    # A zone begin's tables, or Set Attribute's attributeTypes, each type with an attribute that has it; empty for
+    # a node that reports none.
     report_data: dict[str, Any] = field(default_factory=dict)
 
 

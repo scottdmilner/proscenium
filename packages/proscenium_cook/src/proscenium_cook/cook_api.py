@@ -6,6 +6,8 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from pxr import Sdf
+
 from . import tree_cook
 from .cook_results import CookResult, NodeDiagnostic, NodeReport, Severity
 from .diagnostic_codes import DiagnosticCode
@@ -65,6 +67,28 @@ def tree_value_type(type_name: str) -> str | None:
     float3 default, (0, 0, 0).
     """
     return tree_cook.tree_value_type(type_name) or None
+
+
+def set_attribute_type(report: NodeReport) -> str | None:
+    """The type to fill in a Set Attribute's Type with after a cook, from the node's report; None to leave Type be.
+
+    It's the one type, with its role, that every attribute the node matched has on the zone's stage, by its
+    attributeTypes report data, when Type's menu offers it, so not an array's. Matched attributes of two types, or
+    only new ones, which have none yet, give None (docs/phase3/node-tree.md "Set Attribute"). Type is ignored in Block
+    mode, so a front end fills it in only in Value mode.
+    """
+    types = report.report_data.get("attributeTypes", {})
+    if len(types) != 1:
+        return None
+    (found,) = types
+    return found if found in _type_menu() else None
+
+
+@cache
+def _type_menu() -> frozenset[str]:
+    """The tokens Set Attribute's Type offers."""
+    layer = Sdf.Layer.FindOrOpen(str(NODE_DEFINITIONS_PATH))
+    return frozenset(layer.GetAttributeAtPath("/SetAttribute.props:type").allowedTokens)
 
 
 class TreeCook:
