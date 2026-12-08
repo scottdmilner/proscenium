@@ -52,7 +52,7 @@ jobs:
       - run: uv run pre-commit run --all-files --show-diff-on-failure
 
   # The project's compiled modules for Linux, built on Blender's glibc floor (manylinux_2_28; see hydra-bridge.yml).
-  # The manylinux image lacks the desktop libraries bpy and Blender load, so the Linux tests run in the test job, where
+  # The manylinux image lacks the desktop libraries bpy and Blender load, so the Linux tests run in test-linux, where
   # tools/build/build_extension.py uses the planner and the cook built here because their build records are current. The
   # planner's compile commands go with it, for the inspection layer's include check (tests/bpy_free/test_planner_inspection.py). The Hydra bridge,
   # which M4's prototype tests run, is built here too, since its build audits the same floor.
@@ -89,50 +89,25 @@ jobs:
             build/hydra-bridge/_hydra_bridge.*.so
           if-no-files-found: error
 
+  # Windows and macOS build the compiled modules themselves, so they start without waiting for build-linux.
   test:
-    needs: [changes, build-linux]
+    needs: changes
     if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-      - uses: ./.github/actions/setup-blender  # binary smoke tests in tests/isolated, and its windowed tests
-        with:
-          window: "true"
-      - run: uv sync --locked
-      - uses: ./.github/actions/blender-deps
-        if: runner.os != 'Linux'
-      - uses: actions/download-artifact@v4
-        if: runner.os == 'Linux'
-        with:
-          name: build-linux-x64
+      - uses: ./.github/actions/run-tests
 
-      # Before the tests: it syncs src/proscenium/wheels (gitignored) from uv.lock and builds the planner and the
-      # cook (on Linux, it keeps build-linux's), which the extension test's read-only build (--check mode) needs.
-      - name: Build extension
-        run: uv run python tools/build/build_extension.py
-
-      - name: Tests
-        env:
-          PROSCENIUM_REQUIRE_BLENDER: "1"  # fail, rather than skip, binary tests without a binary
-          # Linux uses build-linux's bridge; elsewhere tests/isolated/conftest.py builds it.
-          PROSCENIUM_HYDRA_BRIDGE: ${{ runner.os == 'Linux' && 'build/hydra-bridge' || '' }}
-        # On Linux, under a virtual display, where the windowed tests' Blender windows open. In the runner's temporary
-        # dir, whose path is short enough for Windows' path limit.
-        run: >
-          ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24"' || '' }}
-          uv run pytest -n auto --basetemp="${{ runner.temp }}/pytest"
-
-      - uses: actions/upload-artifact@v4
+  test-linux:
+    needs: [changes, build-linux]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-tests
         with:
-          name: extension-${{ matrix.os }}
-          path: dist/*.zip
+          prebuilt: build-linux-x64
