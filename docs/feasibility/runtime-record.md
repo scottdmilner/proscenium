@@ -261,6 +261,72 @@ Scope:
 - background mode only;
 - macOS, Windows, and Linux. The probe's facts are identical on all three, in every runtime ("Feasibility" workflow, [run 39330194131](https://github.com/scottdmilner/proscenium/actions/runs/39330194131), 2026-10-19).
 
+### Thread limits and P cores (test harness)
+
+Added for the test harness's [CPU slots](../plans/test-cpu-slots.md) (`probe_thread_limits.py`, run on its own with `uv run python tools/feasibility/probe_thread_limits.py`, not by `run_all.py`). One run, 2026-12-07, on an M1 Max with 8 P cores and 2 E cores. It used the bpy 5.2.2 wheel and the Blender 5.2.2 binary, in background mode, started from Claude Code.
+
+Each case runs in a fresh process. A thread counts as busy when it gained over 10 ms of CPU time during the workload. There are two workloads:
+- **The planner's capture:** three fresh `SceneIndexChain` captures of 20,000 meshes. This runs the planner's `WorkParallelForN` pass.
+- **Blender's own TBB work:** a Subdivision Surface evaluation of a 300 × 300 grid at levels 2 and 3.
+
+The capture's wall time changes little with the limit, because most of it is serial. So the busy-thread counts are the evidence, not the timings.
+
+**Work's limit, changed in the process:** `Work.SetConcurrencyLimit` set to 1, 2, 8, 2, then 1 between workloads, in one wheel process.
+
+| Limit | Busy threads, capture | Busy threads, subdivision |
+|---|---|---|
+| 1 | 1 | 1 |
+| 2 | 2 | 2 |
+| 8 | 8 | 8 |
+| 2 | 2 | 2 |
+| 1 | 1 | 1 |
+
+- **The limit takes effect when changed between workloads,** in both directions.
+- **It also limits Blender's own TBB work in the same process.** The wheel's `bpy/__init__.so` and `libusd_ms.dylib` both link the one `bpy/lib/libtbb.dylib` (`otool -L`). That shared library is the likely reason, but this is an inference: the probe doesn't test the mechanism.
+
+**`PXR_WORK_THREAD_LIMIT=2`:**
+- **In the environment of a wheel process,** `Work.GetConcurrencyLimit()` is 2, and both workloads ran on 2 busy threads. `scene.render.threads` stays 10.
+- **The banner:** USD prints a banner on stderr saying the variable overrides the default.
+
+**The Blender binary:**
+
+| Case | Work limit | `scene.render.threads` | Busy threads, capture | Busy threads, subdivision | Banner on stderr |
+|---|---|---|---|---|---|
+| No limit | 10 | 10 | 10 | 10 | no |
+| `--threads 2` | 2 | 2 | 2 | 2 | no |
+| `PXR_WORK_THREAD_LIMIT=2` | 2 | 10 | 2 | 2 | yes |
+
+So `--threads` alone limits both Blender's and the planner's threads in the binary.
+
+**P cores:** the capture alone, in a wheel process, with the share of its CPU time spent on P cores (`ri_user_ptime` and `ri_system_ptime` from `proc_pid_rusage`), and each thread's base priority (`proc_pidinfo`).
+
+| Case | Work limit | Busy threads | Wall time | P-core share | Base priorities (count of threads at each) |
+|---|---|---|---|---|---|
+| Started normally | 8 | 8 | 1.45 s | 0.92 | 31: 22 |
+| Started normally | 10 | 10 | 1.55 s | 0.83 | 31: 22 |
+| Main thread set to `USER_INITIATED` before Blender loads | 8 | 8 | 1.38 s | 0.88 | 31: 22 |
+| Main thread set to `UTILITY` before Blender loads | 8 | 8 | 2.24 s | 0.88 | 20: 2, 31: 20 |
+| Under `taskpolicy -b` | 8 | — | — | — | — |
+
+- **With 8 threads,** 92% of the CPU time ran on P cores. With 10 threads, more ran on E cores, and the run took longer. Each case ran once, so the difference in wall time is a single observation.
+- **Requesting a higher QoS:** a main thread that requests `USER_INITIATED` has base priority 31, the default class's. TBB's threads stay at 31 too.
+- **Requesting `UTILITY`** lowers two threads to priority 20. The other threads, TBB's among them, stay at 31.
+- **Under `taskpolicy -b`:** the case didn't finish within the probe's 120 s timeout. A run of the case alone was stopped after 7.5 minutes, having had 15 s of CPU time, still building its stage. On a normal start, the whole process takes under 20 s.
+
+**Requesting each QoS class** with `pthread_set_qos_class_self_np` in a plain Python process, then reading the thread back. The call succeeds for every class, and `qos_class_self` returns the class requested. The base priority depends on how the process was started:
+
+| Class requested | Base priority, process started normally | Base priority, process under `taskpolicy -b` |
+|---|---|---|
+| `UTILITY` | 20 | 4 |
+| `DEFAULT` | 31 | 4 |
+| `USER_INITIATED` | 31 | 4 |
+| `USER_INTERACTIVE` | 31 | 4 |
+| `BACKGROUND` | 4 | 4 |
+
+- **New threads don't inherit the class.** A thread started after its creator set `UTILITY` reports `DEFAULT`.
+- **The clamp can't be lifted from inside.** `taskpolicy -B -p` on the process's own PID exits 0, but leaves its priority at 4.
+- **Untested:** whether a process started from a terminal outside Claude Code can raise a thread above priority 31.
+
 ## Compiled Hydra bridge — macOS arm64
 
 **Verdict: feasible on the tested Blender 5.2.2 / USD 0.26.3 build.** A standalone
