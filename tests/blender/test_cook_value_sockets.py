@@ -101,6 +101,26 @@ def test_values_output_follows_its_type_and_keeps_its_links(extension: ModuleTyp
     assert [link.to_socket.identifier for link in output.links] == ["name"]
 
 
+def test_type_change_keeps_a_muted_link_muted(extension: ModuleType) -> None:
+    # Both of a link's ends can follow a Type: a Value's output, and Set Attribute's Value input.
+    del extension
+    tree = _tree()
+    value = _node(tree, "Value", "Value")
+    create = _node(tree, "CreatePrim", "Create Prim")
+    tree.links.new(_socket(value.outputs, "value"), _socket(create.inputs, "name")).is_muted = True
+    other = _node(tree, "Value", "Other")
+    node = _node(tree, "SetAttribute", "Set Attribute")
+    tree.links.new(_socket(other.outputs, "value"), _socket(node.inputs, "value")).is_muted = True
+    value.prop_type = "string"
+    node.prop_type = "int"
+    assert [link.is_muted for link in _socket(value.outputs, "value").links] == [True]
+    assert [link.is_muted for link in _socket(node.inputs, "value").links] == [True]
+    layer = _tree_layer(tree)
+    for node_name, attribute_name in [("Create Prim", "inputs:name"), ("Set Attribute", "inputs:value")]:
+        spec = _spec(layer, node_name, attribute_name)
+        assert spec is None or not spec.connectionPathList.GetAddedOrExplicitItems(), node_name
+
+
 def test_set_attributes_value_input_follows_its_type_in_place(extension: ModuleType) -> None:
     del extension
     tree = _tree()

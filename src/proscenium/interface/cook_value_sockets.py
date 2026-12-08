@@ -176,7 +176,7 @@ def type_default(type_name: str) -> Any:
 
 
 def replace_socket(node: Any, attribute: CookAttribute, idname: str, default: Any) -> None:
-    """Replace a dynamic input's or output's socket with one of idname, at its place, keeping its links."""
+    """Replace a dynamic input's or output's socket with one of idname, in place, keeping its links, muted or not."""
     sockets = node.inputs if attribute.namespace == "inputs" else node.outputs
     index, old = next(
         ((i, socket) for i, socket in enumerate(sockets) if socket.identifier == attribute.base_name), (-1, None)
@@ -185,19 +185,17 @@ def replace_socket(node: Any, attribute: CookAttribute, idname: str, default: An
         return
     tree = node.id_data
     if attribute.namespace == "inputs":
-        ends = [link.from_socket for link in old.links]
+        ends = [(link.from_socket, link.is_muted) for link in old.links]
     else:
-        ends = [link.to_socket for link in old.links]
+        ends = [(link.to_socket, link.is_muted) for link in old.links]
     sockets.remove(old)
     socket = sockets.new(idname, attribute.label, identifier=attribute.base_name)
     sockets.move(len(sockets) - 1, index)
     if default is not None and hasattr(socket, "default_value"):
         socket.default_value = default
-    for end in ends:
-        if attribute.namespace == "inputs":
-            tree.links.new(end, socket)
-        else:
-            tree.links.new(socket, end)
+    for end, muted in ends:
+        link = tree.links.new(end, socket) if attribute.namespace == "inputs" else tree.links.new(socket, end)
+        link.is_muted = muted  # a new link is live, and a muted one is left out of the cook
 
 
 def _holder(idname: str, size: int, common: dict[str, Any]) -> Any:
