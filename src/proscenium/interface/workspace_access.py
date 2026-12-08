@@ -54,7 +54,7 @@ def find_or_append_workspace() -> bpy.types.WorkSpace:
     override: Any = bpy.context.temp_override(workspace=workspace)  # the stubs miss its context manager methods
     with override:
         bpy.ops.workspace.reorder_to_back()
-    return workspace  # ty: ignore[invalid-return-type] - the stubs type the loaded list as names
+    return workspace  # ty: ignore[invalid-explicit-return] - the stubs type the loaded list as names
 
 
 def draw_top_bar_button(header: Any, context: Any) -> None:

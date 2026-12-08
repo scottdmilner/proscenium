@@ -85,6 +85,7 @@ def test_a_manifest_survives_save_and_reopen(bindings: Bindings, tmp_path: Path)
     save_and_reopen(tmp_path / "manifest.blend")
     expected = _manifest(bpy.data.meshes["ShotMesh"], bpy.data.objects["Shot0"], bpy.data.objects["Shot1"])
     read = manifests.read_manifest(bpy.data.collections["Shot"])
+    assert isinstance(read, LoadedRecord)
     assert read == LoadedRecord(expected, 1)
     assert all(type(e.role) is RepresentationRole for e in read.record.entries.values())
 

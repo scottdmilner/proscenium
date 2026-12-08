@@ -72,7 +72,7 @@ SourceInfoSceneIndex::SourceInfoSceneIndex(const HdSceneIndexBaseRefPtr& input, 
       globals_(std::make_unique<Globals>(*this)) {}
 
 void SourceInfoSceneIndex::Invalidate(const SdfPath& path) const {
-  if (auto found = cache_.find(path); found != cache_.end()) ++*found->second.revisionCounter;
+  if (const auto found = cache_.find(path); found != cache_.end()) ++*found->second.revisionCounter;
 }
 
 void SourceInfoSceneIndex::Detach() {
@@ -105,7 +105,7 @@ void SourceInfoSceneIndex::SetTime(UsdTimeCode time) {
 void SourceInfoSceneIndex::OnObjectsChanged(const UsdNotice::ObjectsChanged& notice, const UsdStageWeakPtr&) {
   const std::scoped_lock lock(mutex_);
   if (!stage_) return;
-  auto consider = [&](const SdfPath& path) {
+  const auto consider = [&](const SdfPath& path) {
     if (!path.IsPropertyPath()) return;
     const SdfPath primPath = path.GetPrimPath();
     if (supplied_.count(primPath) != 0 || FactReadsProperty(stage_->GetPrimAtPath(primPath), path.GetNameToken()))
@@ -142,14 +142,14 @@ void SourceInfoSceneIndex::ApplyPendingUpdates() {
 HdContainerDataSourceHandle SourceInfoSceneIndex::Added(const UsdPrim& prim, bool imaged) const {
   const std::scoped_lock lock(mutex_);
   if (!imaged) supplied_.insert(prim.GetPath());
-  if (auto found = cache_.find(prim.GetPath()); found != cache_.end()) return found->second.container;
+  if (const auto found = cache_.find(prim.GetPath()); found != cache_.end()) return found->second.container;
   const SourceInfoSceneIndexPtr self = self_;
-  auto revisionCounter = std::make_shared<std::atomic<uint64_t>>(0);
+  const auto revisionCounter = std::make_shared<std::atomic<uint64_t>>(0);
   HdContainerDataSourceHandle container = RevisionCachedContainer::New(
       [self, prim, imaged, revisionCounter]() -> HdContainerDataSourceHandle {
         if (!self || revisionCounter->load() == kForgotten || !prim.IsValid()) return nullptr;
         HdContainerDataSourceHandle added;
-        auto overlay = [&added](const HdContainerDataSourceHandle& more) {
+        const auto overlay = [&added](const HdContainerDataSourceHandle& more) {
           if (more) added = added ? HdOverlayContainerDataSource::New(added, more) : more;
         };
         if (const HdContainerDataSourceHandle info = SourceInfo(prim, imaged, *self->globals_))
@@ -196,7 +196,7 @@ void SourceInfoSceneIndex::_PrimsAdded(const HdSceneIndexBase&, const HdSceneInd
     const std::scoped_lock lock(mutex_);
     // Hydra lists every added prim, so an exact erase suffices; removals list only subtree roots.
     for (const auto& entry : entries) {
-      if (auto found = cache_.find(entry.primPath); found != cache_.end()) {
+      if (const auto found = cache_.find(entry.primPath); found != cache_.end()) {
         *found->second.revisionCounter = kForgotten;
         cache_.erase(found);
       }

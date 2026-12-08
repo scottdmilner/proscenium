@@ -69,7 +69,7 @@ class Batch:
     @property
     def points(self) -> bpy.types.Mesh:
         """The carriers' mesh."""
-        return next(iter(self.carriers.values())).data  # ty: ignore[invalid-return-type] - every kind of data
+        return next(iter(self.carriers.values())).data  # ty: ignore[invalid-explicit-return] - every kind of data
 
 
 @dataclass(frozen=True)
@@ -142,7 +142,7 @@ def prototype_of(carrier: bpy.types.Object) -> bpy.types.Object | None:
             continue
         for item in tree.interface.items_tree:
             if item.item_type == "SOCKET" and item.in_out == "INPUT" and item.name == PROTOTYPE_INPUT:
-                return getattr(modifier.properties.inputs, item.identifier).value  # ty: ignore[unresolved-attribute]
+                return getattr(modifier.properties.inputs, item.identifier).value  # ty: ignore[missing-attribute]
     return None
 
 
@@ -182,7 +182,7 @@ def new_carrier(like: bpy.types.Object, state: int, nodes: NodeGroup) -> bpy.typ
 
     It is in no collection; `like`'s are where it belongs.
     """
-    carrier = bpy.data.objects.new(f"{like.data.name} {STATES[state]}", like.data)  # ty: ignore[unresolved-attribute]
+    carrier = bpy.data.objects.new(f"{like.data.name} {STATES[state]}", like.data)  # ty: ignore[missing-union-attribute] - every carrier has data
     carrier.parent = like.parent
     carrier.matrix_parent_inverse = like.matrix_parent_inverse
     carrier.matrix_basis = like.matrix_basis

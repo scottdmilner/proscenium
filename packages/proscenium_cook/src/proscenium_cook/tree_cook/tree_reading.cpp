@@ -10,6 +10,7 @@
 #include <pxr/usd/sdf/types.h>
 
 #include <algorithm>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 
@@ -133,7 +134,7 @@ void CheckVersion(const TreeNode& node, CookDiagnostics& diagnostics) {
 
 // Why text isn't a Prim's path: not absolute, or naming a property or a variant; empty when it's an absolute prim path,
 // or the absolute root, which a Create Prim's Parent names for a root prim (docs/phase3/node-tree.md "Prim").
-std::string PrimPathProblem(const std::string& text) {
+std::string_view PrimPathProblem(const std::string& text) {
   if (!SdfPath::IsValidPathString(text)) return "which isn't a path";
   const SdfPath path(text);
   if (!path.IsAbsolutePath()) return "which isn't absolute";
@@ -172,9 +173,9 @@ void CheckValue(const TreeNode& node, const SdfAttributeSpecHandle& attribute,
   if (attributeDefinition.kind == SocketKind::kPrim && value.IsHolding<std::string>() &&
       !value.UncheckedGet<std::string>().empty()) {
     const auto& text = value.UncheckedGet<std::string>();
-    if (const std::string problem = PrimPathProblem(text); !problem.empty()) {
+    if (const std::string_view problem = PrimPathProblem(text); !problem.empty()) {
       diagnostics.AddNode(node.id, Severity::kError, DiagnosticCode::kInvalidPrimPath,
-                          attribute->GetName() + " is \"" + text + "\", " + problem, attribute->GetPath());
+                          attribute->GetName() + " is \"" + text + "\", " + std::string(problem), attribute->GetPath());
     }
   }
 }

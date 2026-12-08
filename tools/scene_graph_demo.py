@@ -33,7 +33,7 @@ from proscenium_ui.property_viewer_widget import display as property_display  # 
 from proscenium_ui.scene_graph_widget import display  # noqa: E402
 
 if TYPE_CHECKING:
-    from bpy.stub_internal.rna_enums import OperatorReturnItems  # stub-only alias
+    from bpy.stub_internal.rna_enums import OperatorReturnItems, SpaceTypeItems  # stub-only aliases
 
 TEST_STAGE = ROOT / "tests" / "fixtures" / "scenes" / "scene_graph" / "prim_kinds.usda"
 PROPERTIES_TEST_STAGE = ROOT / "tests" / "fixtures" / "scenes" / "property_viewer" / "property_kinds.usda"
@@ -275,7 +275,7 @@ class DemoTreePanel:
     bl_label = "Scene Graph"
     bl_region_type = "UI"
     bl_category = CATEGORY
-    bl_space_type: str
+    bl_space_type: SpaceTypeItems
     layout: Any
 
     def draw(self, context: Any) -> None:
@@ -300,7 +300,7 @@ class DemoPropertiesPanel:
     bl_label = "Property Viewer"
     bl_region_type = "UI"
     bl_category = CATEGORY
-    bl_space_type: str
+    bl_space_type: SpaceTypeItems
     layout: Any
 
     def draw(self, context: Any) -> None:
@@ -315,7 +315,7 @@ class DemoPropertyMetadataPanel:
     bl_label = "Property Metadata"
     bl_region_type = "UI"
     bl_category = CATEGORY
-    bl_space_type: str
+    bl_space_type: SpaceTypeItems
     layout: Any
 
     def draw(self, context: Any) -> None:

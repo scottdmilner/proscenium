@@ -12,7 +12,7 @@
 #include <pxr/usdImaging/usdImaging/dataSourceStageGlobals.h>
 
 #include <cstddef>
-#include <string>
+#include <string_view>
 #include <vector>
 
 #include "../translation.h"
@@ -53,7 +53,7 @@ struct PlaceholderTranslator {
   static LocalBounds Bounds(const Contents& table, int contentIndex);
 
   // Empty: no two placeholders share a content.
-  static std::string Key(const Contents& /*table*/, int /*contentIndex*/) { return {}; }
+  static std::string_view Key(const Contents& /*table*/, int /*contentIndex*/) { return {}; }
 };
 
 }  // namespace proscenium

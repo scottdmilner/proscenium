@@ -206,7 +206,7 @@ def _new_attribute(
 
 
 def _data(attribute: bpy.types.Attribute) -> bpy.types.bpy_prop_collection:
-    return attribute.data  # ty: ignore[unresolved-attribute] - Attribute.data is missing from the stubs
+    return attribute.data  # ty: ignore[missing-attribute] - Attribute.data is missing from the stubs
 
 
 def stored_color(data: ObjectRecord) -> list[float]:

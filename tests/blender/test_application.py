@@ -21,6 +21,7 @@ from fixtures import evaluation, transaction
 from fixtures.transaction import EXTENT, ROLES_PER_PLACEHOLDER, translation
 from proscenium_sync import planner, runtime
 from proscenium_sync.persistence.cleanup_ledgers import OriginatingOperation
+from proscenium_sync.persistence.id_property_records import LoadedRecord
 from proscenium_sync.persistence.manifests import CopyResourceIdentity, Manifest, RepresentationRole
 from proscenium_sync.results import DiagnosticCode
 from proscenium_sync.source_access.binding_settings import PayloadPolicy
@@ -69,11 +70,21 @@ def _prepared(binding_id: BindingId, plan: planner.Plan, published: Manifest | N
 
 def _ledger() -> dict[str, LedgerEntry]:
     ledger = runtime.pending_cleanup.ledger()
-    return {} if ledger is None else dict(ledger.record.entries)  # ty: ignore[unresolved-attribute] - not refused
+    if ledger is None:
+        return {}
+    assert isinstance(ledger, LoadedRecord)  # not refused
+    return dict(ledger.record.entries)
 
 
 def _datablocks() -> set[bpy.types.ID]:
     return {*bpy.data.objects, *bpy.data.meshes, *bpy.data.collections}
+
+
+def _mesh(obj: bpy.types.Object) -> bpy.types.Mesh:
+    """A mesh object's mesh."""
+    mesh = obj.data
+    assert isinstance(mesh, bpy.types.Mesh)
+    return mesh
 
 
 def _values(objects: list[bpy.types.Object]) -> list[object]:
@@ -82,7 +93,7 @@ def _values(objects: list[bpy.types.Object]) -> list[object]:
         (
             obj.name,
             [row[:] for row in obj.matrix_world],
-            [v.co[:] for v in obj.data.vertices],  # ty: ignore[unresolved-attribute] - a mesh object's
+            [v.co[:] for v in _mesh(obj).vertices],
             sorted(c.name for c in obj.users_collection),
         )
         for obj in objects
@@ -118,7 +129,7 @@ def test_a_drawn_copy_per_partition_in_no_scene(bindings: Bindings, tmp_path: Pa
             source = work.manifest_entries[_key(work, obj)].source_entity_paths[0]
             assert obj.display_type == "BOUNDS"
             assert obj.matrix_world.translation[:] == pytest.approx(translation(source, 0.0))
-            assert {v.co[:] for v in obj.data.vertices} == corners  # ty: ignore[unresolved-attribute]
+            assert {v.co[:] for v in _mesh(obj).vertices} == corners
 
 
 def test_its_entries_are_the_plans_resources(bindings: Bindings, tmp_path: Path) -> None:
@@ -133,7 +144,7 @@ def test_its_entries_are_the_plans_resources(bindings: Bindings, tmp_path: Path)
             assert entry.role in ROLES_PER_PLACEHOLDER
             if entry.role is RepresentationRole.OBJECT:
                 [used] = entry.dependency_entry_keys
-                assert entry.datablock.data == work.datablocks[used]  # ty: ignore[unresolved-attribute]
+                assert entry.datablock.data == work.datablocks[used]  # ty: ignore[missing-attribute]
                 bounds_mesh = CopyResourceIdentity(RepresentationRole.BOUNDS_MESH, entry.source_entity_paths[0], 0)
                 assert work.manifest_entries[used].identity == bounds_mesh
             assert entry.identity == CopyResourceIdentity(entry.role, entry.source_entity_paths[0], 0)
@@ -465,6 +476,4 @@ def _box(bounds: evaluation.Bounds) -> list[float]:
 
 def _vertices(obj: bpy.types.Object) -> list[float]:
     """The vertices of obj's bounds mesh, sorted, flattened as _box's."""
-    mesh = obj.data
-    assert isinstance(mesh, bpy.types.Mesh)
-    return [value for vertex in sorted(v.co[:] for v in mesh.vertices) for value in vertex]
+    return [value for vertex in sorted(v.co[:] for v in _mesh(obj).vertices) for value in vertex]

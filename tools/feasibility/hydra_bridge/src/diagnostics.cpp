@@ -30,7 +30,7 @@ void RaiseTfErrors(const TfErrorMark &mark) {
 }
 
 void HarvestErrors(const TfErrorMark &mark, const SdfPath &source, Diagnostics &out) {
-    for (auto &it : mark) out.push_back({Severity::Error, "tf-error", source, it.GetCommentary()});
+    for (const auto &it : mark) out.push_back({Severity::Error, "tf-error", source, it.GetCommentary()});
     mark.Clear();
 }
 

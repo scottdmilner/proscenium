@@ -141,7 +141,7 @@ std::string ContentKey(const TranslatorContents& contents, Translator translator
   if (contentIndex < 0) return {};
   return Visit(translator, [&](auto listed) {
     using Listed = decltype(listed);
-    return Listed::Key(std::get<typename Listed::Contents>(contents.tables), contentIndex);
+    return std::string(Listed::Key(std::get<typename Listed::Contents>(contents.tables), contentIndex));
   });
 }
 

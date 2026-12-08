@@ -150,7 +150,7 @@ def test_an_operator_calling_the_api_adds_one_step(bindings: Bindings, tmp_path:
         handle = _binding(bindings, scene)
         _base()
         before = _shown()
-        call = bpy.ops.proscenium_test.synchronize  # ty: ignore[unresolved-attribute]
+        call = bpy.ops.proscenium_test.synchronize  # ty: ignore[missing-attribute]
         assert call("EXEC_DEFAULT", True, binding_id=handle.binding_id, time_code=10) == {"FINISHED"}
         published = _shown()
         assert published["objects"]

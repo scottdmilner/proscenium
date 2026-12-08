@@ -19,8 +19,8 @@ from pathlib import Path
 import numpy as np
 
 try:  # only in the `icons` dependency group
-    import png  # ty: ignore[unresolved-import]
-    import resvg_py  # ty: ignore[unresolved-import]
+    import png  # ty: ignore[import-not-found]
+    import resvg_py  # ty: ignore[import-not-found]
 except ImportError as error:
     sys.exit(f"{error}: run with `uv run --group icons`")
 

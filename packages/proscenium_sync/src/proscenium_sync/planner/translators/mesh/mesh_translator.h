@@ -14,6 +14,7 @@
 
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "../translation.h"
@@ -82,8 +83,8 @@ struct MeshTranslator {
   // The content's local bounds: its extent, absent for none.
   static LocalBounds Bounds(const Contents& table, int contentIndex);
 
-  // The content's key, which copies share it by.
-  static std::string Key(const Contents& table, int contentIndex);
+  // The content's key, which copies share it by, as long as the table holds it.
+  static std::string_view Key(const Contents& table, int contentIndex);
 };
 
 }  // namespace proscenium

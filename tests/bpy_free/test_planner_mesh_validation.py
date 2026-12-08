@@ -55,7 +55,7 @@ def test_primvars_failing_their_rules_are_reported_each_once(primvars: geometry.
         expected = Counter(o.code for o in mesh.primvars.values() if o.code in VALIDATION_CODES)
         assert reported.get(path, Counter()) == expected, path
         for name, outcome in mesh.primvars.items():
-            if outcome.code in VALIDATION_CODES:
+            if outcome.code is not None and outcome.code in VALIDATION_CODES:
                 assert any(f"primvar {name} " in m for m in _messages(plan, path, outcome.code)), (path, name)
 
 

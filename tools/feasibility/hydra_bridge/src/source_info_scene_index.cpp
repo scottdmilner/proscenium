@@ -45,7 +45,7 @@ constexpr uint64_t kForgotten = std::numeric_limits<uint64_t>::max();
 }  // namespace
 
 void SourceInfoSceneIndex::Invalidate(const SdfPath &path) const {
-    if (auto found = cache_.find(path); found != cache_.end()) ++*found->second.revisionCounter;
+    if (const auto found = cache_.find(path); found != cache_.end()) ++*found->second.revisionCounter;
 }
 
 void SourceInfoSceneIndex::InvalidateAll() const {
@@ -120,7 +120,7 @@ SourceInfoSceneIndex::~SourceInfoSceneIndex() { TfNotice::Revoke(noticeKey_); }
 // purpose. Edits inside a prototype are reported at the prototype's path, which propagation forwards.
 void SourceInfoSceneIndex::OnObjectsChanged(const UsdNotice::ObjectsChanged &notice, const UsdStageWeakPtr &) {
     const std::scoped_lock lock(mutex_);
-    auto consider = [&](const SdfPath &path) {
+    const auto consider = [&](const SdfPath &path) {
         if (!path.IsPropertyPath()) return;
         const SdfPath prim = path.GetPrimPath();
         if (supplied_.count(prim) || SourceFact(stage_ ? stage_->GetPrimAtPath(prim) : UsdPrim(), path.GetNameToken()))
@@ -177,9 +177,9 @@ void SourceInfoSceneIndex::ApplyPendingUpdates() {
 HdContainerDataSourceHandle SourceInfoSceneIndex::Added(const UsdPrim &prim, const HdContainerDataSourceHandle &input,
                                                         bool imaged, const TfToken &hydraType) const {
     const std::scoped_lock lock(mutex_);
-    if (auto found = cache_.find(prim.GetPath()); found != cache_.end()) return found->second.container;
+    if (const auto found = cache_.find(prim.GetPath()); found != cache_.end()) return found->second.container;
     const SourceInfoSceneIndexPtr self = self_;
-    auto revisionCounter = std::make_shared<std::atomic<uint64_t>>(0);
+    const auto revisionCounter = std::make_shared<std::atomic<uint64_t>>(0);
     HdContainerDataSourceHandle container = LazyContainer::New(
         [self, prim, input, imaged, hydraType, revisionCounter]() -> HdContainerDataSourceHandle {
             if (!self || revisionCounter->load() == kForgotten || !prim.IsValid()) return nullptr;
@@ -245,7 +245,7 @@ void SourceInfoSceneIndex::_PrimsAdded(const HdSceneIndexBase &,
         InvalidateAll();
         ++bindingsRevision_;
         for (const auto &entry : entries) {
-            if (auto found = cache_.find(entry.primPath); found != cache_.end()) {
+            if (const auto found = cache_.find(entry.primPath); found != cache_.end()) {
                 *found->second.revisionCounter = kForgotten;
                 cache_.erase(found);
             }

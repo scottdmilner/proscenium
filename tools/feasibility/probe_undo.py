@@ -102,9 +102,9 @@ def _operator_push(global_undo: bool, undo_arg: bool | None) -> dict[str, Any]:
         _reset(global_undo)
         bpy.ops.ed.undo_push(message="base")
         if undo_arg is None:
-            bpy.ops.proscenium_probe.sync()  # ty: ignore[unresolved-attribute] - registered above
+            bpy.ops.proscenium_probe.sync()  # ty: ignore[missing-attribute] - registered above
         else:
-            bpy.ops.proscenium_probe.sync("EXEC_DEFAULT", undo_arg)  # ty: ignore[unresolved-attribute]
+            bpy.ops.proscenium_probe.sync("EXEC_DEFAULT", undo_arg)  # ty: ignore[missing-attribute]
         if not bpy.ops.ed.undo.poll():  # ty: ignore[missing-argument]
             return {"undo_available": False}
         bpy.ops.ed.undo()

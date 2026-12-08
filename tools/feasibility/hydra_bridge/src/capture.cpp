@@ -169,8 +169,9 @@ SnapshotPtr Capture(SceneIndexGraph &graph, UsdTimeCode time, const Snapshot *pr
             ++snapshot->copied;
             UniqueAppender appender(own);
             appender.Append(errors[i]);
-            if (auto found = warned.find(paths[i]); found != warned.end()) appender.Append(found->second);
-        } else if (auto kept = previous->primDiagnostics.find(paths[i]); kept != previous->primDiagnostics.end()) {
+            if (const auto found = warned.find(paths[i]); found != warned.end()) appender.Append(found->second);
+        } else if (const auto kept = previous->primDiagnostics.find(paths[i]);
+                   kept != previous->primDiagnostics.end()) {
             own = kept->second;
         }
         if (own.empty()) continue;

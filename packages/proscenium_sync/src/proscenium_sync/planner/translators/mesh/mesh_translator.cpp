@@ -19,6 +19,7 @@
 #include <pxr/usdImaging/usdImaging/dataSourceAttribute.h>
 
 #include <cstddef>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -192,7 +193,7 @@ LocalBounds MeshTranslator::Bounds(const Contents& table, int contentIndex) {
   return bounds;
 }
 
-std::string MeshTranslator::Key(const Contents& table, int contentIndex) {
+std::string_view MeshTranslator::Key(const Contents& table, int contentIndex) {
   return table.contents.at(static_cast<std::size_t>(contentIndex)).contentKey;
 }
 

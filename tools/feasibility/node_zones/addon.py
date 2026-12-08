@@ -124,7 +124,7 @@ class ZoneNodeBase:
         return ntree.bl_idname == TREE_IDNAME
 
     def init(self, context: Any) -> None:
-        self.uid = self.id_data.new_uid()  # ty: ignore[unresolved-attribute]
+        self.uid = self.id_data.new_uid()  # ty: ignore[missing-attribute]
         if self.default_color is not None:
             self.use_custom_color = True
             self.color = self.default_color
@@ -133,17 +133,17 @@ class ZoneNodeBase:
     def free(self) -> None:
         # Blender calls this as it deletes the node; the tree's update, which follows, deletes its partner.
         if self.zone_role in _ZONE_ROLES:
-            tree: Any = self.id_data  # ty: ignore[unresolved-attribute] - a Node's, through the mixin
+            tree: Any = self.id_data  # ty: ignore[missing-attribute] - a Node's, through the mixin
             _ZoneRuntimeState.deleted.setdefault(tree.session_uid, []).append((self.uid, self.partner_uid))
 
     def copy(self, node: Any) -> None:
         # Duplicating and pasting both copy; the copy keeps the original's partner until the tree repairs it.
         self.copied_from = node.uid
-        self.uid = self.id_data.new_uid()  # ty: ignore[unresolved-attribute]
+        self.uid = self.id_data.new_uid()  # ty: ignore[missing-attribute]
 
     def build_sockets(self) -> None:
-        self.inputs.new("NodeSocketGeometry", "Prims", use_multi_input=True)  # ty: ignore[unresolved-attribute]
-        self.outputs.new("NodeSocketGeometry", "Prims")  # ty: ignore[unresolved-attribute]
+        self.inputs.new("NodeSocketGeometry", "Prims", use_multi_input=True)  # ty: ignore[missing-attribute]
+        self.outputs.new("NodeSocketGeometry", "Prims")  # ty: ignore[missing-attribute]
 
     def draw_buttons_ext(self, context: Any, layout: Any) -> None:
         layout.label(text=f"uid {self.uid}, partner {self.partner_uid}")
