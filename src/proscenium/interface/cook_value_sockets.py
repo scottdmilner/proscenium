@@ -11,7 +11,8 @@ as any other's. A dynamic property holds a value per Blender socket type, each a
 property, and the editor draws the one Type names, so a node keeps its value for each type it has been. The tree layer
 authors a dynamic value with the type the cook gives for Type's (proscenium_cook.tree_value_type), an asset as a
 string, and leaves it out while it's that type's default, as the cook reads an unauthored one; the cook's loader holds
-a definition's default to its type's default value.
+a definition's default to its type's default value. A value Blender holds past its USD type's range, a uchar's or a
+half's, is clamped to it before the tree is written (clamped).
 """
 
 from __future__ import annotations
@@ -94,6 +95,18 @@ _HOLDERS = {
     "NodeSocketIntVector3D": ("int_vector3", 3),
 }
 
+# The range of each type a Blender socket or property can exceed, by its C++ type, a scalar's or a vector's: Blender
+# holds a 32-bit int or float, so only a uchar and a half can be out of their range. A half's is its largest finite
+# value, so a value past it doesn't become inf.
+_HALF_RANGE = (-65504.0, 65504.0)
+_RANGES = {
+    "unsigned char": (0, 255),
+    "GfHalf": _HALF_RANGE,
+    "GfVec2h": _HALF_RANGE,
+    "GfVec3h": _HALF_RANGE,
+    "GfVec4h": _HALF_RANGE,
+}
+
 # Gf's vector types, which the editor holds as tuples.
 _VECTORS = tuple(getattr(Gf, f"Vec{size}{scalar}") for size in (2, 3, 4) for scalar in "dfhi")
 
@@ -138,6 +151,22 @@ def plain(value: Any) -> Any:
     if isinstance(value, _VECTORS):
         return tuple(value)
     return value
+
+
+def clamped(type_name: str, value: Any) -> Any:
+    """value, as the editor holds it, clamped to the range of the type the tree authors type_name as.
+
+    A vector is clamped in each component, and returned as a tuple. Sdf refuses a uchar out of its range, and makes a
+    half past its range inf, so the editor clamps them as Blender clamps a property to its hard range.
+    """
+    authored = tree_type(type_name)
+    limits = None if authored is None else _RANGES.get(authored.cppTypeName)
+    if limits is None:
+        return value
+    low, high = limits
+    if isinstance(value, int | float):
+        return min(max(value, low), high)
+    return tuple(min(max(component, low), high) for component in value)
 
 
 def type_default(type_name: str) -> Any:

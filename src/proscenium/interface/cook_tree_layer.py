@@ -38,6 +38,34 @@ def write_tree_layer(tree: bpy.types.NodeTree, layer: Sdf.Layer) -> None:
             _write_node(tree, node, root)
 
 
+def clamp_values(tree: bpy.types.NodeTree) -> None:
+    """Clamp each value the editor holds on tree's cook nodes to its USD type's range, so it shows what's authored.
+
+    Blender holds a 32-bit int or float, which can be past a uchar's or a half's range, such as a uint of 300 whose
+    Type becomes uchar (cook_value_sockets.clamped). Only a value that changes is set.
+    """
+    for node in tree.nodes:
+        if not isinstance(node, cook_node_types.CookNode):
+            continue
+        definition: cook_node_types.CookNodeDefinition = node.cook_definition
+        for attribute in definition.attributes:
+            if not cook_node_types.is_editable_value(attribute):
+                continue
+            if attribute.namespace == "props":
+                owner, name = node, cook_node_types.value_property_name(node, attribute)
+            else:
+                owner, name = _socket(node.inputs, attribute.base_name), "default_value"
+            if owner is None or name is None or not hasattr(owner, name):
+                continue
+            value = getattr(owner, name)
+            if isinstance(value, str | bool):
+                continue
+            held = value if isinstance(value, int | float) else tuple(value)
+            fixed = cook_value_sockets.clamped(cook_node_types.value_type(node, attribute), held)
+            if fixed != held:
+                setattr(owner, name, fixed)
+
+
 def node_prim_path(node_name: str) -> Sdf.Path:
     """The path of the prim that stands for the node named node_name."""
     return TREE_PATH.AppendChild(proscenium_cook.prim_name_from_node_id(node_name))

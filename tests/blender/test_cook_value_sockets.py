@@ -217,6 +217,48 @@ def test_set_attributes_unlinked_value_is_authored_with_its_type(extension: Modu
     assert (authored.typeName, tuple(authored.default)) == (Sdf.ValueTypeNames.Float3, (1.0, 0.5, 0.0))
 
 
+# A value past its USD type's range is clamped to it
+
+
+def test_value_past_its_types_range_is_clamped_where_the_editor_holds_it(extension: ModuleType) -> None:
+    del extension
+    tree = _tree()
+    small = _node(tree, "Value", "Small")
+    small.prop_type = "uint"
+    small.prop_value__int_unsigned = 300
+    small.prop_type = "uchar"  # a uchar holds its value in the same property as a uint
+    half = _node(tree, "Value", "Half")
+    half.prop_type = "half"
+    half.prop_value__float = 1e9
+    color = _node(tree, "SetAttribute", "Color")
+    color.prop_type = "color3h"
+    _socket(color.inputs, "value").default_value = (1e9, -1e9, 0.5)
+    kept = _node(tree, "Value", "Kept")
+    kept.prop_type = "uint"
+    kept.prop_value__int_unsigned = 300  # in a uint's range
+    cook_tree_layer.clamp_values(tree)
+    # Sdf refuses a uchar past 255, and makes a half past its largest finite value, 65504, inf.
+    assert small.prop_value__int_unsigned == 255
+    assert half.prop_value__float == 65504.0
+    assert tuple(_socket(color.inputs, "value").default_value) == (65504.0, -65504.0, 0.5)
+    assert kept.prop_value__int_unsigned == 300
+    layer = _tree_layer(tree)
+    authored = _spec(layer, "Small", "props:value")
+    assert authored is not None
+    assert (authored.typeName, authored.default) == (Sdf.ValueTypeNames.UChar, 255)
+
+
+def test_cook_clamps_values_before_writing_the_tree(extension: ModuleType) -> None:
+    del extension
+    tree = _tree()
+    value = _node(tree, "Value", "Small")
+    value.prop_type = "uchar"
+    value.prop_value__int_unsigned = 300
+    result = cook_panel.cook_tree(tree)
+    assert value.prop_value__int_unsigned == 255
+    assert "Small" not in result.node_reports
+
+
 # The cook takes the tree the editor writes
 
 

@@ -46,8 +46,12 @@ _kept_cooks: dict[int, KeptCook] = {}
 
 
 def cook_tree(tree: bpy.types.NodeTree) -> proscenium_cook.CookResult:
-    """Cook tree with its active Viewer, writing it into its kept stage first, and show the Viewer's stage."""
+    """Cook tree with its active Viewer, writing it into its kept stage first, and show the Viewer's stage.
+
+    Values are clamped to their USD types' ranges first, so the tree layer can hold them (cook_tree_layer.clamp_values).
+    """
     kept = _kept_cook(tree)
+    cook_tree_layer.clamp_values(tree)
     scratch = Sdf.Layer.CreateAnonymous("cook_tree")
     cook_tree_layer.write_tree_layer(tree, scratch)
     kept.tree_stage.GetRootLayer().TransferContent(scratch)
