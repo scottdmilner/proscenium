@@ -88,6 +88,7 @@ def test_a_ledger_survives_save_and_reopen(bindings: Bindings, tmp_path: Path) -
         key("object"): replace(entries[key("object")], datablock=obj),
     }
     read = cleanup_ledgers.read_ledger(_text())
+    assert isinstance(read, LoadedRecord)
     assert read == LoadedRecord(Ledger(expected), 1)
     assert runtime.pending_cleanup.ledger() == read
     assert all(type(e.role) is RepresentationRole for e in read.record.entries.values())
@@ -101,7 +102,9 @@ def test_a_change_writes_only_its_entries(bindings: Bindings) -> None:
     runtime.pending_cleanup.set_ledger_entries({}, [key("mesh")])
     assert list(group.keys()) == [key("object")]  # the stored group, changed in place
     assert group[key("object")].to_dict() == kept
-    assert dict(runtime.pending_cleanup.ledger().record.entries).keys() == {key("object")}  # ty: ignore[unresolved-attribute]
+    ledger = runtime.pending_cleanup.ledger()
+    assert isinstance(ledger, LoadedRecord)
+    assert dict(ledger.record.entries).keys() == {key("object")}
 
 
 def test_a_ledger_update_reads_the_ledger_once(bindings: Bindings) -> None:

@@ -195,7 +195,7 @@ def steps() -> Iterator[float]:
     before = set(tree.nodes)
     demo.area.spaces.active.cursor_location = (-450.0, -700.0)
     with demo.override():
-        bpy.ops.poc_zones.add_zone(kind=VARIANT)  # ty: ignore[unresolved-attribute]
+        bpy.ops.poc_zones.add_zone(kind=VARIANT)  # ty: ignore[missing-attribute]
     added = [node for node in tree.nodes if node not in before]
     print(f"add_zone made {sorted(node.name for node in added)}; pairs now {_pairs(tree)}")
     other_kind = next(node for node in added if node.zone_role is addon.zone_model.ZoneRole.END)
@@ -205,7 +205,7 @@ def steps() -> Iterator[float]:
         demo.select(tree, [n["stray"], end])
         try:
             with demo.override():
-                outcome = bpy.ops.poc_zones.pair()  # ty: ignore[unresolved-attribute]
+                outcome = bpy.ops.poc_zones.pair()  # ty: ignore[missing-attribute]
         except RuntimeError as error:  # an operator's ERROR report raises when called from Python
             outcome = str(error).strip()
         print(f"pair the unpaired begin with {end.name}: {outcome}; its partner {n['stray'].partner_uid}")

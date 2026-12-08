@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 
 def _add_workspace() -> set[str]:
-    return bpy.ops.proscenium.add_workspace()  # ty: ignore[unresolved-attribute]
+    return bpy.ops.proscenium.add_workspace()  # ty: ignore[missing-attribute]
 
 
 def test_the_workspace_file_holds_only_the_named_workspace() -> None:

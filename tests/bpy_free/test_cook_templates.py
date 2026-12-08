@@ -70,8 +70,8 @@ def test_copy_composes_as_its_template_does(tmp_path: Path) -> None:
     template = Usd.Stage.Open(_template(tmp_path))
     assert [p.GetPath() for p in copy.Traverse()] == [p.GetPath() for p in template.Traverse()]
     # pxr's stubs lack GetCompositionErrors, which USD 0.26 binds.
-    assert copy.GetCompositionErrors() == []  # ty: ignore[unresolved-attribute]
-    assert template.GetCompositionErrors() == []  # ty: ignore[unresolved-attribute]
+    assert copy.GetCompositionErrors() == []  # ty: ignore[missing-attribute]
+    assert template.GetCompositionErrors() == []  # ty: ignore[missing-attribute]
     values = _asset_values(copy)
     assert values == _asset_values(template)
     # Every texture resolves, and the <UDIM> path resolves on neither stage, since a UDIM path resolves per tile.

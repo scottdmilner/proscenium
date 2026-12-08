@@ -106,7 +106,7 @@ def test_the_planned_copies_are_the_plans_decisions(tmp_path: Path) -> None:
 def test_what_m7_draws_of_a_plan_matches(fixture: object, tmp_path: Path) -> None:
     # ASTD-02's check on the plan's own drawing: placeholders and markers, shear and rotation inside nested
     # instances, and every model-kind prim.
-    with fixture(tmp_path) as scene:  # ty: ignore[call-non-callable]
+    with fixture(tmp_path) as scene:  # ty: ignore[not-callable]
         stage = scene.stage
         plan = _plan(stage)
         assert _check(stage, plan, _drawn(plan)) == []

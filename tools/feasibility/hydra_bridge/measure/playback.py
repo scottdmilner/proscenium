@@ -103,7 +103,7 @@ def child(config: dict[str, Any]) -> None:
     import bpy
 
     sys.path[:0] = [config["module_dir"], str(ROOT)]
-    import _hydra_bridge as native  # ty: ignore[unresolved-import] - built into build/hydra-bridge
+    import _hydra_bridge as native  # ty: ignore[import-not-found] - built into build/hydra-bridge
     import cached_display
     import memory
     import per_frame_display

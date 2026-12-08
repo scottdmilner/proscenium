@@ -158,7 +158,7 @@ def test_default_prim_below_the_root_is_authored_as_its_path(tmp_path: Path) -> 
     stage = result.stage_outputs["NestedOut"]
     # The pxr stubs predate USD 0.25's GetDefaultPrimAsPath.
     root = stage.GetRootLayer()
-    assert root.GetDefaultPrimAsPath() == Sdf.Path("/Root/Child")  # ty: ignore[unresolved-attribute]
+    assert root.GetDefaultPrimAsPath() == Sdf.Path("/Root/Child")  # ty: ignore[missing-attribute]
     assert stage.GetDefaultPrim().GetPath() == Sdf.Path("/Root/Child")
     assert _codes(result, "NestedEnd") == []
     assert _layer_fields(result, "Nested") == {"defaultPrim": "NestedEnd"}

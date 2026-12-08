@@ -137,9 +137,9 @@ def test_the_button_synchronizes_and_pushes_no_step_of_its_own(bindings: Binding
     with interaction.kind_hierarchy(tmp_path) as scene:
         handle = bindings.create_binding(_scene(), name="Shot")
         with pytest.raises(RuntimeError, match="No stage is attached"):  # a script sees the error report raised
-            bpy.ops.proscenium.synchronize(binding_id=handle.binding_id)  # ty: ignore[unresolved-attribute]
+            bpy.ops.proscenium.synchronize(binding_id=handle.binding_id)  # ty: ignore[missing-attribute]
         assert handle.attach(scene.stage).state is not ResultState.FATAL_FAILURE
-        assert bpy.ops.proscenium.synchronize(binding_id=handle.binding_id)  # ty: ignore[unresolved-attribute] == {"FINISHED"}
+        assert bpy.ops.proscenium.synchronize(binding_id=handle.binding_id) == {"FINISHED"}  # ty: ignore[missing-attribute]
         assert [s.published for s in bindings.binding_statuses(_scene())] == [True]
 
 
@@ -148,17 +148,17 @@ def test_the_add_button_creates_a_binding_with_the_file_attached(bindings: Bindi
     assert "UNDO" in binding_panel.PROSCENIUM_OT_add_binding.bl_options
     with interaction.kind_hierarchy(tmp_path) as scene:
         path = scene.root_layer_path
-        assert bpy.ops.proscenium.add_binding(filepath=str(path)) == {"FINISHED"}  # ty: ignore[unresolved-attribute]
+        assert bpy.ops.proscenium.add_binding(filepath=str(path)) == {"FINISHED"}  # ty: ignore[missing-attribute]
         [status] = bindings.binding_statuses(_scene())
         assert (status.name, status.attached, status.published) == (path.stem, True, False)
         stage = bindings.live_stage(status.binding_id)
         assert stage is not None and Path(stage.GetRootLayer().realPath) == path
-        assert bpy.ops.proscenium.synchronize(binding_id=status.binding_id) == {"FINISHED"}  # ty: ignore[unresolved-attribute]
+        assert bpy.ops.proscenium.synchronize(binding_id=status.binding_id) == {"FINISHED"}  # ty: ignore[missing-attribute]
 
 
 def test_the_add_button_leaves_no_binding_for_a_file_that_doesnt_open(bindings: Bindings, tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="Can't open"):  # a script sees the error report raised
-        bpy.ops.proscenium.add_binding(filepath=str(tmp_path / "missing.usda"))  # ty: ignore[unresolved-attribute]
+        bpy.ops.proscenium.add_binding(filepath=str(tmp_path / "missing.usda"))  # ty: ignore[missing-attribute]
     assert bindings.binding_statuses(_scene()) == []
 
 
@@ -170,7 +170,7 @@ def test_the_remove_button_removes_the_binding_and_declares_no_undo(bindings: Bi
         handle = bindings.create_binding(_scene(), name="Shot")
         assert handle.attach(scene.stage).state is not ResultState.FATAL_FAILURE
         assert handle.synchronize(0).state is not ResultState.FATAL_FAILURE
-        assert bpy.ops.proscenium.remove_binding(binding_id=handle.binding_id) == {"FINISHED"}  # ty: ignore[unresolved-attribute]
+        assert bpy.ops.proscenium.remove_binding(binding_id=handle.binding_id) == {"FINISHED"}  # ty: ignore[missing-attribute]
         assert bindings.binding_statuses(_scene()) == []
         assert "Shot" not in bpy.data.collections
         assert _drawn().labels == [("No bindings", "NONE", True)]
@@ -182,7 +182,7 @@ def test_the_remove_operator_reports_why_a_disabled_binding_refuses(bindings: Bi
     handle = bindings.create_binding(_scene(), name="Shot")
     _disable(handle, "Shot")
     with pytest.raises(RuntimeError, match="no canonical candidate"):
-        bpy.ops.proscenium.remove_binding(binding_id=handle.binding_id)  # ty: ignore[unresolved-attribute]
+        bpy.ops.proscenium.remove_binding(binding_id=handle.binding_id)  # ty: ignore[missing-attribute]
     assert [s.binding_id for s in bindings.binding_statuses(_scene())] == [handle.binding_id]
 
 
@@ -199,7 +199,7 @@ def test_the_remove_button_warns_of_disposals_left_pending(
         objects = set(bpy.data.collections["Shot"].objects)
         fail_removing(monkeypatch, objects)
         capfd.readouterr()
-        assert bpy.ops.proscenium.remove_binding(binding_id=handle.binding_id) == {"FINISHED"}  # ty: ignore[unresolved-attribute]
+        assert bpy.ops.proscenium.remove_binding(binding_id=handle.binding_id) == {"FINISHED"}  # ty: ignore[missing-attribute]
         assert bindings.binding_statuses(_scene()) == []
         issues = 2 * len(objects)
         assert f"Warning: Removed, with {issues} issue(s): Couldn't remove managed" in capfd.readouterr().out
