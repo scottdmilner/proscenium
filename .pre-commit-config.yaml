@@ -61,6 +61,12 @@ repos:
       # The C++ of the planner (proscenium_sync's planner/), the cook (proscenium_cook's tree_cook/), and the Hydra
       # bridge (tools/feasibility/hydra_bridge/). Each has its own .clang-format; clang-tidy's checks are the root
       # .clang-tidy, which covers all three.
+      # Before clang-format, which would split a too-long comment line and run its words on into the next paragraph.
+      - id: wrap-cpp-comments
+        name: wrap long C++ comments
+        entry: uv run --frozen --no-sync python tools/wrap_cpp_comments.py
+        language: system
+        files: ^(packages/proscenium_sync/src/proscenium_sync/planner|packages/proscenium_cook/src/proscenium_cook/tree_cook|tools/feasibility/hydra_bridge/src)/.*\.(cpp|h)$
       - id: clang-format
         name: clang-format
         entry: uv run --frozen --no-sync clang-format -i

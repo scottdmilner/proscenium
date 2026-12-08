@@ -5,8 +5,10 @@
 # - Python: tools/wrap_comments.py rewraps the comments and docstrings ruff flags as too long, before ruff format, which
 #   would otherwise parenthesize a line to fit its trailing comment; then ruff's fixes (an unused import is left for the
 #   agent's next edit to use) and ruff format.
-# - C++ in the planner, the cook, and the Hydra bridge: clang-format, with the directory's .clang-format, which also
-#   rewraps long comments.
+# - C++ in the planner, the cook, and the Hydra bridge, in this checkout or one of its worktrees:
+#   tools/wrap_cpp_comments.py rewraps the comment paragraphs that changed from Git's HEAD, and those with too-long
+#   lines, since clang-format never fills a line an edit left short, and runs the words it carries over into the next
+#   paragraph; then clang-format, with the directory's .clang-format.
 file=$(jq -r '.tool_input.file_path // empty')
 cd "$CLAUDE_PROJECT_DIR" || exit 0
 case "$file" in
@@ -15,12 +17,13 @@ case "$file" in
     uv run --frozen --no-sync ruff check --fix --unfixable F401 --exit-zero --force-exclude --quiet "$file" >/dev/null 2>&1
     uv run --frozen --no-sync ruff format --force-exclude --quiet "$file" >/dev/null 2>&1
     ;;
-  "$CLAUDE_PROJECT_DIR"/packages/proscenium_sync/src/proscenium_sync/planner/*.cpp | \
-  "$CLAUDE_PROJECT_DIR"/packages/proscenium_sync/src/proscenium_sync/planner/*.h | \
-  "$CLAUDE_PROJECT_DIR"/packages/proscenium_cook/src/proscenium_cook/tree_cook/*.cpp | \
-  "$CLAUDE_PROJECT_DIR"/packages/proscenium_cook/src/proscenium_cook/tree_cook/*.h | \
-  "$CLAUDE_PROJECT_DIR"/tools/feasibility/hydra_bridge/src/*.cpp | \
-  "$CLAUDE_PROJECT_DIR"/tools/feasibility/hydra_bridge/src/*.h)
+  "$CLAUDE_PROJECT_DIR"/*packages/proscenium_sync/src/proscenium_sync/planner/*.cpp | \
+  "$CLAUDE_PROJECT_DIR"/*packages/proscenium_sync/src/proscenium_sync/planner/*.h | \
+  "$CLAUDE_PROJECT_DIR"/*packages/proscenium_cook/src/proscenium_cook/tree_cook/*.cpp | \
+  "$CLAUDE_PROJECT_DIR"/*packages/proscenium_cook/src/proscenium_cook/tree_cook/*.h | \
+  "$CLAUDE_PROJECT_DIR"/*tools/feasibility/hydra_bridge/src/*.cpp | \
+  "$CLAUDE_PROJECT_DIR"/*tools/feasibility/hydra_bridge/src/*.h)
+    uv run --frozen --no-sync python tools/wrap_cpp_comments.py --changed "$file" >/dev/null 2>&1
     uv run --frozen --no-sync clang-format -i "$file" >/dev/null 2>&1
     ;;
 esac
