@@ -29,6 +29,7 @@ class DiagnosticCode(StrEnum):
     MISSING_TREE = "missing-tree"  # the tree's layer has no /Tree prim
     NEWER_NODE_VERSION = "newer-node-version"  # a node:version newer than the cook's definition
     NO_CHAIN = "no-chain"  # an authoring node whose Editable Layer doesn't trace back to a begin
+    NO_MATCHED_PRIMS = "no-matched-prims"  # a Prims that matches no prim on the stage of the node that uses it
     # a link that brings nothing, from a node that failed, can't run, or is muted
     NO_UPSTREAM_VALUE = "no-upstream-value"
     NOT_A_NODE_TREE = "not-a-node-tree"  # /Tree isn't a NodeTree
@@ -64,6 +65,7 @@ class DiagnosticCode(StrEnum):
     # NewLayerZoneEnd: a Default Prim that isn't a prim of the zone's layer
     INVALID_DEFAULT_PRIM = "invalid-default-prim"
     INVALID_PRIM_NAME = "invalid-prim-name"  # CreatePrim: a Name that isn't a valid identifier
+    MISSING_EXPRESSION = "missing-expression"  # MatchPrims: an empty Expression
     MISSING_PATH = "missing-path"  # LayerFromFile, Prim: an empty Path
     MISSING_STAGE_METRICS = "missing-stage-metrics"  # StageOutput: a root layer that authors no upAxis or metersPerUnit
     NON_CONCRETE_PRIM_TYPE = "non-concrete-prim-type"  # CreatePrim: a Type that names an abstract or API schema

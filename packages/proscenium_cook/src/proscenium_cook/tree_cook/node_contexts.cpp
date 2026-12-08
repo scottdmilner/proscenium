@@ -128,6 +128,24 @@ SdfPathVector AuthoringContext::MatchPrims(const SdfPathExpression& expression, 
                       skipped.instance.GetString() + " not instanceable",
                   AttributePath(attributeName));
   }
+  for (const PatternInsideInstance& inside : matches.patternsInsideInstances) {
+    ReportWarning(DiagnosticCode::kInsideInstance,
+                  inside.pattern + " reaches only prims inside the instance " + inside.instance.GetString() +
+                      ", whose prototype the zone's stage composes in their place, so it edits none; edit the "
+                      "prototype's source, or make " +
+                      inside.instance.GetString() + " not instanceable",
+                  AttributePath(attributeName));
+  }
+  // A prim it names inside an instance, or a pattern that reaches only into one, has had its warning, which says why
+  // nothing is edited.
+  if (matches.matched.empty() && matches.skipped.empty() && matches.patternsInsideInstances.empty() &&
+      !matches.unevaluable) {
+    ReportWarning(DiagnosticCode::kNoMatchedPrims,
+                  expression.IsEmpty() ? attributeName.GetString() + " is empty, so it matches no prim"
+                                       : attributeName.GetString() + " \"" + expression.GetText() +
+                                             "\" matches no prim on the zone's stage",
+                  AttributePath(attributeName));
+  }
   return matches.matched;
 }
 

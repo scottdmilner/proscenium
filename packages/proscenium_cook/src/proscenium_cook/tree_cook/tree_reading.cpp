@@ -5,9 +5,12 @@
 #include <pxr/base/vt/value.h>
 #include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/pathExpression.h>
+#include <pxr/usd/sdf/pathExpressionEval.h>
 #include <pxr/usd/sdf/relationshipSpec.h>
 #include <pxr/usd/sdf/schema.h>
 #include <pxr/usd/sdf/types.h>
+#include <pxr/usd/usd/collectionPredicateLibrary.h>
+#include <pxr/usd/usd/object.h>
 
 #include <algorithm>
 #include <string_view>
@@ -162,13 +165,31 @@ void CheckValue(const TreeNode& node, const SdfAttributeSpecHandle& attribute,
   }
   if (attributeDefinition.kind == SocketKind::kPrims && value.IsHolding<std::string>()) {
     const TfErrorMark mark;
-    const SdfPathExpression expression(value.UncheckedGet<std::string>());
+    const auto& text = value.UncheckedGet<std::string>();
+    const SdfPathExpression expression(text);
+    std::string problem;
     if (!mark.IsClean()) {
-      const std::string problem = mark.begin()->GetCommentary();
+      problem = "doesn't parse as a path expression: " + mark.begin()->GetCommentary();
       mark.Clear();
+    } else if (expression.ContainsExpressionReferences()) {
+      // A reference names another expression, such as a collection's (%/World:lights) or the weaker one (%_), and a
+      // zone has none to resolve it against.
+      problem = "is \"" + text + "\", which refers to another expression; a Prims holds only path patterns";
+    } else if (!expression.IsAbsolute()) {
+      // A zone has no prim to anchor a relative pattern at.
+      problem = "is \"" + text + "\", which isn't absolute: each of its patterns starts with / or //";
+    } else {
+      // Its predicates link to the functions a stage matches them with, as UsdObjectCollectionExpressionEvaluator
+      // links them; one USD doesn't know, such as {bogus}, fails only there.
+      (void)SdfMakePathExpressionEval(expression, UsdGetCollectionPredicateLibrary());
+      if (!mark.IsClean()) {
+        problem = "is \"" + text + "\", whose predicates don't link: " + mark.begin()->GetCommentary();
+        mark.Clear();
+      }
+    }
+    if (!problem.empty()) {
       diagnostics.AddNode(node.id, Severity::kError, DiagnosticCode::kInvalidPrimsExpression,
-                          attribute->GetName() + " doesn't parse as a path expression: " + problem,
-                          attribute->GetPath());
+                          attribute->GetName() + " " + problem, attribute->GetPath());
     }
   }
   if (attributeDefinition.kind == SocketKind::kPrim && value.IsHolding<std::string>() &&

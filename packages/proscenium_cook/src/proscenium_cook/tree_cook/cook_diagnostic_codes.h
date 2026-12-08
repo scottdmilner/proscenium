@@ -54,6 +54,8 @@ class DiagnosticCode {
   static const DiagnosticCode kNewerNodeVersion;
   // an authoring node whose Editable Layer doesn't trace back to a begin
   static const DiagnosticCode kNoChain;
+  // a Prims that matches no prim on the stage of the node that uses it
+  static const DiagnosticCode kNoMatchedPrims;
   // a link that brings nothing, from a node that failed, can't run, or is muted
   static const DiagnosticCode kNoUpstreamValue;
   // /Tree isn't a NodeTree
@@ -116,6 +118,7 @@ inline constexpr DiagnosticCode DiagnosticCode::kMissingNodeVersion{"missing-nod
 inline constexpr DiagnosticCode DiagnosticCode::kMissingTree{"missing-tree"};
 inline constexpr DiagnosticCode DiagnosticCode::kNewerNodeVersion{"newer-node-version"};
 inline constexpr DiagnosticCode DiagnosticCode::kNoChain{"no-chain"};
+inline constexpr DiagnosticCode DiagnosticCode::kNoMatchedPrims{"no-matched-prims"};
 inline constexpr DiagnosticCode DiagnosticCode::kNoUpstreamValue{"no-upstream-value"};
 inline constexpr DiagnosticCode DiagnosticCode::kNotANodeTree{"not-a-node-tree"};
 inline constexpr DiagnosticCode DiagnosticCode::kReplacedEdit{"replaced-edit"};
@@ -152,6 +155,7 @@ inline constexpr std::array kCookDiagnosticCodes{
     DiagnosticCode::kMissingTree,
     DiagnosticCode::kNewerNodeVersion,
     DiagnosticCode::kNoChain,
+    DiagnosticCode::kNoMatchedPrims,
     DiagnosticCode::kNoUpstreamValue,
     DiagnosticCode::kNotANodeTree,
     DiagnosticCode::kReplacedEdit,

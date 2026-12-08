@@ -177,7 +177,9 @@ class AuthoringContext final : public NodeContext {
 
   // The prims a Prims expression, the node's attributeName, matches on the zone's stage, as the chain has left it, each
   // read recorded. A prim inside an instance isn't matched, since the stage composes the instance's prototype in its
-  // place and ignores an edit there, and warns on attributeName, naming the instance (inside-instance).
+  // place and ignores an edit there, and one a literal path names warns on attributeName, naming the instance
+  // (inside-instance), as does, when nothing matches, a wildcard whose fixed prefix is an instance or inside one. An
+  // expression that matches nothing else warns on attributeName (no-matched-prims).
   [[nodiscard]] PXR_NS::SdfPathVector MatchPrims(const PXR_NS::SdfPathExpression& expression,
                                                  const PXR_NS::TfToken& attributeName) const;
 

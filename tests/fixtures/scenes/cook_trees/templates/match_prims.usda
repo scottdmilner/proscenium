@@ -1,0 +1,61 @@
+#usda 1.0
+# Prims for Match Prims's expressions to match (docs/phase3/node-tree.md "Match Prims"). Set holds three Spheres, two
+# named Lamp*, one of them a level down in Sub. A wildcard matches none of LampOff, which is inactive, Proto or its
+# LampC, since Proto is a class, or Instance's LampC, an instance proxy of Proto's, though it matches Undefined, an over
+# no def defines. A literal path matches any of them but the instance proxy. Other is a root prim outside World. The two
+# lamps' power attributes disagree on their type.
+
+def Xform "World"
+{
+    def Xform "Set"
+    {
+        def Sphere "LampA"
+        {
+            custom float userProperties:power = 1
+        }
+
+        def Xform "Sub"
+        {
+            def Sphere "LampB"
+            {
+                custom double userProperties:power = 2
+            }
+        }
+
+        def Sphere "Chair"
+        {
+        }
+    }
+
+    def Mesh "Floor"
+    {
+    }
+
+    def Sphere "LampOff" (
+        active = false
+    )
+    {
+    }
+
+    over "Undefined"
+    {
+    }
+
+    def Xform "Instance" (
+        instanceable = true
+        references = </Proto>
+    )
+    {
+    }
+}
+
+def Scope "Other"
+{
+}
+
+class Xform "Proto"
+{
+    def Sphere "LampC"
+    {
+    }
+}

@@ -214,7 +214,7 @@ So recooking a base zone, or an asset a shot references, recooks only the zones 
 Reads are kept by kind and path: a subtree (Match Prims, at its expression's fixed prefix: `/World/Set` for `/World/Set//Lamp*`, `/` for `//Lamp*`), a prim at a path (existence, type, specifier, `active`, variant sets), a property at a path (existence and type), a value at a path (such as `xformOpOrder`), and layer metadata.
 
 **Matching changes to reads.** Each zone's stage listens for `Usd.Notice.ObjectsChanged`, ignoring the notices its own cook causes, both its chain's authoring into the scratch layer and the transfer into its layer, and the zone recooks when:
-- a resynced path is at or below a read's path, or inside a subtree read;
+- a resynced path is a read's path, one of its ancestors, or below it, which takes in a subtree read's: a resync covers everything below the path it names, and USD names only that path, so an ancestor's edit reaches every read under it. **Checked:** changing `/World/A` from `over` to `def`, from `def` to `class`, its `active` either way, and its `instanceable` each resynced `/World/A` alone, with nothing below it, though deactivating it took `/World/A/B` off the stage (USD 0.26.3);
 - a changed-info path is a value or type read's path, or a prim read's path (prim metadata);
 - changed info at `/` names a field a layer-metadata read holds.
 
@@ -354,7 +354,7 @@ A File socket exists for one link: it hands a New Layer Zone the file it takes t
 
 ### Prim and Prims
 
-A Prim carries an `SdfPath`. A Prims carries an `SdfPathExpression`, such as `/World//Lamp*`, matched against the stage at the node that uses it: the zone's stage, or, for an external reference's target, the referenced layer's stage. **Checked:** a collection's membership expression `/World//Lamp*` matched `/World/LampA` and `/World/Sub/LampB` and not `/World/Chair`, through `Usd.CollectionAPI.ComputeIncludedPaths`; an unparseable expression raised a Tf error with its column.
+A Prim carries an `SdfPath`. A Prims carries an `SdfPathExpression`, such as `/World//Lamp*`, matched against the stage at the node that uses it: the zone's stage, or, for an external reference's target, the referenced layer's stage. **Checked:** a collection's membership expression `/World//Lamp*` matched `/World/LampA` and `/World/Sub/LampB` and not `/World/Chair`, through `Usd.CollectionAPI.ComputeIncludedPaths`; an unparseable expression raised a Tf error with its column. A Prims holds only absolute path patterns, since a zone has no prim to anchor a relative one at, whose predicates USD's collection predicates name, such as `{isa:Mesh}`; an expression reference, such as a collection's `%/World:lights` or the weaker expression's `%_`, waits for collections.
 
 A path inside a zone is in the namespace of that zone's layer. A layer that is later referenced keeps its own paths, which USD maps onto the referencing prim; the editor doesn't rewrite them.
 
@@ -492,8 +492,8 @@ Prim and Match Prims take no stage input. Their search reads the stage of the no
 
 Prims matched by an expression.
 - **Properties:** Expression, such as `/World//Lamp*`, with a preview of its matches searched as [Prim's](#where-a-path-is-searched) is.
-- **Outputs:** Prims.
-- **Reports:** an expression that doesn't parse. An expression that matches nothing is a warning on the node that uses it. A prim inside an instance, an instance proxy, isn't matched, as USD's default prim predicate leaves it out, since the stage composes the instance's prototype in its place and ignores an edit there; the node that uses the expression warns for each one a path names, naming the instance (`inside-instance`). **Checked:** an `over` authoring `radius = 3` on an instance's child, a Sphere, left it reading its schema's 1 (USD 0.26.3).
+- **Outputs:** Prims. A literal path in the expression matches any prim the stage has there, such as an `over`, a `class`, or an inactive prim, since the node names it. A wildcard matches active, non-abstract prims, whether or not a `def` defines them: a zone's layer is mostly `over`s, and USD counts a prim under an `over` as undefined. **Checked:** a `def Sphere` under the `over`s Create Prim makes for its missing ancestors read `IsDefined()` false, and a traversal under USD's default prim predicate visited no prim of that stage (USD 0.26.3).
+- **Reports:** an empty Expression, and one that doesn't parse, isn't absolute, refers to another expression, or names a predicate USD doesn't know ([Prim and Prims](#prim-and-prims)). An expression that matches nothing is a warning on the node that uses it. A prim inside an instance, an instance proxy, isn't matched, since the stage composes the instance's prototype in its place and ignores an edit there; the node that uses the expression warns for each one a literal path names, naming the instance (`inside-instance`). A wildcard leaves them out without a warning, so `//Lamp*` over a set of instances isn't noise, unless its fixed prefix is an instance or inside one, such as `/World/Instance/Lamp*`: then it can reach only an instance's prims, and when nothing matches, the warning names the instance in place of the bare one. **Checked:** an `over` authoring `radius = 3` on an instance's child, a Sphere, left it reading its schema's 1 (USD 0.26.3).
 
 ### Value and Convert
 

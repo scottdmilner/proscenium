@@ -13,21 +13,24 @@
 #include <pxr/usd/sdf/layer.h>
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/pathExpression.h>
+#include <pxr/usd/sdf/pathPattern.h>
 #include <pxr/usd/sdf/types.h>
 #include <pxr/usd/sdf/valueTypeName.h>
 #include <pxr/usd/usd/stage.h>
 
 #include <optional>
 #include <set>
+#include <string>
 #include <vector>
 
 namespace proscenium {
 
-// A zone's recorded reads, by kind and path. A prim read is whether a prim exists at its path, and a property read
-// whether a property does, and its type. The other kinds join with the nodes that make them: subtrees with Match
-// Prims, values with Set Transform, and layer metadata.
+// A zone's recorded reads, by kind and path. A prim read is whether a prim exists at its path, a subtree read which
+// prims exist at or below it, and what they are, and a property read whether a property exists, and its type. The
+// other kinds join with the nodes that make them: values with Set Transform, and layer metadata.
 struct ReadTable {
   std::set<PXR_NS::SdfPath> prims;
+  std::set<PXR_NS::SdfPath> subtrees;
   std::set<PXR_NS::SdfPath> properties;
 };
 
@@ -46,10 +49,22 @@ struct InstanceProxy {
   PXR_NS::SdfPath instance;  // the instance it's inside
 };
 
+// A wildcard pattern whose fixed prefix is an instance, or inside one, so it can reach only prims the stage composes
+// from the instance's prototype, which it doesn't match.
+struct PatternInsideInstance {
+  std::string pattern;       // the pattern's text, such as /World/Instance/Lamp*
+  PXR_NS::SdfPath instance;  // the instance its prefix is, or is inside
+};
+
 // What a Prims expression matches on the stage.
 struct PrimMatches {
   PXR_NS::SdfPathVector matched;       // the prims it matches
   std::vector<InstanceProxy> skipped;  // the prims it names inside an instance, which it doesn't match
+  // When it matches nothing, its wildcard patterns that reach only into an instance.
+  std::vector<PatternInsideInstance> patternsInsideInstances;
+  // An expression the stage can't evaluate, one that isn't complete or whose predicates don't link, matches nothing.
+  // The shared checks report it (invalid-prims-expression), so it isn't also warned of as matching nothing.
+  bool unevaluable = false;
 };
 
 class ZoneStage {
@@ -66,10 +81,14 @@ class ZoneStage {
   // Opens the change block, if a read closed it, before a write to the layer.
   void OpenChangeBlock();
 
-  // The prims a Prims expression matches. A single prim path matches the prim there, if the stage has one, recorded as
-  // a prim read; any other expression matches nothing until Match Prims brings matching (docs/plans/cook-module.md
-  // step 10). A prim inside an instance, an instance proxy, isn't matched, as USD's default predicate leaves it out,
-  // but is listed, for the caller to report.
+  // The prims a complete Prims expression matches, in the stage's order: at a literal prim path, any prim the stage
+  // has, and otherwise an active, loaded, non-abstract one, whether or not a def defines it; an incomplete one,
+  // relative or with references, matches nothing. Each of its patterns is recorded: a literal prim
+  // path, such as /World/Chair, as a prim read, and any other as a subtree read at its fixed prefix, /World/Set for
+  // /World/Set//Lamp*, or at / for an expression with a complement. A prim inside an instance, an instance proxy,
+  // isn't matched, since the stage composes its instance's prototype in its place; one a literal path names, and the
+  // expression matches, is listed, for the caller to report, and so, when nothing matches, is each wildcard pattern
+  // whose fixed prefix is an instance or inside one, which can reach only such prims.
   [[nodiscard]] PrimMatches MatchPrims(const PXR_NS::SdfPathExpression& expression);
 
   // The instance whose prototype the stage composes in place of anything authored under the prim at primPath: the
@@ -86,6 +105,13 @@ class ZoneStage {
   // Closes the change block, so Sdf sends the layer's changes and the stage composes them before it's read. Every read
   // calls it first, and only a read reaches Composed.
   void CloseChangeBlock();
+  // A complete expression's prim patterns: its literal prim paths, and the rest, its wildcards.
+  struct ExpressionPatterns {
+    PXR_NS::SdfPathVector literals;
+    std::vector<PXR_NS::SdfPathPattern> wildcards;
+  };
+  // Records the reads that what a complete expression matches depends on, and returns its prim patterns.
+  ExpressionPatterns RecordReads(const PXR_NS::SdfPathExpression& expression);
   const PXR_NS::UsdStageRefPtr& Composed();
 
   PXR_NS::SdfLayerHandle layer_;

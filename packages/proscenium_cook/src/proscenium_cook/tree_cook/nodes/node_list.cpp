@@ -5,6 +5,7 @@
 
 #include "nodes/create_prim_attributes.h"
 #include "nodes/layer_from_file_attributes.h"
+#include "nodes/match_prims_attributes.h"
 #include "nodes/new_layer_zone_begin_attributes.h"
 #include "nodes/new_layer_zone_end_attributes.h"
 #include "nodes/node_registry.h"
@@ -20,6 +21,7 @@ const std::vector<NodeRegistration>& NodeRegistry() {
   static const std::vector<NodeRegistration> registry{
       {"CreatePrim", AuthoringRole{AuthorCreatePrim, ComputeCreatePrimOutputs}},
       {"LayerFromFile", TaskRole{RunLayerFromFile, LayerFromFileFile}},
+      {"MatchPrims", ValueRole{ComputeMatchPrimsOutputs}},
       {"NewLayerZoneBegin", ZoneRole{NewLayerZoneBeginFile, NewLayerZoneBeginStartsFrom, nullptr, nullptr}},
       {"NewLayerZoneEnd", ZoneRole{nullptr, nullptr, FinishNewLayerZoneEnd, ComputeNewLayerZoneEndOutputs}},
       {"Prim", ValueRole{ComputePrimOutputs}},
@@ -36,12 +38,12 @@ const std::vector<DiagnosticCode>& NodeDiagnosticCodes() {
       CreatePrimDiagnostics::kExistingPrimSpec,        CreatePrimDiagnostics::kInvalidPrimName,
       CreatePrimDiagnostics::kNonConcretePrimType,     CreatePrimDiagnostics::kUnknownPrimType,
       LayerFromFileDiagnostics::kFileNotFound,         LayerFromFileDiagnostics::kMissingPath,
-      LayerFromFileDiagnostics::kUnreadableFile,       NewLayerZoneEndDiagnostics::kDefaultPrimNotDef,
-      NewLayerZoneEndDiagnostics::kInvalidDefaultPrim, SetAttributeDiagnostics::kArrayAttribute,
-      SetAttributeDiagnostics::kAttributeRoleMismatch, SetAttributeDiagnostics::kAttributeTypeMismatch,
-      SetAttributeDiagnostics::kInvalidAttributeName,  SetAttributeDiagnostics::kNotAnAttribute,
-      SetAttributeDiagnostics::kNothingToBlock,        StageOutputDiagnostics::kMissingStageMetrics,
-      StageOutputDiagnostics::kUnlinkedInput,
+      LayerFromFileDiagnostics::kUnreadableFile,       MatchPrimsDiagnostics::kMissingExpression,
+      NewLayerZoneEndDiagnostics::kDefaultPrimNotDef,  NewLayerZoneEndDiagnostics::kInvalidDefaultPrim,
+      SetAttributeDiagnostics::kArrayAttribute,        SetAttributeDiagnostics::kAttributeRoleMismatch,
+      SetAttributeDiagnostics::kAttributeTypeMismatch, SetAttributeDiagnostics::kInvalidAttributeName,
+      SetAttributeDiagnostics::kNotAnAttribute,        SetAttributeDiagnostics::kNothingToBlock,
+      StageOutputDiagnostics::kMissingStageMetrics,    StageOutputDiagnostics::kUnlinkedInput,
   };
   return codes;
 }

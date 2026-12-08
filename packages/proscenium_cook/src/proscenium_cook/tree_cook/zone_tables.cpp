@@ -54,9 +54,10 @@ VtDictionary ZoneReportData(const WriteTable& writeTable, const EditTable& editT
   if (!editTable.primSpecs.empty()) reportData["primSpecs"] = VtValue(Authors(editTable.primSpecs));
   if (!editTable.defaultOpinions.empty()) reportData["defaultOpinions"] = VtValue(Authors(editTable.defaultOpinions));
   if (!editTable.layerFields.empty()) reportData["layerFields"] = VtValue(Authors(editTable.layerFields));
-  if (!readTable.prims.empty() || !readTable.properties.empty()) {
+  if (!readTable.prims.empty() || !readTable.subtrees.empty() || !readTable.properties.empty()) {
     VtDictionary reads;
     if (!readTable.prims.empty()) reads["prims"] = VtValue(PathStrings(readTable.prims));
+    if (!readTable.subtrees.empty()) reads["subtrees"] = VtValue(PathStrings(readTable.subtrees));
     if (!readTable.properties.empty()) reads["properties"] = VtValue(PathStrings(readTable.properties));
     reportData["recordedReads"] = VtValue(reads);
   }

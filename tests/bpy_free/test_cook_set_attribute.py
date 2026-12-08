@@ -112,11 +112,13 @@ def test_linked_value_widens_to_the_attributes_type(tmp_path: Path) -> None:
 
 
 def test_prims_matching_no_prim_authors_nothing(tmp_path: Path) -> None:
-    # Until Match Prims, a prim the zone's stage lacks matches nothing, with no warning (docs/plans/cook-module.md
-    # step 10).
+    # A prim the zone's stage lacks matches nothing, and the node warns (docs/phase3/node-tree.md "Match Prims").
     result = _cook(tmp_path, "set_attributes.usda")
     assert result.stage_outputs["Out"].GetRootLayer().GetPrimAtPath(Sdf.Path("/World/Missing")) is None
-    assert _codes(result, "Missing") == []
+    diagnostic = _only(result, "Missing")
+    assert (diagnostic.severity, diagnostic.code) == (WARNING, DiagnosticCode.NO_MATCHED_PRIMS)
+    assert diagnostic.message == 'inputs:prims "/World/Missing" matches no prim on the zone\'s stage'
+    assert diagnostic.source_path == "/Tree/Missing.inputs:prims"
 
 
 # Block mode

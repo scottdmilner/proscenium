@@ -79,6 +79,7 @@
             string "unused-input" = "a link into an input its node doesn't use under its menu choices, which does nothing"
             string "replaced-edit" = "an edit a later node of its chain replaces"
             string "inside-instance" = "an edit inside an instance, whose prototype the stage composes in its place"
+            string "no-matched-prims" = "a Prims that matches no prim on the stage of the node that uses it"
             string "missing-base-directory" = "a // path with no base directory: the .blend isn't saved"
             string "working-directory-path" = "a path starting with ./ or ../, which resolves against the working directory"
         }
@@ -245,6 +246,30 @@ class "Prim" (
     )
 }
 
+class "MatchPrims" (
+    customData = {
+        dictionary diagnostics = {
+            string "missing-expression" = "an empty Expression"
+        }
+        string role = "value"
+    }
+    doc = "Prims matched by a path expression, on the stage of the node that uses them."
+)
+{
+    int node:version = 1
+    string props:expression = "" (
+        customData = {
+            string socket = "Prims"
+        }
+        doc = "An absolute path expression, such as /World//Lamp*."
+    )
+    string outputs:prims (
+        customData = {
+            string socket = "Prims"
+        }
+    )
+}
+
 class "Value" (
     customData = {
         string role = "value"
@@ -351,7 +376,7 @@ class "SetAttribute" (
         customData = {
             string socket = "Prims"
         }
-        doc = "The prims to set the attribute on; until Match Prims, a single prim path."
+        doc = "The prims to set the attribute on, matched on the zone's stage."
     )
     float inputs:value = 0 (
         customData = {
