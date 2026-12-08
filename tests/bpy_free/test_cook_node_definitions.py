@@ -107,6 +107,12 @@ def test_definitions_without_implementations_are_refused(tmp_path: Path) -> None
         ("DynamicTypeOtherThanDefault", "its type must be the one its type property's default names"),
         ("DynamicTypeAssetNotString", "its type must be the one its type property's default names"),
         ("DynamicTypeOwnDefault", "its default must be 0, the default value of its type, float"),
+        ("UsedWhenNotDictionary", "customData usedWhen must be a dictionary of token arrays"),
+        ("UsedWhenNotTokens", "customData usedWhen must be a dictionary of token arrays"),
+        ("UsedWhenOnProperty", "only an input other than an Editable Layer is used conditionally"),
+        ("UsedWhenOnEditableLayer", "only an input other than an Editable Layer is used conditionally"),
+        ("UsedWhenWithoutMenu", "usedWhen names no token menu among its properties, props:mode"),
+        ("UsedWhenOutsideMenu", "usedWhen's \"paint\" isn't in props:mode's menu"),
         # Registered types defined against their implementations' roles:
         ("NoRole", 'customData role must be "value", "authoring", "zone", or "task"'),
         ("ZoneRoleOutsideZone", "a zone's begin or end, and only one, has the zone role"),

@@ -43,6 +43,8 @@ class DiagnosticCode(StrEnum):
     UNPAIRED_ZONE = "unpaired-zone"  # a begin whose zone:end names no end of its zone, or an end no one begin names
     UNREACHED_ZONE_END = "unreached-zone-end"  # a chain node on a chain that never reaches its end
     UNRESOLVED_CONNECTION = "unresolved-connection"  # a connection to no other node's output
+    # a link into an input its node doesn't use under its menu choices, which does nothing
+    UNUSED_INPUT = "unused-input"
     USD_ERROR = "usd-error"  # a USD error the node raised while it ran, which it doesn't report as its own
     # a path starting with ./ or ../, which resolves against the working directory
     WORKING_DIRECTORY_PATH = "working-directory-path"

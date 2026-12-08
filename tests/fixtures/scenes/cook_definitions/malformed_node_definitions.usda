@@ -322,6 +322,90 @@ class "DynamicTypeOwnDefault"
     )
 }
 
+class "UsedWhenNotDictionary"
+{
+    int node:version = 1
+    float inputs:value (
+        customData = {
+            string usedWhen = "props:mode"
+        }
+    )
+}
+
+class "UsedWhenNotTokens"
+{
+    int node:version = 1
+    token props:mode = "value" (
+        allowedTokens = ["value", "block"]
+    )
+    float inputs:value (
+        customData = {
+            dictionary usedWhen = {
+                string "props:mode" = "value"
+            }
+        }
+    )
+}
+
+class "UsedWhenOnProperty"
+{
+    int node:version = 1
+    token props:mode = "value" (
+        allowedTokens = ["value", "block"]
+    )
+    float props:value (
+        customData = {
+            dictionary usedWhen = {
+                token[] "props:mode" = ["value"]
+            }
+        }
+    )
+}
+
+class "UsedWhenOnEditableLayer"
+{
+    int node:version = 1
+    token props:mode = "value" (
+        allowedTokens = ["value", "block"]
+    )
+    opaque inputs:editableLayer (
+        customData = {
+            string socket = "EditableLayer"
+            dictionary usedWhen = {
+                token[] "props:mode" = ["value"]
+            }
+        }
+    )
+}
+
+class "UsedWhenWithoutMenu"
+{
+    int node:version = 1
+    string props:mode = "value"
+    float inputs:value (
+        customData = {
+            dictionary usedWhen = {
+                token[] "props:mode" = ["value"]
+            }
+        }
+    )
+}
+
+class "UsedWhenOutsideMenu"
+{
+    int node:version = 1
+    token props:mode = "value" (
+        allowedTokens = ["value", "block"]
+    )
+    float inputs:value (
+        customData = {
+            dictionary usedWhen = {
+                token[] "props:mode" = ["value", "paint"]
+            }
+        }
+    )
+}
+
 class "NoRole"
 {
     int node:version = 1

@@ -11,6 +11,7 @@
 #include <pxr/usd/sdf/valueTypeName.h>
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -44,6 +45,10 @@ struct AttributeDefinition {
   // A dynamically typed value's type property, such as props:type, whose token names its socket type; empty for a
   // fixed type. A node reads the value as a VtValue.
   PXR_NS::TfToken typeProperty;
+  // For an input used only under some of its node's menu choices, such as Set Attribute's Value, in Value mode only:
+  // each menu property, such as props:mode, with the tokens under which the input is used. Empty for an input always
+  // used. A link into an input its node doesn't use is left out, with a warning (TreeNode::Uses).
+  std::map<PXR_NS::TfToken, PXR_NS::VtTokenArray> usedWhen;
 };
 
 // Why a link from output to input is invalid, such as a Layer output into a Prim input, or a value that would lose

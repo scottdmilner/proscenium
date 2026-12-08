@@ -78,6 +78,8 @@ class DiagnosticCode {
   static const DiagnosticCode kUnreachedZoneEnd;
   // a connection to no other node's output
   static const DiagnosticCode kUnresolvedConnection;
+  // a link into an input its node doesn't use under its menu choices, which does nothing
+  static const DiagnosticCode kUnusedInput;
   // a USD error the node raised while it ran, which it doesn't report as its own
   static const DiagnosticCode kUsdError;
   // a path starting with ./ or ../, which resolves against the working directory
@@ -126,6 +128,7 @@ inline constexpr DiagnosticCode DiagnosticCode::kUnknownViewer{"unknown-viewer"}
 inline constexpr DiagnosticCode DiagnosticCode::kUnpairedZone{"unpaired-zone"};
 inline constexpr DiagnosticCode DiagnosticCode::kUnreachedZoneEnd{"unreached-zone-end"};
 inline constexpr DiagnosticCode DiagnosticCode::kUnresolvedConnection{"unresolved-connection"};
+inline constexpr DiagnosticCode DiagnosticCode::kUnusedInput{"unused-input"};
 inline constexpr DiagnosticCode DiagnosticCode::kUsdError{"usd-error"};
 inline constexpr DiagnosticCode DiagnosticCode::kWorkingDirectoryPath{"working-directory-path"};
 inline constexpr DiagnosticCode DiagnosticCode::kWrongAttributeType{"wrong-attribute-type"};
@@ -161,6 +164,7 @@ inline constexpr std::array kCookDiagnosticCodes{
     DiagnosticCode::kUnpairedZone,
     DiagnosticCode::kUnreachedZoneEnd,
     DiagnosticCode::kUnresolvedConnection,
+    DiagnosticCode::kUnusedInput,
     DiagnosticCode::kUsdError,
     DiagnosticCode::kWorkingDirectoryPath,
     DiagnosticCode::kWrongAttributeType,

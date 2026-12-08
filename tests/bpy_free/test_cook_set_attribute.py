@@ -179,6 +179,30 @@ def test_value_and_block_clear_the_specs_own_time_samples(tmp_path: Path) -> Non
     assert _codes(result, "BlockSwinging") == []
 
 
+# Value, which Block mode doesn't use
+
+
+def test_block_leaves_out_a_link_into_value_with_a_warning(tmp_path: Path) -> None:
+    # A link into Value does nothing in Block mode, so the chain goes on whatever it brings: a muted node's nothing, or
+    # a string a float Value can't take.
+    result = _cook(tmp_path, "unused_inputs.usda")
+    for node_id in ("BlockPebble", "BlockBall"):
+        diagnostic = _only(result, node_id)
+        assert (diagnostic.severity, diagnostic.code) == (WARNING, DiagnosticCode.UNUSED_INPUT)
+        assert diagnostic.message == "inputs:value is used only when props:mode is value, so its link does nothing"
+        assert diagnostic.source_path == f"/Tree/{node_id}.inputs:value"
+    layer = result.stage_outputs["Out"].GetRootLayer()
+    assert _attribute(layer, "/World/Pebble.radius").default == Sdf.ValueBlock()
+    assert _attribute(layer, "/World/Ball.radius").default == Sdf.ValueBlock()
+    assert _codes(result, "BlockZoneEnd") == []
+
+
+def test_value_mode_uses_value_so_a_link_bringing_nothing_stops_the_chain(tmp_path: Path) -> None:
+    result = _cook(tmp_path, "unused_inputs.usda")
+    assert _codes(result, "SetPebble") == [(WARNING, DiagnosticCode.NO_UPSTREAM_VALUE)]
+    assert _codes(result, "ValueZoneEnd") == [(WARNING, DiagnosticCode.NO_UPSTREAM_VALUE)]
+
+
 # The edit table, typed asset paths, and recorded reads
 
 

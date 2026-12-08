@@ -1,6 +1,7 @@
 #include "node_definitions.h"
 
 #include <pxr/base/tf/stringUtils.h>
+#include <pxr/base/tf/type.h>
 #include <pxr/base/vt/dictionary.h>
 #include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/layer.h>
@@ -11,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <map>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -82,6 +84,27 @@ std::string ReadString(const VtDictionary& customData, const char* key, const st
   return found->second.UncheckedGet<std::string>();
 }
 
+// A customData dictionary of token arrays, such as usedWhen, by key; empty when unauthored. A value of another type is
+// a problem.
+std::map<TfToken, VtTokenArray> ReadTokenArrays(const VtDictionary& customData, const char* key,
+                                                const std::string& where, std::vector<std::string>& problems) {
+  std::map<TfToken, VtTokenArray> arrays;
+  const auto found = customData.find(key);
+  if (found == customData.end()) return arrays;
+  const auto refuse = [&] {
+    problems.push_back(where + ": customData " + key + " must be a dictionary of token arrays");
+    return std::map<TfToken, VtTokenArray>();
+  };
+  // VtDictionary's type_info here is the module's own, so IsHolding<VtDictionary> is false for Sdf's; its TfType, which
+  // usd_ms registers by name, is the same (AGENTS.md "Values the module shares with USD").
+  if (found->second.GetType() != TfType::Find<VtDictionary>()) return refuse();
+  for (const auto& [name, tokens] : found->second.UncheckedGet<VtDictionary>()) {
+    if (!tokens.IsHolding<VtTokenArray>()) return refuse();
+    arrays.emplace(TfToken(name), tokens.UncheckedGet<VtTokenArray>());
+  }
+  return arrays;
+}
+
 // The type a socket kind's attribute must have: opaque for a layer, string for a file or a path.
 SdfValueTypeName RequiredType(SocketKind kind) {
   switch (kind) {
@@ -130,6 +153,7 @@ AttributeDefinition ReadAttributeDefinition(const SdfAttributeSpecHandle& attrib
   attributeDefinition.mutePassThrough = TfToken(ReadString(customData, "mutePassThrough", where, problems));
   attributeDefinition.takesEditableLayer = ReadFlag(customData, "takesEditableLayer", where, problems);
   attributeDefinition.closedMenu = ReadFlag(customData, "closedMenu", where, problems);
+  attributeDefinition.usedWhen = ReadTokenArrays(customData, "usedWhen", where, problems);
   if (attributeDefinition.multiInput &&
       (role != AttributeRole::kInput || attributeDefinition.kind != SocketKind::kLayer)) {
     problems.push_back(where + ": only a Layer input takes several links");
@@ -149,6 +173,11 @@ AttributeDefinition ReadAttributeDefinition(const SdfAttributeSpecHandle& attrib
   }
   if (!attributeDefinition.typeProperty.IsEmpty() && attributeDefinition.kind != SocketKind::kValue) {
     problems.push_back(where + ": only a value is dynamically typed");
+  }
+  // An Editable Layer input is its chain's, which every node of the chain takes.
+  if (!attributeDefinition.usedWhen.empty() &&
+      (role != AttributeRole::kInput || attributeDefinition.kind == SocketKind::kEditableLayer)) {
+    problems.push_back(where + ": only an input other than an Editable Layer is used conditionally");
   }
   return attributeDefinition;
 }
@@ -179,6 +208,27 @@ void CheckDynamicTypes(const NodeDefinition& definition, std::vector<std::string
     } else if (!attribute.defaultValue.IsEmpty() && attribute.defaultValue != attribute.valueType.GetDefaultValue()) {
       problems.push_back(where + ": its default must be " + TfStringify(attribute.valueType.GetDefaultValue()) +
                          ", the default value of its type, " + attribute.valueType.GetAsToken().GetString());
+    }
+  }
+}
+
+// Each usedWhen names a token menu among the definition's properties, and only tokens in its menu.
+void CheckUsedWhen(const NodeDefinition& definition, std::vector<std::string>& problems) {
+  for (const AttributeDefinition& input : definition.attributes) {
+    const std::string where = definition.typeName.GetString() + "." + input.attributeName.GetString();
+    for (const auto& [name, tokens] : input.usedWhen) {
+      const AttributeDefinition* menu = definition.FindAttribute(name);
+      if (menu == nullptr || menu->role != AttributeRole::kProperty || menu->valueType != SdfValueTypeNames->Token ||
+          menu->allowedTokens.empty()) {
+        problems.push_back(where + ": usedWhen names no token menu among its properties, " + name.GetString());
+        continue;
+      }
+      for (const TfToken& token : tokens) {
+        if (std::find(menu->allowedTokens.begin(), menu->allowedTokens.end(), token) == menu->allowedTokens.end()) {
+          problems.push_back(where + ": usedWhen's \"" + token.GetString() + "\" isn't in " + name.GetString() +
+                             "'s menu");
+        }
+      }
     }
   }
 }
@@ -343,6 +393,7 @@ NodeDefinition ReadDefinition(const SdfPrimSpecHandle& prim, std::vector<std::st
   CheckPassThroughs(definition, problems);
   CheckEditableLayers(definition, problems);
   CheckDynamicTypes(definition, problems);
+  CheckUsedWhen(definition, problems);
   ReadRole(prim, definition, problems);
   return definition;
 }

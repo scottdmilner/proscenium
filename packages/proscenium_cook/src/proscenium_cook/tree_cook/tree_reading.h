@@ -47,6 +47,11 @@ struct TreeNode {
   // The socket type the node gives a value attribute of its definition: a dynamic type's is the one the token its
   // type property authors names, or its definition's default (NodeDefinition::SocketType).
   [[nodiscard]] PXR_NS::SdfValueTypeName SocketType(const AttributeDefinition& attribute) const;
+
+  // Whether the node uses input under its menu choices (AttributeDefinition::usedWhen), from the tokens its properties
+  // author or their defaults, as Set Attribute uses Value in Value mode only. A token outside its menu has its own
+  // diagnostic, so the input counts as used.
+  [[nodiscard]] bool Uses(const AttributeDefinition& input) const;
 };
 
 // The tree's nodes, in node-ID order, and the diagnostics reading them gave.

@@ -24,6 +24,9 @@
       Viewer's.
     - closedMenu: true for a menu USD takes no other value for, such as a specifier: a token outside it is an error,
       where another menu's is a warning.
+    - usedWhen, on an input other than an Editable Layer: a dictionary of token arrays, each keyed by a menu property,
+      such as props:mode, for an input the node uses only when each of those properties holds one of its tokens. A
+      link into it otherwise does nothing, so it's left out, with a warning, and a front end hides the socket.
 
     An authoring node, one outside a zone's begin and end with an Editable Layer input, computes its other outputs from
     its own inputs and properties alone, never from its zone's stage, so they're computed with the value nodes, before
@@ -73,6 +76,7 @@
             string "unreached-zone-end" = "a chain node on a chain that never reaches its end"
             string "no-chain" = "an authoring node whose Editable Layer doesn't trace back to a begin"
             string "shared-file" = "two zones that save to one file"
+            string "unused-input" = "a link into an input its node doesn't use under its menu choices, which does nothing"
             string "replaced-edit" = "an edit a later node of its chain replaces"
             string "inside-instance" = "an edit inside an instance, whose prototype the stage composes in its place"
             string "missing-base-directory" = "a // path with no base directory: the .blend isn't saved"
@@ -352,6 +356,9 @@ class "SetAttribute" (
     float inputs:value = 0 (
         customData = {
             string dynamicType = "props:type"
+            dictionary usedWhen = {
+                token[] "props:mode" = ["value"]
+            }
         }
         doc = "The attribute's value, of the stored type Type names, in Value mode: an asset is its path, as typed."
     )

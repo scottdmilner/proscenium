@@ -220,6 +220,17 @@ void CheckAgainstDefinition(const TreeNode& node, CookDiagnostics& diagnostics) 
   }
 }
 
+// When an input is used, as its usedWhen says: each menu property and its tokens, such as "props:mode is value", or
+// "props:mode is value or paint, and props:space is local".
+std::string UsedWhenText(const AttributeDefinition& input) {
+  std::vector<std::string> conditions;
+  for (const auto& [name, tokens] : input.usedWhen) {
+    const std::vector<std::string> spelled(tokens.begin(), tokens.end());
+    conditions.push_back(name.GetString() + " is " + TfStringJoin(spelled, " or "));
+  }
+  return TfStringJoin(conditions, ", and ");
+}
+
 // Each node's links, from its inputs' connections, and the problems with them.
 void ReadLinks(std::vector<TreeNode>& nodes, CookDiagnostics& diagnostics) {
   std::unordered_map<SdfPath, std::size_t, SdfPath::Hash> indexByPrim;
@@ -237,6 +248,15 @@ void ReadLinks(std::vector<TreeNode>& nodes, CookDiagnostics& diagnostics) {
       }
       const AttributeDefinition* input =
           node.definition ? node.definition->FindAttribute(attribute->GetNameToken()) : nullptr;
+      // A link into an input the node doesn't use does nothing, so it's left out, as Blender takes a link into an
+      // unavailable socket as invalid: nothing it brings, or fails to bring, reaches the node.
+      if (input != nullptr && !node.Uses(*input)) {
+        diagnostics.AddNode(
+            node.id, Severity::kWarning, DiagnosticCode::kUnusedInput,
+            attribute->GetName() + " is used only when " + UsedWhenText(*input) + ", so its link does nothing",
+            inputPath);
+        continue;
+      }
       std::vector<NodeLink> links;
       for (const SdfPath& target : targets) {
         const auto found = target.IsPropertyPath() ? indexByPrim.find(target.GetPrimPath()) : indexByPrim.end();
@@ -289,6 +309,25 @@ SdfValueTypeName TreeNode::SocketType(const AttributeDefinition& attribute) cons
     }
   }
   return definition->SocketType(attribute, typeToken);
+}
+
+bool TreeNode::Uses(const AttributeDefinition& input) const {
+  for (const auto& [name, tokens] : input.usedWhen) {
+    const AttributeDefinition* menu = definition->FindAttribute(name);
+    if (menu == nullptr) continue;  // the loader refuses it
+    VtValue held = menu->defaultValue;
+    if (const SdfAttributeSpecHandle authored = spec->GetAttributes().get(name);
+        authored && authored->HasDefaultValue()) {
+      held = authored->GetDefaultValue();
+    }
+    if (!held.IsHolding<TfToken>()) continue;  // another type has its own error
+    const auto& token = held.UncheckedGet<TfToken>();
+    const auto inMenu = [&](const VtTokenArray& list) {
+      return std::find(list.begin(), list.end(), token) != list.end();
+    };
+    if (inMenu(menu->allowedTokens) && !inMenu(tokens)) return false;
+  }
+  return true;
 }
 
 TreeNodes ReadTree(const SdfLayerHandle& layer, const NodeDefinitions& definitions, CookDiagnostics& diagnostics) {

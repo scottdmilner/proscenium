@@ -20,11 +20,12 @@ A code the cook reports for no node type in particular, such as a shared check's
 
 Behavior stays in C++, never in the definitions file. A node reads its inputs and properties, commits its outputs, and names any of them only through its generated structs, so renaming or retyping one breaks the compile of the node that uses it.
 
-## Values the module hands to USD
+## Values the module shares with USD
 
 The module is built with hidden visibility, so a USD type defined only in headers, such as `SdfValueBlock` or an enum like `SdfSpecifier` or `SdfVariability`, gets the module's own `type_info`, and Sdf doesn't recognize a `VtValue` of it that the module made. **Checked** on macOS, twice: Sdf refused a value block the module made, and a spec's variability set with `SetField` read back as varying.
 - Never build a `VtValue` of such a type in the module. Use the typed API, such as `SdfPrimSpec::SetSpecifier`, which makes the value inside `usd_ms`. Where there's none, take the value from `usd_ms`, as `ValueBlock()` (`value_types.h`) takes a block from Sdf's text parser.
 - A value of a type `usd_ms` exports, such as `TfToken`, `std::string`, `SdfAssetPath`, or a Gf type, is safe to build here.
+- Reading a value USD made has the same limit: `IsHolding<VtDictionary>` is false for a dictionary in Sdf's `customData`. Compare its `TfType`, which `usd_ms` registers by name, with `TfType::Find<T>()`, as the loader reads `usedWhen` (`node_definitions.cpp`). **Checked** on macOS: the TfTypes matched where `IsHolding` failed, and `IsHolding<VtTokenArray>` held.
 
 ## The planner's rules
 
