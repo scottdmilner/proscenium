@@ -2034,6 +2034,26 @@ A third tree, B4 with timers around the filter's parts that are never committed,
 - **Measured before the review's fix,** which lists only primvars with authored values (`GetPrimvarsWithAuthoredValues`, against `GetAuthoredPrimvars`, which also lists declared and blocked ones). It wasn't measured again.
 - **Not measured:** a quiet machine, `updates-N`, an edit's cost (an edit to any primvar's value rebuilds the prim's facts), Linux and Windows.
 
+### Mesh topology in Blender's layout (M8 Phase B)
+
+What B4's second commit costs ([M8 plan](../plans/M08-geometry.md#phase-b-log)): each drawn mesh's faces checked for those Blender's `Mesh.validate()` deletes, by a canonical cycle per face hashed and sorted, and laid out as face offsets and corner points, in the pass that reads and validates it. The baseline is the branch's base, `m08-geometry` at `d6fa893`, built from its own sources in a separate tree. The two were measured alternately in one session, in two rounds of `measure/evaluation_cost.py --scenes alab --repeats 3` each, in the same environment as B2's above, on 2026-12-07, at a load average of 29 to 34 for the first round and 45 to 52 for the second, when each run began. Each value is a median over three processes, with its range.
+
+| ALab | B4, round 1 | B4, round 2 | Base, round 1 | Base, round 2 |
+|---|---|---|---|---|
+| Planning, first (ms) | 110 (102–154) | 130 (128–143) | 70 (45–77) | 60 (42–74) |
+| Planning, again (ms) | 95 (86–108) | 144 (127–167) | 44 (32–52) | 50 (43–68) |
+| Cores in planning, again | 6.1 | 4.1 | 3.0 | 2.5 |
+| The plan, held, again (MB) | 41 (41–41) | 40 (40–41) | 4 (4–4) | 4 (4–4) |
+| Capture, again (ms) | 162 (160–191) | 226 (196–245) | 199 (161–248) | 223 (214–228) |
+| Peak footprint (MB) | 885 (880–888) | 888 (887–914) | 795 (795–801) | 796 (792–798) |
+
+**Findings:**
+- **Planning took about 50 to 95 ms more,** over ALab's 3,945 meshes, on about twice the cores. Which part costs what, the canonical cycles, the hash sort, or the offsets, wasn't timed.
+- **The plan holds about 37 MB more.** ALab reports no diagnostic, so no face is left out, and every right-handed mesh's corner points are Hydra's own indices. So the rise is inferred to be mostly the face offsets, 4 bytes per face, and the corner points of any left-handed meshes. That split wasn't measured.
+- **Both stay under the bridge's:** its planning took 0.24 s and its plan held 904 MB.
+- **Planning took longer than in B3's and B4's first commit's records** in both trees, 40 to 70 ms for the base against 27 to 30 ms, at a higher load; so these runs compare the two trees, not against those records.
+- **Not measured:** a quiet machine, a single large mesh (B6), `updates-N`, Linux and Windows.
+
 ### Distribution (M1b Phase F)
 
 The bridge shipped as users would get it from a GitHub release: Proscenium's extension zip for one platform, installed from disk into the Blender binary. Reproduce with:

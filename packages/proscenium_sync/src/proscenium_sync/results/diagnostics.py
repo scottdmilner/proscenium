@@ -85,6 +85,9 @@ class DiagnosticCode(StrEnum):
     INVALID_SUBSET = "invalid-subset"
     UNSUPPORTED_SUBSET = "unsupported-subset"
     OVERLAPPING_SUBSETS = "overlapping-subsets"
+    # A mesh's, from the mesh translator's conversion to Blender's layout (geometry.md "Mesh Cases").
+    FACES_LEFT_OUT = "faces-left-out"
+    HOLE_FACES = "hole-faces"
 
 
 # The codes the planner reports, whose messages state their problems (Diagnostic.aggregation_key);
@@ -107,6 +110,8 @@ PLANNER_CODES = frozenset(
         DiagnosticCode.INVALID_SUBSET,
         DiagnosticCode.UNSUPPORTED_SUBSET,
         DiagnosticCode.OVERLAPPING_SUBSETS,
+        DiagnosticCode.FACES_LEFT_OUT,
+        DiagnosticCode.HOLE_FACES,
     }
 )
 
@@ -145,6 +150,8 @@ _KINDS: dict[DiagnosticCode, tuple[DiagnosticCategory, Severity]] = {
     DiagnosticCode.INVALID_SUBSET: (DiagnosticCategory.INVALID_DATA, Severity.WARNING),
     DiagnosticCode.UNSUPPORTED_SUBSET: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
     DiagnosticCode.OVERLAPPING_SUBSETS: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
+    DiagnosticCode.FACES_LEFT_OUT: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
+    DiagnosticCode.HOLE_FACES: (DiagnosticCategory.UNSUPPORTED, Severity.WARNING),
 }
 
 

@@ -2,8 +2,8 @@
 
 mesh_validity copies Scene.GEOMETRY, opens mesh_validity.usda as the caller's live stage, and yields each mesh's
 outcome, written out from the layer by hand: whether it is drawn, a placeholder box or marker, or not drawn; the
-diagnostic codes its prim reports, each once; its drawn copies; and, where the case checks them, the faces Blender keeps
-and their corners.
+diagnostic codes its prim reports, each once; its drawn copies; for a drawn mesh, the faces Blender keeps; and, where
+the case checks them, their corners.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ class MeshOutcome:
     form: MeshForm
     codes: frozenset[str]  # each reported once for the prim, whatever its copy count
     copies: tuple[CopyIdentity, ...] = ()
-    # Blender's faces, as the source faces they come from, in order; None where the case doesn't check them.
+    # Blender's faces, as the source faces they come from, in order; given for every drawn mesh.
     kept_faces: tuple[int, ...] | None = None
     # Each Blender face's points, in Blender's corner order; None where the case doesn't check them.
     face_points: tuple[tuple[int, ...], ...] | None = None
@@ -84,6 +84,7 @@ def mesh_validity(dest: Path) -> Generator[MeshValidityScene]:
         "DuplicateFaces": MeshOutcome(
             mesh, code_set("faces-left-out"), kept_faces=(0, 3), face_points=((0, 1, 2), (0, 2, 3))
         ),
+        "PermutedFace": MeshOutcome(mesh, code_set(), kept_faces=(0, 1), face_points=((0, 1, 2, 3), (0, 2, 1, 3))),
         "Degenerate": MeshOutcome(
             mesh, code_set(), kept_faces=(0, 1, 2), face_points=((0, 1, 2), (3, 4, 5), (6, 7, 8, 9))
         ),
@@ -94,12 +95,13 @@ def mesh_validity(dest: Path) -> Generator[MeshValidityScene]:
             face_points=((0, 3, 2, 1),),
             primvar_values={"cornerValue": (0.0, 3.0, 2.0, 1.0)},
         ),
-        "SingleSided": MeshOutcome(mesh, code_set()),
-        "DoubleSided": MeshOutcome(mesh, code_set(), double_sided=True),
+        "SingleSided": MeshOutcome(mesh, code_set(), kept_faces=(0,)),
+        "DoubleSided": MeshOutcome(mesh, code_set(), kept_faces=(0,), double_sided=True),
         "Holes": MeshOutcome(mesh, code_set("hole-faces"), kept_faces=(0, 1, 2), hole_faces=(False, True, False)),
         "SubdividedHoles": MeshOutcome(
             mesh, code_set("hole-faces"), kept_faces=(0, 1, 2), hole_faces=(False, True, False)
         ),
+        "LeftOutHole": MeshOutcome(mesh, code_set("faces-left-out"), kept_faces=(0,), face_points=((0, 1, 2),)),
         "BadHoleIndex": MeshOutcome(mesh, code_set("invalid-mesh-tags"), kept_faces=(0, 1)),
         "NonfiniteTransform/Hidden": MeshOutcome(MeshForm.NOT_DRAWN, code_set("invalid-transform")),
     }

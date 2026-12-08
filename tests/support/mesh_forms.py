@@ -1,8 +1,8 @@
 """What a plan draws for M8's geometry fixtures, bpy-free: each copy's form, and the codes reported about each source.
 
 The fixtures state each mesh's form and codes (fixtures/geometry); these read the same from a plan, so a test compares
-them. The planner's validation reports VALIDATION_CODES (M8 plan, B3); the rest of geometry.md's codes come from
-converting meshes to Blender's layout (B4), so until then a test compares only these.
+them. The planner reports PLANNED_CODES: its validation's (M8 plan, B3) and those of the conversion to Blender's layout
+done so far (B4). Until conversion reports the rest of geometry.md's codes, a test compares only these.
 """
 
 from __future__ import annotations
@@ -30,6 +30,8 @@ VALIDATION_CODES = frozenset(
         "overlapping-subsets",
     }
 )
+CONVERSION_CODES = frozenset({"faces-left-out", "hole-faces"})
+PLANNED_CODES = VALIDATION_CODES | CONVERSION_CODES
 
 
 def copy_forms(plan: planner.Plan) -> dict[str, MeshForm]:
@@ -51,7 +53,7 @@ def form_of(forms: dict[str, MeshForm], source: str) -> MeshForm:
     return forms.get(source, MeshForm.NOT_DRAWN)
 
 
-def reported_codes(plan: planner.Plan, codes: Iterable[str] = VALIDATION_CODES) -> dict[str, Counter[str]]:
+def reported_codes(plan: planner.Plan, codes: Iterable[str] = PLANNED_CODES) -> dict[str, Counter[str]]:
     """How many diagnostics of each of `codes` the plan reports about each source path."""
     wanted = frozenset(codes)
     reported: dict[str, Counter[str]] = {}

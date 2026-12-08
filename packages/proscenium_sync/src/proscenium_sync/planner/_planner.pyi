@@ -105,12 +105,27 @@ class CorrespondenceEntry:
     def instance_context(self) -> tuple[str, ...]: ...  # provisional: native-instance roots, outermost first
 
 class MeshContent:
-    """Provisional (M8 replaces it): a mesh's content in the mesh translator's table, shared by its drawn copies."""
+    """A mesh's content in the mesh translator's table, shared by its drawn copies, in Blender's layout.
+
+    Each buffer is a read-only Vt array, sharing the plan's storage: 1-D, but for `points`, an (N, 3) Vt.Vec3fArray,
+    which `memoryview(points).cast("B").cast("f")` views flat for `foreach_set`. Provisional until M8 keys it by
+    content.
+    """
 
     @property
     def representative_source_path(self) -> str: ...  # its first drawn copy's, in source order
     @property
     def extent(self) -> Buffer: ...  # local (min x, y, z, max x, y, z), a read-only 'f' Vt.FloatArray; empty for none
+    @property
+    def points(self) -> Buffer: ...  # 'f', (N, 3): Blender's vertex positions, every point kept
+    @property
+    def face_offsets(self) -> Buffer: ...  # 'i', per Blender face: its first corner, as Blender's loop_start
+    @property
+    def corner_points(self) -> Buffer: ...  # 'i', per Blender corner: its point, as Blender's corner vertex
+    @property
+    def hole_faces(self) -> Buffer: ...  # '?', per Blender face: proscenium_hole; empty for no such attribute
+    @property
+    def double_sided(self) -> bool: ...  # as authored; Blender shows both sides
     @property
     def content_key(self) -> str: ...  # provisional: its source's path; M8 keys a mesh by its content
 

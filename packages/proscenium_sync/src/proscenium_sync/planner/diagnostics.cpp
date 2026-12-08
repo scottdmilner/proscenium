@@ -54,6 +54,10 @@ const char* DiagnosticCodeName(DiagnosticCode code) {
       return "unsupported-subset";
     case DiagnosticCode::kOverlappingSubsets:
       return "overlapping-subsets";
+    case DiagnosticCode::kFacesLeftOut:
+      return "faces-left-out";
+    case DiagnosticCode::kHoleFaces:
+      return "hole-faces";
   }
   throw std::invalid_argument("Not a diagnostic code");
 }

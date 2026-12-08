@@ -1,6 +1,6 @@
-// The mesh translator (M8 plan, settled 7): what a Hydra mesh draws, its copies sharing one content. Provisional
-// until M8's mesh content replaces it: a content is M6's geometry description, its local extent, which the stub
-// application layer draws as a bounds box.
+// The mesh translator (M8 plan, settled 7): what a Hydra mesh draws, its copies sharing one content: its points and
+// topology in Blender's layout, which the stub application layer doesn't draw yet, beside M6's provisional local
+// extent, which it draws as a bounds box.
 #pragma once
 
 #include <pxr/base/tf/token.h>
@@ -43,11 +43,19 @@ struct MeshFactTokens {
   static const PXR_NS::TfToken& Types();
 };
 
-// Provisional (M8 replaces it): a mesh's content, shared by every drawn copy of the mesh.
+// A mesh's content, shared by every drawn copy of the mesh, in Blender's layout (geometry.md "Mesh Cases"). Arrays are
+// Hydra's own where the layout is the identity (M8 plan, P3).
 struct MeshContent {
   PXR_NS::SdfPath representativeSourcePath;  // its first drawn copy's path, in source order
   // Local bounds as (min x, min y, min z, max x, max y, max z); empty when Hydra gives the mesh none.
   PXR_NS::VtFloatArray extent;
+  PXR_NS::VtVec3fArray points;      // Hydra's, every point kept, as Blender's vertices
+  PXR_NS::VtIntArray faceOffsets;   // per Blender face: its first corner, as Blender's loop_start
+  PXR_NS::VtIntArray cornerPoints;  // per Blender corner: its point, as Blender's corner vertex
+  // Per Blender face: whether it is a hole, Blender's proscenium_hole; empty for no attribute, when no kept face is a
+  // hole.
+  PXR_NS::VtBoolArray holeFaces;
+  bool doubleSided = false;  // as authored; Blender shows both sides, and M9's materials may cull
   // Provisional: the source path, one per mesh Hydra draws, so a prototype's mesh is shared by its copies. M8 keys
   // a mesh by its content.
   std::string contentKey;

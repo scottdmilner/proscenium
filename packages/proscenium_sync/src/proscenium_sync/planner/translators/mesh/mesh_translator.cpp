@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -35,6 +36,7 @@
 #include <vector>
 
 #include "mesh_record.h"
+#include "mesh_topology.h"
 #include "mesh_validation.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
@@ -234,20 +236,34 @@ Translation MeshTranslator::Translate(const std::vector<TranslatorCopy>& copies,
     if (added) firstCopies.push_back(i);
     primOfCopy[i] = found->second;
   }
-  // The snapshot is never changed after capture, so its prims are read in parallel.
+  // The snapshot is never changed after capture, so its prims are read, validated, and converted in parallel.
   std::vector<MeshValidation> validations(firstCopies.size());
+  std::vector<MeshContent> converted(firstCopies.size());
   WorkParallelForN(firstCopies.size(), [&](std::size_t begin, std::size_t end) {
     for (std::size_t p = begin; p < end; ++p) {
       const PrimRecord& prim = copies[firstCopies[p]].prim;
-      validations[p] = ValidateMesh(ReadMeshRecord(prim, input.snapshot), PlaceholderDescription(prim));
+      const MeshRecord record = ReadMeshRecord(prim, input.snapshot);
+      MeshValidation& validation = validations[p];
+      validation = ValidateMesh(record, PlaceholderDescription(prim));
+      if (!validation.drawable) continue;
+      MeshTopology topology = ConvertTopology(record, validation);
+      validation.diagnostics.insert(validation.diagnostics.end(), std::make_move_iterator(topology.diagnostics.begin()),
+                                    std::make_move_iterator(topology.diagnostics.end()));
+      MeshContent& content = converted[p];
+      content.points = *record.points;
+      content.faceOffsets = std::move(topology.faceOffsets);
+      content.cornerPoints = std::move(topology.cornerPoints);
+      content.holeFaces = std::move(topology.holeFaces);
+      content.doubleSided = record.doubleSided;
     }
   });
   std::vector<int> contentIndices(firstCopies.size(), kDeclined);
   for (std::size_t p = 0; p < firstCopies.size(); ++p) {
     if (!validations[p].drawable) continue;
     const TranslatorCopy& first = copies[firstCopies[p]];
-    const SdfPath& source = first.source;
-    MeshContent content{source, {}, source.GetString()};
+    MeshContent& content = converted[p];
+    content.representativeSourcePath = first.source;
+    content.contentKey = first.source.get().GetString();
     if (first.prim.get().extent) AppendBounds(*first.prim.get().extent, content.extent);
     contentIndices[p] = static_cast<int>(to.contents.size());
     to.contents.push_back(std::move(content));

@@ -35,6 +35,8 @@ enum class DiagnosticCode : std::uint8_t {
   kInvalidSubset,          // a subset with faces outside its mesh, ignored, or a family breaking its type
   kUnsupportedSubset,      // a materialBind subset of elements other than faces, which is ignored
   kOverlappingSubsets,     // faces in several materialBind subsets, which take the first's by name
+  kFacesLeftOut,           // faces Blender's Mesh.validate() deletes, left out of a mesh still drawn
+  kHoleFaces,              // hole faces, drawn as ordinary faces marked by proscenium_hole
 };
 
 // Every code the planner reports, which Python's list must hold.
@@ -53,7 +55,9 @@ inline constexpr std::array kDiagnosticCodes{DiagnosticCode::kProjectiveTransfor
                                              DiagnosticCode::kUnsupportedPrimvar,
                                              DiagnosticCode::kInvalidSubset,
                                              DiagnosticCode::kUnsupportedSubset,
-                                             DiagnosticCode::kOverlappingSubsets};
+                                             DiagnosticCode::kOverlappingSubsets,
+                                             DiagnosticCode::kFacesLeftOut,
+                                             DiagnosticCode::kHoleFaces};
 
 // The code's name in Python's list.
 const char* DiagnosticCodeName(DiagnosticCode code);

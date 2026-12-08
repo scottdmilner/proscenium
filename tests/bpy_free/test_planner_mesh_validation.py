@@ -5,8 +5,8 @@ once per USD prim and, for a primvar or subset, once per primvar or subset (PVAR
 MCLS-53, MCLS-55, MCLS-59). A primvar's diagnostic names the property Hydra read it from, on its source (B4). A time
 change reaches what Hydra never flags as time-varying, so an incremental capture at each time code plans what a fresh
 one does (B2). Expected values come from the fixtures, whose bpy_free tests check them against what their layers author;
-until B4 converts meshes, only the validation's codes are compared (support/mesh_forms.py). F-MESH-VALIDITY, whose input
-could crash a careless planner, is planned in isolated/.
+until B4 converts all of a mesh, only the codes the planner reports so far are compared (support/mesh_forms.py).
+F-MESH-VALIDITY, whose input could crash a careless planner, is planned in isolated/.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pxr import Sdf, Usd, UsdGeom
 
 from fixtures import geometry
 from proscenium_sync import planner
-from support.mesh_forms import VALIDATION_CODES, copy_forms, form_of, reported_codes
+from support.mesh_forms import PLANNED_CODES, copy_forms, form_of, reported_codes
 from support.time_codes import sampled
 
 from .plan_checks import CONTEXT, SETTINGS, plan_at
@@ -73,10 +73,10 @@ def test_primvars_failing_their_rules_are_reported_each_once(primvars: geometry.
     forms, reported = copy_forms(plan), reported_codes(plan)
     for path, mesh in primvars.meshes.items():
         assert form_of(forms, path) is MESH, path
-        expected = Counter(o.code for o in mesh.primvars.values() if o.code in VALIDATION_CODES)
+        expected = Counter(o.code for o in mesh.primvars.values() if o.code in PLANNED_CODES)
         assert reported.get(path, Counter()) == expected, path
         for name, outcome in mesh.primvars.items():
-            if outcome.code is not None and outcome.code in VALIDATION_CODES:
+            if outcome.code is not None and outcome.code in PLANNED_CODES:
                 assert any(f"primvar {name} " in m for m in _messages(plan, path, outcome.code)), (path, name)
                 expected_path = _primvar_property(primvars.stage, path, name)
                 assert _property_paths(plan, path, outcome.code, name) == [expected_path], (path, name)
@@ -193,7 +193,7 @@ def test_subsets_failing_their_rules_are_reported(subsets: geometry.GeomSubsetsS
         forms, reported = copy_forms(plan), reported_codes(plan)
         for path, mesh in subsets.meshes.items():
             assert form_of(forms, path) is MESH, (path, time_code)
-            assert reported.get(path, Counter()) == Counter(mesh.codes & VALIDATION_CODES), (path, time_code)
+            assert reported.get(path, Counter()) == Counter(mesh.codes & PLANNED_CODES), (path, time_code)
 
 
 @pytest.fixture
@@ -208,7 +208,7 @@ def test_invalid_tags_are_reported_once(subdivision: geometry.SubdivisionScene) 
     forms, reported = copy_forms(plan), reported_codes(plan)
     for path, mesh in subdivision.meshes.items():
         assert form_of(forms, path) is MESH, path
-        assert reported.get(path, Counter()) == Counter(mesh.codes & VALIDATION_CODES), path
+        assert reported.get(path, Counter()) == Counter(mesh.codes & PLANNED_CODES), path
 
 
 @pytest.fixture

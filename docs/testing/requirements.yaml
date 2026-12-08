@@ -2073,7 +2073,7 @@ requirements:
       - id: MCLS-13
         quote: "A face using a point twice, or on an earlier face's points in either winding"
         fixtures: [F-MESH-VALIDITY]
-        oracle: "On F-MESH-VALIDITY, RepeatedPoint's face using point 1 twice, and DuplicateFaces' faces repeating face 0's points in either winding, are left out."
+        oracle: "On F-MESH-VALIDITY, RepeatedPoint's face using point 1 twice, and DuplicateFaces' faces repeating face 0's points in either winding, are left out, and PermutedFace's face on face 0's points in another cycle is kept."
       - id: MCLS-14
         quote: "supported, the face left out, the first of each set kept"
         fixtures: [F-MESH-VALIDITY]

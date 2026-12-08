@@ -13,12 +13,23 @@ namespace bp = pxr_boost::python;
 namespace proscenium {
 
 void WrapTranslatorContents(bp::class_<PlanView>& plan) {
-  // Arrays cross as copy-on-write copies, sharing the plan's storage.
+  // Arrays cross as copy-on-write copies, sharing the plan's storage. Points cross as Hydra's Vec3f array, a 2-D
+  // buffer, which Python views flat for Blender's foreach_set.
   bp::class_<MeshContent>("MeshContent", bp::no_init)
       .add_property(
           "representative_source_path", +[](const MeshContent& c) { return c.representativeSourcePath.GetString(); })
       .add_property(
           "extent", +[](const MeshContent& c) { return c.extent; })
+      .add_property(
+          "points", +[](const MeshContent& c) { return c.points; })
+      .add_property(
+          "face_offsets", +[](const MeshContent& c) { return c.faceOffsets; })
+      .add_property(
+          "corner_points", +[](const MeshContent& c) { return c.cornerPoints; })
+      .add_property(
+          "hole_faces", +[](const MeshContent& c) { return c.holeFaces; })
+      .add_property(
+          "double_sided", +[](const MeshContent& c) { return c.doubleSided; })
       .add_property("content_key", +[](const MeshContent& c) { return c.contentKey; });
   plan.add_property(
           "mesh_contents",

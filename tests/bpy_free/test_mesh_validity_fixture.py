@@ -10,6 +10,7 @@ import pytest
 from pxr import Gf, Sdf, Tf, Usd, UsdGeom, Vt
 
 from fixtures import geometry
+from support.authored_faces import authored_faces, blender_face_points
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -80,33 +81,28 @@ def _usable_bounds(mesh: UsdGeom.Mesh) -> bool:
     )
 
 
-def _faces(mesh: UsdGeom.Mesh) -> list[tuple[int, ...]]:
-    # As lists: a VtIntArray's empty slice is None.
-    counts, indices = list(mesh.GetFaceVertexCountsAttr().Get()), list(mesh.GetFaceVertexIndicesAttr().Get())
-    faces, start = [], 0
-    for count in counts:
-        faces.append(tuple(indices[start : start + count]))
-        start += count
-    return faces
+def _cycle(points: tuple[int, ...]) -> tuple[int, ...]:
+    """A face's cycle of points, the same for either winding and any first corner."""
+    windings = (points, tuple(reversed(points)))
+    return min(winding[start:] + winding[:start] for winding in windings for start in range(len(points)))
 
 
 def _kept(faces: list[tuple[int, ...]]) -> tuple[list[int], bool, bool]:
-    """The source faces Blender keeps, and whether any were left out as short or as Mesh.validate() would."""
+    """The source faces Blender keeps, and whether any were left out as short or as Mesh.validate() would.
+
+    Mesh.validate() deletes a face using a point twice, and one on an earlier face's cycle of points in either winding,
+    but not one on the same points in another cycle.
+    """
     kept, seen, short, left_out = [], set(), False, False
     for face, points in enumerate(faces):
         if len(points) < 3:
             short = True
-        elif len(set(points)) < len(points) or frozenset(points) in seen:
+        elif len(set(points)) < len(points) or _cycle(points) in seen:
             left_out = True
         else:
             kept.append(face)
-            seen.add(frozenset(points))
+            seen.add(_cycle(points))
     return kept, short, left_out
-
-
-def _blender_points(points: tuple[int, ...], left_handed: bool) -> tuple[int, ...]:
-    """A face's points in Blender's order: reversed for a left-handed mesh, keeping its first corner."""
-    return (points[0], *reversed(points[1:])) if left_handed else points
 
 
 def _drawn_copies(stage: Usd.Stage) -> set[CopyIdentity]:
@@ -164,17 +160,19 @@ def test_codes_follow_the_mesh_cases(scene: geometry.MeshValidityScene) -> None:
         if outcome.form is not MeshForm.MESH:
             assert outcome.codes == {"invalid-mesh"}, path
             continue
-        faces = _faces(mesh)
-        _, short, left_out = _kept(faces)
+        faces = authored_faces(mesh)
+        kept, short, left_out = _kept(faces)
         holes = list(mesh.GetHoleIndicesAttr().Get() or [])
         bad_holes = any(not 0 <= hole < len(faces) for hole in holes)
+        # Only a kept face is drawn, so only a kept hole face is reported.
+        kept_holes = not bad_holes and any(face in holes for face in kept)
         expected = {
             code
             for code, present in (
                 ("invalid-faces", short),
                 ("faces-left-out", left_out),
                 ("invalid-mesh-tags", bad_holes),
-                ("hole-faces", bool(holes) and not bad_holes),
+                ("hole-faces", kept_holes),
             )
             if present
         }
@@ -185,13 +183,15 @@ def test_kept_faces_and_their_values(scene: geometry.MeshValidityScene) -> None:
     for path, outcome, mesh in _outcomes(scene):
         if outcome.form is not MeshForm.MESH:
             continue
-        faces = _faces(mesh)
+        # Every drawn mesh states its kept faces, which the plan tests derive face points from.
+        assert outcome.kept_faces is not None, path
+        faces = authored_faces(mesh)
         kept, _, _ = _kept(faces)
         left_handed = mesh.GetOrientationAttr().Get() == UsdGeom.Tokens.leftHanded
         if outcome.kept_faces is not None:
             assert outcome.kept_faces == tuple(kept), path
         if outcome.face_points is not None:
-            assert outcome.face_points == tuple(_blender_points(faces[f], left_handed) for f in kept), path
+            assert outcome.face_points == tuple(blender_face_points(faces[f], left_handed) for f in kept), path
         starts = [sum(len(face) for face in faces[:f]) for f in range(len(faces))]
         for name, values in outcome.primvar_values.items():
             primvar = UsdGeom.PrimvarsAPI(mesh).GetPrimvar(name)
@@ -200,7 +200,7 @@ def test_kept_faces_and_their_values(scene: geometry.MeshValidityScene) -> None:
                 expected = tuple(float(authored[f]) for f in kept)
             else:  # faceVarying: each kept face's corners, in Blender's order
                 corners = [
-                    _blender_points(tuple(range(starts[f], starts[f] + len(faces[f]))), left_handed) for f in kept
+                    blender_face_points(tuple(range(starts[f], starts[f] + len(faces[f]))), left_handed) for f in kept
                 ]
                 expected = tuple(float(authored[c]) for face in corners for c in face)
             assert values == expected, (path, name)
@@ -213,9 +213,11 @@ def test_holes_and_sidedness(scene: geometry.MeshValidityScene) -> None:
     for path, outcome, mesh in _outcomes(scene):
         if outcome.form is not MeshForm.MESH:
             continue
-        faces, holes = _faces(mesh), list(mesh.GetHoleIndicesAttr().Get() or [])
+        faces, holes = authored_faces(mesh), list(mesh.GetHoleIndicesAttr().Get() or [])
         valid = holes and all(0 <= hole < len(faces) for hole in holes)
-        expected = tuple(face in holes for face in _kept(faces)[0]) if valid else None
+        marked = tuple(face in holes for face in _kept(faces)[0])
+        # No attribute unless a kept face is a hole.
+        expected = marked if valid and any(marked) else None
         assert outcome.hole_faces == expected, path
         assert outcome.double_sided == mesh.GetDoubleSidedAttr().Get(), path
 

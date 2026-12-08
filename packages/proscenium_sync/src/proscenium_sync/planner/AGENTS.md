@@ -15,7 +15,7 @@ The planner is the C++ that reads Hydra scene indices, which M1b adopted ([DECIS
 These come from M1b's findings:
 
 - Every entry point turns Tf errors and C++ exceptions into Python exceptions.
-- Arrays for Blender cross as 1-D read-only buffers whose element types match Blender's exactly (`'f'`, `'i'`, `'?'`). Any other type would silently take Blender's slow path.
+- Arrays for Blender cross as read-only buffers whose element types match Blender's exactly (`'f'`, `'i'`, `'?'`). Any other type would silently take Blender's slow path. An array Hydra holds as vectors crosses as Hydra's own array, a 2-D buffer, never through a flat array made in C++ over its storage. Python views it flat for `foreach_set`, which rejects a 2-D buffer, with `memoryview(array).cast("B").cast("f")`, which copies nothing.
 - Values the planner gives Hydra are Vt's own types. A type made in the planner's module isn't recognized by USD's code.
 - The planner never keeps a released stage alive.
 - Each workaround for an OpenUSD bug is labeled `WORKAROUND for OpenUSD #<issue>` at every site, and a known-gap check fails when the bug stops reproducing.

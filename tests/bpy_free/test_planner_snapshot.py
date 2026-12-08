@@ -77,7 +77,10 @@ def test_lent_buffers_outlive_the_plan_snapshot_chain_and_stage(transforms: eval
     extents = [c.extent for c in plan.mesh_contents]
     # The Tetra's extent.
     assert extents and all(memoryview(e).tolist() == [0.0, 0.0, 0.0, 1.0, 1.0, 1.0] for e in extents)
-    lent = [*extents, plan.copy_world_matrices, plan.copy_object_resource_indices, plan.copy_content_indices]
+    # A mesh's points and topology are Hydra's arrays, or the planner's, held past the plan (M8 plan, B4).
+    topology = [b for c in plan.mesh_contents for b in (c.points, c.face_offsets, c.corner_points)]
+    assert all(len(memoryview(b)) for b in topology)
+    lent = [*extents, *topology, plan.copy_world_matrices, plan.copy_object_resource_indices, plan.copy_content_indices]
     values = [memoryview(b).tolist() for b in lent]
     chain.release()
     del plan, chain, stage

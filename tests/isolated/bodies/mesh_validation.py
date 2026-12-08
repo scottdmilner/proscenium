@@ -16,8 +16,25 @@ from proscenium_sync import planner
 from support.mesh_forms import copy_forms, reported_codes
 
 
+def _topology(content: planner.MeshContent) -> dict[str, Any]:
+    """A mesh content's points, each Blender face's points, and its holes and sidedness, as plain values."""
+    offsets = memoryview(content.face_offsets).tolist()
+    corners = memoryview(content.corner_points).tolist()
+    ends = [*offsets[1:], len(corners)]
+    points = memoryview(content.points)
+    flat = points.cast("B").cast("f")  # as a builder gives them to foreach_set
+    return {
+        "points": flat.tolist(),
+        "points_format": (points.format, points.ndim, points.readonly),
+        "flat_points_format": (flat.format, flat.ndim, flat.readonly),
+        "face_points": [corners[start:end] for start, end in zip(offsets, ends, strict=True)],
+        "hole_faces": memoryview(content.hole_faces).tolist() or None,
+        "double_sided": content.double_sided,
+    }
+
+
 def plan_mesh_validity(dest: str) -> dict[str, Any]:
-    """Each drawn copy's form, and each source's validation codes with their counts and fallback descriptions."""
+    """Each drawn copy's form and mesh topology, and each source's codes with their counts and fallback descriptions."""
     with geometry.mesh_validity(Path(dest)) as scene:
         chain = planner.SceneIndexChain(scene.stage)
         try:
@@ -28,8 +45,18 @@ def plan_mesh_validity(dest: str) -> dict[str, Any]:
             )
         finally:
             chain.release()
+        names = plan.translator_names
+        translators = memoryview(plan.copy_translator_indices).tolist()
+        contents = memoryview(plan.copy_content_indices).tolist()
+        meshes = plan.mesh_contents
+        topologies = {
+            entry.source_path: _topology(meshes[content])
+            for entry, translator, content in zip(plan.correspondence, translators, contents, strict=True)
+            if names[translator] == "mesh"
+        }
         return {
             "forms": {source: str(form) for source, form in copy_forms(plan).items()},
+            "topologies": topologies,
             "codes": {source: dict(counts) for source, counts in reported_codes(plan).items()},
             "fallbacks": {d.source_path: d.fallback_description for d in plan.diagnostics if d.code == "invalid-mesh"},
         }

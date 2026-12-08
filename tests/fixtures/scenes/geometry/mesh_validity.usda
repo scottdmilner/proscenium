@@ -201,6 +201,16 @@ def Xform "World"
 
     # --- Supported as authored, with no diagnostic. ---
 
+    # Face 1 is on face 0's points in another cycle, which is neither of its windings: Blender's Mesh.validate() keeps
+    # it, so both faces are kept.
+    def Mesh "PermutedFace"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 0, 2, 1, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    }
+
     # A triangle on collinear points, one on two coincident points with distinct indices, and a nonplanar quad.
     def Mesh "Degenerate"
     {
@@ -265,6 +275,17 @@ def Xform "World"
         int[] faceVertexCounts = [4, 4, 4]
         int[] faceVertexIndices = [0, 1, 5, 4, 1, 2, 6, 5, 2, 3, 7, 6]
         point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0), (3, 1, 0)]
+        int[] holeIndices = [1]
+    }
+
+    # Its only hole face repeats face 0's points, so it is left out (faces-left-out): no kept face is a hole, so none
+    # is marked and there is no hole-faces warning.
+    def Mesh "LeftOutHole"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [3, 3]
+        int[] faceVertexIndices = [0, 1, 2, 1, 2, 0]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0)]
         int[] holeIndices = [1]
     }
 
