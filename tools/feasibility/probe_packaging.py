@@ -26,7 +26,7 @@ EXT_ID = "proscenium_probe"
 def extension_cli() -> Path:
     import bpy
 
-    scripts = bpy.utils.system_resource("SCRIPTS")  # ty: ignore[unresolved-attribute] - missing from stubs
+    scripts = bpy.utils.system_resource("SCRIPTS")  # ty: ignore[missing-attribute] - missing from stubs
     return Path(scripts) / "addons_core" / "bl_pkg" / "cli" / "blender_ext.py"
 
 

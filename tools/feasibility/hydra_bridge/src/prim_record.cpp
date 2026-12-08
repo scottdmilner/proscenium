@@ -9,7 +9,8 @@ PXR_NAMESPACE_USING_DIRECTIVE
 namespace hydra_bridge {
 
 const PrimvarRecord *PrimRecord::FindPrimvar(const TfToken &name) const {
-    auto found = std::find_if(primvars.begin(), primvars.end(), [&](const PrimvarRecord &p) { return p.name == name; });
+    const auto found =
+        std::find_if(primvars.begin(), primvars.end(), [&](const PrimvarRecord &p) { return p.name == name; });
     return found == primvars.end() ? nullptr : &*found;
 }
 
@@ -28,7 +29,7 @@ bool FlattenedConstant(const PrimvarRecord &primvar, VtValue &value, std::string
 }
 
 const PrimRecord *PrimTable::Find(const SdfPath &path) const {
-    auto found = primIndexByPath.find(path);
+    const auto found = primIndexByPath.find(path);
     return found == primIndexByPath.end() ? nullptr : &prims[found->second];
 }
 

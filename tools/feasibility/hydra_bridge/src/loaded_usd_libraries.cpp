@@ -52,7 +52,8 @@ std::string ModulePath(HMODULE module) {
     return Utf8(buffer.c_str());
 }
 #elif !defined(__APPLE__)
-int CollectImage(dl_phdr_info *info, size_t, void *data) {
+// info is mutable, as dl_iterate_phdr's callback type takes it.
+int CollectImage(dl_phdr_info *info, size_t, void *data) {  // NOLINT(misc-const-correctness)
     if (info->dlpi_name && *info->dlpi_name)
         static_cast<std::vector<std::string> *>(data)->emplace_back(info->dlpi_name);
     return 0;

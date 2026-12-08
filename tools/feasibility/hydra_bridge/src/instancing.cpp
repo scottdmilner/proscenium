@@ -151,7 +151,7 @@ void Inherit(const PrimTable &table, const SdfPath &root, const DrawnCopy &outer
         if (opinion) copy.purposeVisibility.emplace_back(purpose, *opinion);
     }
     for (const auto &inherited : outer.instancePrimvars) {
-        auto same = [&](const auto &entry) { return entry.first == inherited.first; };
+        const auto same = [&](const auto &entry) { return entry.first == inherited.first; };
         if (std::none_of(copy.instancePrimvars.begin(), copy.instancePrimvars.end(), same))
             copy.instancePrimvars.push_back(inherited);
     }
@@ -243,7 +243,7 @@ const std::vector<DrawnCopy> &InstanceResolver::CopiesOf(const PrimRecord &prim,
 
 const std::vector<DrawnCopy> &InstanceResolver::CopiesUnder(  // NOLINT(misc-no-recursion)
     const SdfPath &instancerPath, const SdfPath &prototypeRoot, int depth) {
-    if (auto found = cache_.find(prototypeRoot); found != cache_.end()) return found->second;
+    if (const auto found = cache_.find(prototypeRoot); found != cache_.end()) return found->second;
     // Inserted before expanding, so a cycle in malformed data ends with no copies. References into
     // an unordered_map survive later insertions.
     std::vector<DrawnCopy> &copies = cache_[prototypeRoot];

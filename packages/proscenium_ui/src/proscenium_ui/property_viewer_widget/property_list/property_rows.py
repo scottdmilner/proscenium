@@ -288,7 +288,7 @@ def _has_key_at(attribute: Usd.Attribute, value_source: ValueSource, time_code: 
         return False
     time = time_code.GetValue()
     if value_source is ValueSource.SPLINE:
-        knots = attribute.GetSpline().GetKnots()  # ty: ignore[unresolved-attribute]  # pxr's stubs lack splines
+        knots = attribute.GetSpline().GetKnots()  # ty: ignore[missing-attribute]  # pxr's stubs lack splines
         return time in knots.keys()
     return bool(attribute.GetTimeSamplesInInterval(Gf.Interval(time, time)))  # value clips' samples are its own
 

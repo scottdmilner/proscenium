@@ -93,7 +93,7 @@ def main() -> int:
     alab_entry.write(Path(alab) / "entry.usda", entry)
 
     sys.path.insert(0, str(args.module_dir))
-    import _hydra_bridge as native  # ty: ignore[unresolved-import] - built into build/hydra-bridge
+    import _hydra_bridge as native  # ty: ignore[import-not-found] - built into build/hydra-bridge
     import object_display
     import object_display_updates as update
 

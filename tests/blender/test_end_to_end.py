@@ -34,7 +34,7 @@ from support.interaction_answers import answers
 from support.usd import binding_on_file, open_stage_without_cache
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Generator
     from contextlib import AbstractContextManager
     from pathlib import Path
 
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
 
 @contextmanager
-def _production_like(dest: Path) -> Iterator[Path]:
+def _production_like(dest: Path) -> Generator[Path]:
     yield production_like.generate(dest)
 
 

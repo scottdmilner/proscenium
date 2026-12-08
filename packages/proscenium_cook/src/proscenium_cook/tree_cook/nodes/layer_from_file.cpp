@@ -21,7 +21,7 @@ namespace {
 std::string ErrorText(const TfErrorMark& mark) {
   std::string text;
   for (const TfError& error : mark) {
-    if (!text.empty()) text += "\n";
+    if (!text.empty()) text += '\n';
     text += error.GetCommentary();
   }
   return text;
@@ -41,7 +41,8 @@ NodeFile LayerFromFileFile(const NodeContext& context) {
   return file;
 }
 
-void RunLayerFromFile(TaskContext& context) {
+// A task's context is mutable, as its role's run function pointer takes it (node_roles.h).
+void RunLayerFromFile(TaskContext& context) {  // NOLINT(misc-const-correctness)
   const LayerFromFileInputs inputs = ReadLayerFromFileInputs(context.Inputs());
   const TfToken pathName(LayerFromFileInputs::kPath);
   auto& layer = context.Cache<SdfLayerRefPtr>("layer");

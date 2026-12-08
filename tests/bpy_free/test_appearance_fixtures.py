@@ -11,7 +11,7 @@ from pxr import Gf, Sdf, Tf, Usd, UsdGeom, UsdShade
 from fixtures import appearance
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Generator, Iterable
     from pathlib import Path
 
     from fixtures.appearance import AppearanceScene, PointInstancerScene, StressScene
@@ -48,6 +48,11 @@ def _inherited(prim: Usd.Prim, name: str) -> UsdGeom.Primvar | None:
     """The primvar `prim` shows: its own authored one, or the nearest ancestor's constant one."""
     primvar = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance(name)
     return primvar if primvar and primvar.HasAuthoredValue() else None
+
+
+def _components(values: Iterable[tuple[float, ...] | float]) -> list[float]:
+    """`values` with each vector spread into its components, since `pytest.approx` takes only flat sequences."""
+    return [c for v in values for c in (v if isinstance(v, tuple) else (v,))]
 
 
 def _bound(prim: Usd.Prim, purpose: str) -> str | None:
@@ -115,9 +120,8 @@ def test_display_color_and_opacity(cases: AppearanceScene) -> None:
             assert primvar is not None, path
             interpolation, values = shown
             assert primvar.GetInterpolation() == interpolation, path
-            assert [tuple(v) if name == "displayColor" else v for v in primvar.ComputeFlattened()] == pytest.approx(
-                list(values)
-            ), path
+            actual = [tuple(v) if name == "displayColor" else v for v in primvar.ComputeFlattened()]
+            assert _components(actual) == pytest.approx(_components(values)), path
 
 
 def test_bound_material_per_destination(cases: AppearanceScene) -> None:

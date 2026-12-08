@@ -49,7 +49,7 @@ def _here() -> Path:
 HERE = _here()
 sys.path[:0] = [p for p in (str(HERE), str(HERE.parents[2] / "build/hydra-bridge")) if p not in sys.path]
 
-import _hydra_bridge as native  # noqa: E402  # ty: ignore[unresolved-import] - built into build/hydra-bridge
+import _hydra_bridge as native  # noqa: E402  # ty: ignore[import-not-found] - built into build/hydra-bridge
 import batched_display  # noqa: E402
 import blf  # noqa: E402
 import per_frame_display  # noqa: E402

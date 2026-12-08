@@ -90,7 +90,7 @@ def test_views_keep_separate_rows(registered: None, stage: Usd.Stage) -> None:
     display.create_view("node_editor", _never)
     display.set_stage("viewport", stage)
     display.set_stage("node_editor", stage)
-    assert bpy.ops.proscenium.scene_graph_toggle_row(view_name="viewport", row_index=WORLD_ROW) == {"FINISHED"}  # ty: ignore[unresolved-attribute]
+    assert bpy.ops.proscenium.scene_graph_toggle_row(view_name="viewport", row_index=WORLD_ROW) == {"FINISHED"}  # ty: ignore[missing-attribute]
     assert len(_properties("viewport").rows) == 8  # World's five children spliced in
     assert len(_properties("node_editor").rows) == 3
     with pytest.raises(ValueError, match="exists"):
@@ -104,7 +104,7 @@ def test_a_recursive_toggle_and_the_triangle_tooltip(registered: None, stage: Us
     display.set_stage("viewport", stage)
     toggle = scene_graph_operators.SceneGraphToggleRow
     assert toggle.description(bpy.context, _ButtonProperties("viewport", WORLD_ROW)).startswith("Expand World.")
-    bpy.ops.proscenium.scene_graph_toggle_row(view_name="viewport", row_index=WORLD_ROW, recursive=True)  # ty: ignore[unresolved-attribute]
+    bpy.ops.proscenium.scene_graph_toggle_row(view_name="viewport", row_index=WORLD_ROW, recursive=True)  # ty: ignore[missing-attribute]
     assert len(_properties("viewport").rows) == 36
     assert toggle.description(bpy.context, _ButtonProperties("viewport", WORLD_ROW)).startswith("Collapse World.")
     assert toggle.description(bpy.context, _ButtonProperties("nowhere", 0)) == ""
@@ -116,14 +116,14 @@ def test_the_copy_path_button_names_its_prim(registered: None) -> None:
         usd_path = "/World/Camera"
 
     assert clipboard_operators.CopyUsdPath.description(bpy.context, _CopyButtonProperties()) == "Copy /World/Camera"
-    assert bpy.ops.proscenium.copy_usd_path(usd_path="/World/Camera") == {"FINISHED"}  # ty: ignore[unresolved-attribute]
+    assert bpy.ops.proscenium.copy_usd_path(usd_path="/World/Camera") == {"FINISHED"}  # ty: ignore[missing-attribute]
 
 
 def test_the_shared_display_stays_registered_while_any_widget_is(registered: None) -> None:
     # A second widget registers and unregisters the shared display too; the scene graph's copy button still runs.
     display_registration.register()
     display_registration.unregister()
-    assert bpy.ops.proscenium.copy_usd_path(usd_path="/World") == {"FINISHED"}  # ty: ignore[unresolved-attribute]
+    assert bpy.ops.proscenium.copy_usd_path(usd_path="/World") == {"FINISHED"}  # ty: ignore[missing-attribute]
 
 
 def test_unregistering_the_shared_display_with_no_widget_registered_raises() -> None:
@@ -184,7 +184,7 @@ def test_typing_a_search_leaves_the_arrow_keys_to_it_until_a_row_is_clicked(regi
     properties.active_row_index = WORLD_ROW  # a click on a row
     assert not scene_graph_views.is_entering_search_text("viewport")
     properties.search_text = "wo"
-    bpy.ops.proscenium.scene_graph_toggle_row(view_name="viewport", row_index=WORLD_ROW)  # ty: ignore[unresolved-attribute]
+    bpy.ops.proscenium.scene_graph_toggle_row(view_name="viewport", row_index=WORLD_ROW)  # ty: ignore[missing-attribute]
     assert not scene_graph_views.is_entering_search_text("viewport")  # a chevron is a click on a row too
     properties.search_text = "wor"
     scene_graph_views.stop_entering_search_text()  # as Enter, Esc, or Tab does
@@ -267,7 +267,7 @@ def test_a_file_load_ends_typing_a_search(registered: None, stage: Usd.Stage, tm
 def test_a_file_load_makes_the_properties_again(registered: None, stage: Usd.Stage, tmp_path: Path) -> None:
     display.create_view("viewport", _never)
     display.set_stage("viewport", stage)
-    bpy.ops.proscenium.scene_graph_toggle_row(view_name="viewport", row_index=WORLD_ROW)  # ty: ignore[unresolved-attribute]
+    bpy.ops.proscenium.scene_graph_toggle_row(view_name="viewport", row_index=WORLD_ROW)  # ty: ignore[missing-attribute]
     blend = tmp_path / "saved.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend))
     bpy.ops.wm.open_mainfile(filepath=str(blend))

@@ -141,4 +141,4 @@ def _fit(batch: Batch, wanted: set[int], display: BatchedDisplay) -> None:
 
 
 def _data(attribute: bpy.types.Attribute) -> Any:
-    return attribute.data  # ty: ignore[unresolved-attribute] - Attribute.data is missing from the stubs
+    return attribute.data  # ty: ignore[missing-attribute] - Attribute.data is missing from the stubs

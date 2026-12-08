@@ -118,14 +118,14 @@ void ReadSourceInfo(const HdContainerDataSourceHandle &source, PrimRecord &recor
     if (record.usdTypeName.IsEmpty())
         record.usdTypeName = ValueOr(HdTokenDataSource::Cast(get(SourceInfoTokens::TypeName())));
     record.isGprim = ValueOr(HdBoolDataSource::Cast(get(SourceInfoTokens::IsGprim())), false);
-    if (auto doubleSided = HdBoolDataSource::Cast(get(SourceInfoTokens::DoubleSided())))
+    if (const auto doubleSided = HdBoolDataSource::Cast(get(SourceInfoTokens::DoubleSided())))
         record.sourceDoubleSided = doubleSided->GetTypedValue(kNow);
     record.resetsXformStack = ValueOr(HdBoolDataSource::Cast(get(SourceInfoTokens::ResetsXformStack())), false);
     for (const TfToken &purpose : {HdRenderTagTokens->guide, HdRenderTagTokens->proxy, HdRenderTagTokens->render})
-        if (auto visibility = HdTokenDataSource::Cast(get(purpose)))
+        if (const auto visibility = HdTokenDataSource::Cast(get(purpose)))
             record.purposeVisibility.emplace_back(purpose, visibility->GetTypedValue(kNow));
-    auto tokens = [&](const TfToken &name, TfTokenVector &out) {
-        if (auto array = HdTypedSampledDataSource<VtTokenArray>::Cast(get(name))) {
+    const auto tokens = [&](const TfToken &name, TfTokenVector &out) {
+        if (const auto array = HdTypedSampledDataSource<VtTokenArray>::Cast(get(name))) {
             const VtTokenArray values = array->GetTypedValue(kNow);
             out.assign(values.begin(), values.end());
         }
@@ -133,16 +133,16 @@ void ReadSourceInfo(const HdContainerDataSourceHandle &source, PrimRecord &recor
     tokens(SourceInfoTokens::StrongPurposes(), record.strongBindingPurposes);
     tokens(SourceInfoTokens::DroppedAttributes(), record.droppedAttributes);
     tokens(SourceInfoTokens::BindingsWithoutApi(), record.bindingsWithoutApi);
-    if (auto bindings = HdContainerDataSource::Cast(get(SourceInfoTokens::Bindings()))) {
+    if (const auto bindings = HdContainerDataSource::Cast(get(SourceInfoTokens::Bindings()))) {
         static const TfToken kAllPurpose("allPurpose");
         for (const TfToken &purpose : bindings->GetNames())
-            if (auto material = HdTokenDataSource::Cast(bindings->Get(purpose))) {
+            if (const auto material = HdTokenDataSource::Cast(bindings->Get(purpose))) {
                 const std::string path = material->GetTypedValue(kNow).GetString();
                 record.usdBindings.emplace_back(purpose == kAllPurpose ? TfToken() : purpose,
                                                 path.empty() ? SdfPath() : ToHydraPath(record, SdfPath(path)));
             }
     }
-    if (auto issue = HdTokenDataSource::Cast(get(SourceInfoTokens::FamilyIssue())))
+    if (const auto issue = HdTokenDataSource::Cast(get(SourceInfoTokens::FamilyIssue())))
         record.materialBindFamilyIssue = issue->GetTypedValue(kNow).GetString();
     if (record.geomSubset)
         record.geomSubset->familyName = ValueOr(HdTokenDataSource::Cast(get(SourceInfoTokens::FamilyName())));

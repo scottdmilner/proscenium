@@ -6,6 +6,8 @@
 
 Resets Blender to the empty factory state (as the blender layer does), calls
 the function, and writes {"value": ...} or {"error": traceback} to out.json.
+With PROSCENIUM_TEST_THREADS set, as support/cpu_slots.py sets it for a test, it
+first limits OpenUSD's Work, and so Blender's threads, to that many.
 
 In a window, the function is a generator instead, whose steps need the window's event loop between them: each
 `yield` gives the seconds to wait before the next step, in which Blender handles the events the step simulated, and
@@ -17,6 +19,7 @@ from __future__ import annotations
 import importlib.util
 import inspect
 import json
+import os
 import sys
 import traceback
 from pathlib import Path
@@ -44,6 +47,7 @@ def main(argv: list[str]) -> int | None:
     try:
         import bpy
 
+        _limit_threads()
         if bpy.app.background:
             # Both runtimes otherwise start with the default Cube/Camera/Light scene.
             bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -65,6 +69,16 @@ def main(argv: list[str]) -> int | None:
         result = {"error": traceback.format_exc()}
     out.write_text(json.dumps(result), encoding="utf-8")
     return 0
+
+
+def _limit_threads() -> None:
+    # The binary's --threads sets the same limit; the wheel's process has only this. PXR_WORK_THREAD_LIMIT would
+    # too, but prints a banner on stderr.
+    from pxr import Work
+
+    # support.cpu_slots's THREADS_VARIABLE, named here since that module needs pytest, which the binary lacks.
+    if threads := os.environ.get("PROSCENIUM_TEST_THREADS"):
+        Work.SetConcurrencyLimit(int(threads))
 
 
 def _run_steps(steps: Generator[float, None, Any], out: Path) -> None:

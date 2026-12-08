@@ -38,7 +38,8 @@ void ReportMissingMetrics(const TaskContext& context, const SdfLayerHandle& root
 
 }  // namespace
 
-void RunStageOutput(TaskContext& context) {
+// A task's context is mutable, as its role's run function pointer takes it (node_roles.h).
+void RunStageOutput(TaskContext& context) {  // NOLINT(misc-const-correctness)
   const StageOutputInputs inputs = ReadStageOutputInputs(context.Inputs());
   const UsdStageRefPtr stage = ComposedStage(context, inputs.layer.layer);
   if (!stage) {

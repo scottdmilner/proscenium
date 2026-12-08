@@ -11,7 +11,8 @@ PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
 
-void RunViewer(TaskContext& context) {
+// A task's context is mutable, as its role's run function pointer takes it (node_roles.h).
+void RunViewer(TaskContext& context) {  // NOLINT(misc-const-correctness)
   const ViewerInputs inputs = ReadViewerInputs(context.Inputs());
   if (const UsdStageRefPtr stage = ComposedStage(context, inputs.layer.layer)) context.SetViewerStage(stage);
 }

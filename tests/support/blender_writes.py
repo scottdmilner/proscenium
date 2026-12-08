@@ -21,7 +21,7 @@ import bpy
 from proscenium_sync.persistence import id_property_records
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Generator
 
     import pytest
 
@@ -43,7 +43,7 @@ class ObservedWrites:
 
 
 @contextmanager
-def observed_writes(monkeypatch: pytest.MonkeyPatch) -> Iterator[ObservedWrites]:
+def observed_writes(monkeypatch: pytest.MonkeyPatch) -> Generator[ObservedWrites]:
     """Observe what the body writes to Blender data."""
     observed = ObservedWrites()
 
