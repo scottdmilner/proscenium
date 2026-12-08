@@ -17,8 +17,19 @@ Environment variables:
 | `BLENDER` | Path to the Blender binary for the isolated layer's binary runs. Without it, the platform default install path is tried. |
 | `PROSCENIUM_REQUIRE_BLENDER` | Binary runs fail, rather than skip, when no binary is found. Set in CI. |
 | `PROSCENIUM_ALAB_ROOT` | [ALab example production scene](https://dpel.aswf.io/alab/) checkout location. Tests marked `alab` are skipped without it. |
+| `PROSCENIUM_TEST_SLOTS` | The number of [CPU slots](#cpu-slots) that every session on the machine shares. The default is the P-core count, or on a processor without core types the physical cores, as xdist's `-n auto` counts them. `0` turns the pool off, so tests run with no thread limits. |
 
 Variables can also be set in a `.env` file at the repository root (gitignored; copy `.env.example`). The root conftest loads it; variables already set in the environment take precedence.
+
+### CPU slots
+
+Sessions in several worktrees share the machine's cores through a pool of CPU slots, one per P core, in `$TMPDIR/proscenium-pytest-slots/` ([support/cpu_slots.py](support/cpu_slots.py); the design is in [the plan](../docs/plans/test-cpu-slots.md)).
+
+- **Slots per test:** a test holds a slot from its setup to its teardown. `-n auto` starts one worker per slot, so a session alone never waits for one. Sessions running together share the slots, and a session takes back the slots another frees when it ends.
+- **Thread limits:** a test runs with as many threads as slots it holds, and never fewer than two, so its parallel code always runs on more than one thread. In the worker, the limit is OpenUSD's Work's, which Blender's threads share. The isolated layer's processes get the same limit: the binary through `--threads`, the wheel through `runner.py`. Other processes get it in `PROSCENIUM_TEST_THREADS` and `OMP_NUM_THREADS`.
+- **Tests that use more threads:** mark them `@pytest.mark.cpu_slots(4)`, or `cpu_slots("all")`. Such a test takes more slots only if they're free when it starts. `cpu_slots(4, minimum=2)` waits until it holds at least two. The `cpu_slot_count` fixture says how many slots it got.
+- **Throttled runs:** the session warns if macOS runs it at background QoS, as `taskpolicy -b` does, since such a run is many times slower.
+- **Locks:** a slot is held by locking its file: `flock` on macOS and Linux, and `LockFileEx` on Windows. The OS releases a process's locks when it exits, so a crashed worker frees its slots. Where the directory can't be locked, the session warns, and tests keep their thread limits but share no slots.
 
 ## Choosing a layer
 
@@ -39,7 +50,7 @@ Extra markers, added per test: `alab` for tests that need ALab (`PROSCENIUM_ALAB
 ```
 tests/
 ├── AGENTS.md                 rules for agents writing tests
-├── conftest.py               layer markers, the alab skip, a throwaway Blender user dir
+├── conftest.py               layer markers, the alab skip, a throwaway Blender user dir, the CPU slots plugin
 ├── bpy_free/                 tests that run without Blender
 │   ├── bpy_blocker.py        imports modules in a fresh interpreter with Blender blocked, for test_no_blender_imports.py
 │   ├── plan_checks.py        the planner's plans at a time code, PlannedDrawnCopy values by source, and their corners within the bounds tolerance
@@ -85,6 +96,7 @@ tests/
 - Marks each test with its layer, so `-m bpy_free` selects `tests/bpy_free/` without per-test markers.
 - Skips `alab` tests without `PROSCENIUM_ALAB_ROOT`.
 - Points `BLENDER_USER_RESOURCES` at a temporary dir per worker, so neither the wheel nor any Blender subprocess touches the developer's real Blender configuration.
+- Loads `support/cpu_slots.py`, which holds each test's [CPU slots](#cpu-slots) and sets its thread limit.
 
 ### `bpy_free/`
 
@@ -181,6 +193,7 @@ Helpers used by more than one layer or by `fixtures/`. A helper used by only one
 
 | Module | Use it to |
 |---|---|
+| `cpu_slots.py` | The pytest plugin for the [CPU slots](#cpu-slots), which the root conftest loads: the `cpu_slots` marker, the `cpu_slot_count` fixture, and `SlotPool`. Tests don't call it otherwise. |
 | `usd.py` | `open_stage_without_cache(path, load)`: open a stage that no stage cache can hand back. `binding_on_file(bindings, scene, root, ...)`: open a copied fixture and attach its stage under an independent key through `create_binding`. |
 | `ownership.py` | `assert_ownership_matches_manifests()`: compare runtime ownership claims with claims independently read from every manifest. |
 | `destinations.py` | `destination(handle)`: the collection holding a binding's records, its destination, found through its canonical record. |

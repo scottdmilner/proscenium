@@ -6,6 +6,8 @@
   environment or in the repository's .env (see .env.example).
 - Blender (the bpy wheel and binary subprocesses) uses a throwaway user
   config dir instead of the developer's real one.
+- Each test holds CPU slots shared with every other session on the machine, and runs
+  with the thread limit they give (support/cpu_slots.py).
 """
 
 from __future__ import annotations
@@ -20,6 +22,8 @@ from dotenv import load_dotenv
 
 TESTS = Path(__file__).parent
 LAYERS = ("bpy_free", "blender", "isolated")
+
+pytest_plugins = ["support.cpu_slots"]
 
 # Local settings such as PROSCENIUM_ALAB_ROOT; variables already set in the environment win.
 load_dotenv(TESTS.parent / ".env")
