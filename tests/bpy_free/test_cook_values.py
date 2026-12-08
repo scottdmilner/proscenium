@@ -111,3 +111,19 @@ def test_link_problem_raises_for_a_type_no_socket_carries(value_type: str) -> No
         proscenium_cook.link_problem(
             "Value", "outputs:value", "CreatePrim", "inputs:name", output_value_type=value_type
         )
+
+
+@pytest.mark.parametrize(
+    ("type_name", "authored"),
+    [
+        ("float", "float"),
+        ("color3f", "float3"),  # a role is authored as its stored type
+        ("texCoord2h", "half2"),
+        ("asset", "string"),  # the tree keeps the path as typed
+        ("float[]", None),
+        ("quatf", None),
+        ("nonsense", None),
+    ],
+)
+def test_tree_value_type_is_the_type_a_tree_authors(type_name: str, authored: str | None) -> None:
+    assert proscenium_cook.tree_value_type(type_name) == authored

@@ -49,6 +49,19 @@ def link_problem(
     return problem or None
 
 
+def tree_value_type(type_name: str) -> str | None:
+    """The value type a tree stores a value of type_name with; None when no value socket carries type_name.
+
+    Two rules turn type_name into the stored type:
+    - A role is dropped, since a socket carries only the stored type: color3f is stored as float3.
+    - An asset is stored as a string, so the tree keeps its path as the user typed it.
+
+    For example, a Value node whose Type is color3f stores its value as a float3, and an unauthored one reads as the
+    float3 default, (0, 0, 0).
+    """
+    return tree_cook.tree_value_type(type_name) or None
+
+
 class TreeCook:
     """The cook of one tree: it holds the tree's stage until it's dropped, and never edits it.
 

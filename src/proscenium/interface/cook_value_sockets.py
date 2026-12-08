@@ -9,8 +9,9 @@ A dynamically typed value follows the token its node's type property names, such
 replaced by one of the new type's when Type changes, at the same place and with its links, which the cook then checks
 as any other's. A dynamic property holds a value per Blender socket type, each a hidden `prop_<name>__<socket>` node
 property, and the editor draws the one Type names, so a node keeps its value for each type it has been. The tree layer
-authors a dynamic value with the type the tree authors for Type's, an asset as a string, and leaves it out while it's
-that type's default: the definition's while Type names the definition's type, as the cook reads an unauthored one.
+authors a dynamic value with the type the cook gives for Type's (proscenium_cook.tree_value_type), an asset as a
+string, and leaves it out while it's that type's default, as the cook reads an unauthored one; the cook's loader holds
+a definition's default to its type's default value.
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ from typing import Any, Protocol
 
 import bpy
 from pxr import Gf, Sdf
+
+import proscenium_cook
 
 
 class CookAttribute(Protocol):
@@ -32,11 +35,6 @@ class CookAttribute(Protocol):
     @property
     def base_name(self) -> str:
         """The name without its namespace."""
-        ...
-
-    @property
-    def default(self) -> Any:
-        """The definition's default."""
         ...
 
     @property
@@ -55,7 +53,7 @@ class CookAttribute(Protocol):
         ...
 
 
-# Blender's socket for each socket type, by its role-less name (the cook's value sockets, value_types.h).
+# Blender's socket for each type a tree authors a value as (proscenium_cook.tree_value_type): an asset's is a string.
 _SOCKETS = {
     "bool": "NodeSocketBool",
     "uchar": "NodeSocketIntUnsigned",
@@ -69,7 +67,6 @@ _SOCKETS = {
     "timecode": "NodeSocketFloat",
     "string": "NodeSocketString",
     "token": "NodeSocketString",
-    "asset": "NodeSocketString",
     "half2": "NodeSocketVector2D",
     "float2": "NodeSocketVector2D",
     "double2": "NodeSocketVector2D",
@@ -100,33 +97,19 @@ _HOLDERS = {
 # Gf's vector types, which the editor holds as tuples.
 _VECTORS = tuple(getattr(Gf, f"Vec{size}{scalar}") for size in (2, 3, 4) for scalar in "dfhi")
 
-_TYPE_NAMES = [
-    value
-    for value in (getattr(Sdf.ValueTypeNames, name) for name in dir(Sdf.ValueTypeNames))
-    if isinstance(value, Sdf.ValueTypeName)
-]
 
-
-def stored_type(type_name: str) -> Sdf.ValueTypeName | None:
-    """The role-less type of a USD value type's name, such as float3 for color3f; None for an array or no type."""
-    named = Sdf.ValueTypeNames.Find(type_name)  # ty: ignore[too-many-positional-arguments] - the stubs drop its name
-    if not named or named.isArray:
+def tree_type(type_name: str) -> Sdf.ValueTypeName | None:
+    """The type the tree authors a value of a USD value type as, any role; None for one no socket carries."""
+    authored = proscenium_cook.tree_value_type(type_name)
+    if authored is None:
         return None
-    return next((value for value in _TYPE_NAMES if value.type == named.type and not value.role), None)
+    return Sdf.ValueTypeNames.Find(authored)  # ty: ignore[too-many-positional-arguments] - the stubs drop its name
 
 
 def socket_idname(type_name: str) -> str | None:
     """Blender's socket for a value of a USD value type, any role; None for one it has no socket for."""
-    stored = stored_type(type_name)
-    return None if stored is None else _SOCKETS.get(str(stored))
-
-
-def tree_type(type_name: str) -> Sdf.ValueTypeName | None:
-    """The type the tree authors a value of a USD value type with: its stored type, an asset as a string."""
-    stored = stored_type(type_name)
-    if stored is None:
-        return None
-    return Sdf.ValueTypeNames.String if stored == Sdf.ValueTypeNames.Asset else stored
+    authored = proscenium_cook.tree_value_type(type_name)
+    return None if authored is None else _SOCKETS.get(authored)
 
 
 def holder_name(attribute: CookAttribute, idname: str) -> str | None:
@@ -135,17 +118,11 @@ def holder_name(attribute: CookAttribute, idname: str) -> str | None:
     return None if holder is None else f"{attribute.property_name}__{holder[0]}"
 
 
-def holder_properties(attribute: CookAttribute, definition_type: str) -> dict[str, Any]:
-    """A dynamic property's node properties, one per Blender socket type, each starting at its type's default.
-
-    The definition's own type's starts at the definition's default.
-    """
-    definition_socket = socket_idname(definition_type)
+def holder_properties(attribute: CookAttribute) -> dict[str, Any]:
+    """A dynamic property's node properties, one per Blender socket type, each starting at its type's default."""
     properties: dict[str, Any] = {}
     for idname, (suffix, size) in _HOLDERS.items():
         common: dict[str, Any] = {"name": attribute.label, "description": attribute.doc, "options": {"HIDDEN"}}
-        if idname == definition_socket and attribute.default is not None:
-            common["default"] = plain(attribute.default)
         if idname == "NodeSocketIntUnsigned":
             common["min"] = 0
         properties[f"{attribute.property_name}__{suffix}"] = _holder(idname, size, common)
@@ -163,13 +140,8 @@ def plain(value: Any) -> Any:
     return value
 
 
-def type_default(attribute: CookAttribute, type_name: str, definition_type: str) -> Any:
-    """What the cook reads for an unauthored dynamic value of type_name, as the editor holds it.
-
-    The definition's default while type_name is the definition's type, and that type's own default otherwise.
-    """
-    if stored_type(type_name) == stored_type(definition_type):
-        return plain(attribute.default)
+def type_default(type_name: str) -> Any:
+    """What the cook reads for an unauthored dynamic value of type_name, as the editor holds it: its type's default."""
     authored = tree_type(type_name)
     return None if authored is None else plain(authored.defaultValue)
 

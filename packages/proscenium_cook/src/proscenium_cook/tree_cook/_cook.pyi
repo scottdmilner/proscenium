@@ -10,6 +10,10 @@ def diagnostic_codes() -> list[str]: ...
 # The tree prim name that stands for a node ID (node_ids.h), which the cook decodes back to the node ID.
 def prim_name_from_node_id(node_id: str) -> str: ...
 
+# The value type a tree stores a value of type_name with: float3 for color3f, since a role is dropped, and string for
+# asset; "" when no value socket carries type_name (value_types.h).
+def tree_value_type(type_name: str) -> str: ...
+
 class NodeDefinitions:
     """Every node type's definition, from a node definitions file (node_definitions.h).
 

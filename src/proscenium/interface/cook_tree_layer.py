@@ -78,16 +78,14 @@ def _write_node(tree: bpy.types.NodeTree, node: Any, root: Sdf.PrimSpec) -> None
 def _write_value(prim: Sdf.PrimSpec, node: Any, attribute: cook_node_types.CookAttribute, value: Any) -> None:
     """Author value, unless it's what the cook reads for an unauthored one.
 
-    That's the definition's default, or for a dynamic value while Type names another type, that type's default.
+    That's the definition's default, or a dynamic value's type's default, for the type its Type names.
     """
     if not isinstance(value, str | bool | int | float):
         value = tuple(value)  # a vector, as Blender holds it
     if attribute.type_property is None:
         default = cook_value_sockets.plain(attribute.default)
     else:
-        default = cook_value_sockets.type_default(
-            attribute, cook_node_types.value_type(node, attribute), node.cook_definition.definition_type(attribute)
-        )
+        default = cook_value_sockets.type_default(cook_node_types.value_type(node, attribute))
     if value == default:
         return
     authored = _authored_type(node, attribute)

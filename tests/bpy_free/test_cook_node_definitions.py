@@ -71,6 +71,7 @@ def test_definitions_without_implementations_are_refused(tmp_path: Path) -> None
         ("DynamicTypeMenuOfArrays", 'its type menu\'s "float3[]" names no socket type'),
         ("DynamicTypeOtherThanDefault", "its type must be the one its type property's default names"),
         ("DynamicTypeAssetNotString", "its type must be the one its type property's default names"),
+        ("DynamicTypeOwnDefault", "its default must be 0, the default value of its type, float"),
         # Registered types defined against their implementations' roles:
         ("NoRole", 'customData role must be "value", "authoring", "zone", or "task"'),
         ("ZoneRoleOutsideZone", "a zone's begin or end, and only one, has the zone role"),

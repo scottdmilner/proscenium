@@ -51,9 +51,8 @@ VtValue TreeInputReader::Read(const TfToken& attributeName) const {
   // A dynamic type whose type property names no socket type, an error of its own, reads as nothing.
   const SdfValueTypeName socketType = node.SocketType(*attributeDefinition);
   if (!socketType) return {};
-  // A type that is the definition's takes the definition's default.
-  if (socketType == node.definition->SocketType(*attributeDefinition)) return attributeDefinition->defaultValue;
-  // Any other type takes its own type's default, as the tree authors it, such as (0, 0, 0) for a float3.
+  // A dynamic type takes the default value of the type the tree authors it with, such as (0, 0, 0) for a float3. The
+  // loader holds the definition's default to that same value (node_definitions.cpp CheckDynamicTypes).
   return TreeValueType(socketType).GetDefaultValue();
 }
 

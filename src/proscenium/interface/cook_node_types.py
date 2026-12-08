@@ -103,11 +103,6 @@ class CookNodeDefinition:
         """The attribute named in full, such as props:type; None for none."""
         return next((a for a in self.attributes if a.attribute_name == attribute_name), None)
 
-    def definition_type(self, attribute: CookAttribute) -> str:
-        """The type a value has while its node's Type is the definition's: a dynamic one's type property's default."""
-        type_property = self.attribute(attribute.type_property) if attribute.type_property else None
-        return str(type_property.default) if type_property is not None else attribute.type_name
-
 
 class CookNode:
     """What every node type of the cook's tree shares; each type adds its definition."""
@@ -494,7 +489,7 @@ def _node_type(definition: CookNodeDefinition) -> Any:
         if attribute.namespace != "props":
             continue
         if attribute.type_property is not None:
-            annotations |= cook_value_sockets.holder_properties(attribute, definition.definition_type(attribute))
+            annotations |= cook_value_sockets.holder_properties(attribute)
             continue
         update = _follow_type(attribute.attribute_name) if attribute.attribute_name in type_properties else None
         node_property = _node_property(attribute, update)
@@ -536,7 +531,7 @@ def _follow_type(type_property: str) -> Any:
             if attribute.type_property != type_property or attribute.namespace == "props":
                 continue
             type_name = value_type(node, attribute)
-            default = cook_value_sockets.type_default(attribute, type_name, definition.definition_type(attribute))
+            default = cook_value_sockets.type_default(type_name)
             cook_value_sockets.replace_socket(node, attribute, socket_idname(attribute, type_name), default)
 
     return follow

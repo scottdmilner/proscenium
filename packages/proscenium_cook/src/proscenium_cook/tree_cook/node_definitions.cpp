@@ -155,7 +155,8 @@ AttributeDefinition ReadAttributeDefinition(const SdfAttributeSpecHandle& attrib
 
 // Each dynamically typed value's type property is a closed token menu among the definition's properties, each of whose
 // tokens names a socket type, and the value is defined with the type the tree authors for its default's
-// (value_types.h).
+// (value_types.h). Its default, if it has one, is that type's default value, such as 0 for a float. An unauthored value
+// then reads as the default value of whichever type Type names, with no case for the definition's type.
 void CheckDynamicTypes(const NodeDefinition& definition, std::vector<std::string>& problems) {
   for (const AttributeDefinition& attribute : definition.attributes) {
     if (attribute.typeProperty.IsEmpty() || attribute.kind != SocketKind::kValue) continue;
@@ -175,6 +176,9 @@ void CheckDynamicTypes(const NodeDefinition& definition, std::vector<std::string
     const SdfValueTypeName socketType = definition.SocketType(attribute);
     if (!socketType || TreeValueType(socketType) != attribute.valueType) {
       problems.push_back(where + ": its type must be the one its type property's default names");
+    } else if (!attribute.defaultValue.IsEmpty() && attribute.defaultValue != attribute.valueType.GetDefaultValue()) {
+      problems.push_back(where + ": its default must be " + TfStringify(attribute.valueType.GetDefaultValue()) +
+                         ", the default value of its type, " + attribute.valueType.GetAsToken().GetString());
     }
   }
 }

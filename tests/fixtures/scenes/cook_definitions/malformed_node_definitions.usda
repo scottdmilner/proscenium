@@ -205,7 +205,8 @@ class "ClosedMenuWithoutItems"
 
 # A dynamically typed value's: dynamicType as a flag rather than its type property's name; on a socket that isn't a
 # value; naming no property; naming an open menu; a menu with a type no socket carries, an array; a value defined
-# with another type than its type property's default names; and an asset default, which the tree authors as a string.
+# with another type than its type property's default names; an asset default, which the tree authors as a string; and
+# a default other than its type's default value, which an unauthored value reads as whatever Type names.
 
 class "DynamicTypeFlag"
 {
@@ -299,6 +300,22 @@ class "DynamicTypeAssetNotString"
         }
     )
     asset props:value (
+        customData = {
+            string dynamicType = "props:type"
+        }
+    )
+}
+
+class "DynamicTypeOwnDefault"
+{
+    int node:version = 1
+    token props:type = "float" (
+        allowedTokens = ["float"]
+        customData = {
+            bool closedMenu = 1
+        }
+    )
+    float props:value = 1 (
         customData = {
             string dynamicType = "props:type"
         }

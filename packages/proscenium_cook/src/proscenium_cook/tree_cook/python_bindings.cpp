@@ -18,6 +18,7 @@
 #include "nodes/node_registry.h"
 #include "python_error_translation.h"
 #include "tree_cook.h"
+#include "value_types.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -39,6 +40,13 @@ bp::list DiagnosticCodes() {
 // The tree prim name a node ID maps to (node_ids.h), so the front end writes the names the cook decodes.
 std::string PrimName(const std::string& nodeId) {
   return Guarded([&] { return PrimNameFromNodeId(nodeId); });
+}
+
+// The value type a tree stores a value of typeName with (value_types.h): float3 for color3f, since a role is dropped,
+// and string for asset; "" when no value socket carries typeName.
+std::string TreeType(const std::string& typeName) {
+  const SdfValueTypeName socketType = SocketValueType(TfToken(typeName));
+  return socketType ? TreeValueType(socketType).GetAsToken().GetString() : std::string();
 }
 
 std::shared_ptr<NodeDefinitions> LoadNodeDefinitions(const std::string& path) {
@@ -138,6 +146,7 @@ PXR_BOOST_PYTHON_MODULE(_cook) {
   bp::def("usd_version", &UsdVersion);
   bp::def("diagnostic_codes", &DiagnosticCodes);
   bp::def("prim_name_from_node_id", &PrimName, (bp::arg("node_id")));
+  bp::def("tree_value_type", &TreeType, (bp::arg("type_name")));
   bp::class_<NodeDefinitions, std::shared_ptr<NodeDefinitions>, bp::noncopyable>("NodeDefinitions", bp::no_init)
       .def("__init__", bp::make_constructor(&LoadNodeDefinitions))
       .def("type_names", &TypeNames)
