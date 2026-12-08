@@ -32,7 +32,17 @@ const UsdStageRefPtr& ZoneStage::Composed() {
   return stage_;
 }
 
-SdfPathVector ZoneStage::MatchPrims(const SdfPathExpression& expression) {
+namespace {
+
+// The instance prim an instance proxy is inside, not its prototype: the proxy's nearest ancestor that's an instance.
+SdfPath EnclosingInstance(UsdPrim proxy) {
+  while (proxy && !proxy.IsInstance()) proxy = proxy.GetParent();
+  return proxy ? proxy.GetPath() : SdfPath();
+}
+
+}  // namespace
+
+PrimMatches ZoneStage::MatchPrims(const SdfPathExpression& expression) {
   CloseChangeBlock();
   // Only a single absolute prim path matches until step 10; it's read whether or not the prim exists, since a prim
   // made there later changes what the node edits.
@@ -41,8 +51,19 @@ SdfPathVector ZoneStage::MatchPrims(const SdfPathExpression& expression) {
   const SdfPath path(text);
   if (!path.IsAbsolutePath() || !path.IsPrimPath()) return {};
   reads_.prims.insert(path);
-  if (!Composed()->GetPrimAtPath(path)) return {};
-  return {path};
+  const UsdPrim prim = Composed()->GetPrimAtPath(path);
+  if (!prim) return {};
+  if (prim.IsInstanceProxy()) return {{}, {{path, EnclosingInstance(prim)}}};
+  return {{path}, {}};
+}
+
+SdfPath ZoneStage::InstanceUnder(const SdfPath& primPath) {
+  CloseChangeBlock();
+  reads_.prims.insert(primPath);
+  const UsdPrim prim = Composed()->GetPrimAtPath(primPath);
+  if (!prim) return {};
+  if (prim.IsInstance()) return primPath;
+  return prim.IsInstanceProxy() ? EnclosingInstance(prim) : SdfPath();
 }
 
 PropertyFacts ZoneStage::ReadProperty(const SdfPath& propertyPath) {

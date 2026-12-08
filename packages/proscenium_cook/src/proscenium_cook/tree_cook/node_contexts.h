@@ -175,9 +175,16 @@ class AuthoringContext final : public NodeContext {
   // Who last wrote the prim spec at path, from the edit table; null for none.
   [[nodiscard]] const EditAuthor* PrimSpecAuthor(const PXR_NS::SdfPath& path) const;
 
-  // The prims a Prims expression matches on the zone's stage, as the chain has left it, each read recorded.
-  [[nodiscard]] PXR_NS::SdfPathVector MatchPrims(const PXR_NS::SdfPathExpression& expression) const {
-    return zone_.stage.MatchPrims(expression);
+  // The prims a Prims expression, the node's attributeName, matches on the zone's stage, as the chain has left it, each
+  // read recorded. A prim inside an instance isn't matched, since the stage composes the instance's prototype in its
+  // place and ignores an edit there, and warns on attributeName, naming the instance (inside-instance).
+  [[nodiscard]] PXR_NS::SdfPathVector MatchPrims(const PXR_NS::SdfPathExpression& expression,
+                                                 const PXR_NS::TfToken& attributeName) const;
+
+  // The instance whose prototype the zone's stage composes in place of anything authored under the prim at primPath:
+  // the prim itself, if it's an instance, or the instance it's inside; empty for neither. Recorded as a prim read.
+  [[nodiscard]] PXR_NS::SdfPath InstanceUnder(const PXR_NS::SdfPath& primPath) const {
+    return zone_.stage.InstanceUnder(primPath);
   }
 
   // What the zone's stage holds at a property's path, as the chain has left it, recorded as a read. The context keeps

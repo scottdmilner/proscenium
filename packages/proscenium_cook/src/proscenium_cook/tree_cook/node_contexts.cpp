@@ -118,6 +118,19 @@ SdfPrimSpecHandle AuthoringContext::EnsurePrimSpec(const SdfPath& path) {
   return prim;
 }
 
+SdfPathVector AuthoringContext::MatchPrims(const SdfPathExpression& expression, const TfToken& attributeName) const {
+  const PrimMatches matches = zone_.stage.MatchPrims(expression);
+  for (const InstanceProxy& skipped : matches.skipped) {
+    ReportWarning(DiagnosticCode::kInsideInstance,
+                  skipped.path.GetString() + " is inside the instance " + skipped.instance.GetString() +
+                      ", whose prototype the zone's stage composes in its place, so it isn't edited; edit the "
+                      "prototype's source, or make " +
+                      skipped.instance.GetString() + " not instanceable",
+                  AttributePath(attributeName));
+  }
+  return matches.matched;
+}
+
 PropertyFacts AuthoringContext::ReadProperty(const SdfPath& propertyPath) const {
   const auto kept = properties_.find(propertyPath);
   if (kept != properties_.end()) return kept->second;

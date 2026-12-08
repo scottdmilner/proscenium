@@ -106,6 +106,16 @@ void AuthorCreatePrim(AuthoringContext& context) {
       return;
     }
   }
+  // A prim under an instance, or inside one, would be ignored, since the stage composes the instance's prototype in
+  // its place, so it isn't created: its Prim then names no prim on the stage.
+  if (const SdfPath instance = context.InstanceUnder(inputs.parent); !instance.IsEmpty()) {
+    context.ReportWarning(DiagnosticCode::kInsideInstance,
+                          path.GetString() + " would be inside the instance " + instance.GetString() +
+                              ", whose prototype the zone's stage composes in its place, so it isn't created; make " +
+                              instance.GetString() + " not instanceable to add it",
+                          context.AttributePath(TfToken(CreatePrimInputs::kParent)));
+    return;
+  }
   context.CreatePrimSpec(path, SpecifierOf(inputs.specifier), inputs.type);
 }
 

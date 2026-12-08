@@ -32,6 +32,8 @@ class DiagnosticCode {
   static const DiagnosticCode kCycle;
   // a link between incompatible socket kinds or value types
   static const DiagnosticCode kIncompatibleLink;
+  // an edit inside an instance, whose prototype the stage composes in its place
+  static const DiagnosticCode kInsideInstance;
   // a node prim's name doesn't decode to a node ID
   static const DiagnosticCode kInvalidNodeName;
   // a Prim that isn't an absolute prim path
@@ -101,6 +103,7 @@ inline constexpr DiagnosticCode DiagnosticCode::kChainBranch{"chain-branch"};
 inline constexpr DiagnosticCode DiagnosticCode::kCompositionInTree{"composition-in-tree"};
 inline constexpr DiagnosticCode DiagnosticCode::kCycle{"cycle"};
 inline constexpr DiagnosticCode DiagnosticCode::kIncompatibleLink{"incompatible-link"};
+inline constexpr DiagnosticCode DiagnosticCode::kInsideInstance{"inside-instance"};
 inline constexpr DiagnosticCode DiagnosticCode::kInvalidNodeName{"invalid-node-name"};
 inline constexpr DiagnosticCode DiagnosticCode::kInvalidPrimPath{"invalid-prim-path"};
 inline constexpr DiagnosticCode DiagnosticCode::kInvalidPrimsExpression{"invalid-prims-expression"};
@@ -135,6 +138,7 @@ inline constexpr std::array kCookDiagnosticCodes{
     DiagnosticCode::kCompositionInTree,
     DiagnosticCode::kCycle,
     DiagnosticCode::kIncompatibleLink,
+    DiagnosticCode::kInsideInstance,
     DiagnosticCode::kInvalidNodeName,
     DiagnosticCode::kInvalidPrimPath,
     DiagnosticCode::kInvalidPrimsExpression,

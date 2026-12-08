@@ -19,6 +19,7 @@
 
 #include <optional>
 #include <set>
+#include <vector>
 
 namespace proscenium {
 
@@ -39,6 +40,18 @@ struct PropertyFacts {
   bool custom = true;  // false for a schema's attribute, built in or applied
 };
 
+// A prim an expression names inside an instance, which the stage composes from the instance's prototype.
+struct InstanceProxy {
+  PXR_NS::SdfPath path;      // the prim the expression names
+  PXR_NS::SdfPath instance;  // the instance it's inside
+};
+
+// What a Prims expression matches on the stage.
+struct PrimMatches {
+  PXR_NS::SdfPathVector matched;       // the prims it matches
+  std::vector<InstanceProxy> skipped;  // the prims it names inside an instance, which it doesn't match
+};
+
 class ZoneStage {
  public:
   // Composes layer, the zone's scratch layer, once a node first reads it. The change block starts open.
@@ -55,8 +68,14 @@ class ZoneStage {
 
   // The prims a Prims expression matches. A single prim path matches the prim there, if the stage has one, recorded as
   // a prim read; any other expression matches nothing until Match Prims brings matching (docs/plans/cook-module.md
-  // step 10).
-  [[nodiscard]] PXR_NS::SdfPathVector MatchPrims(const PXR_NS::SdfPathExpression& expression);
+  // step 10). A prim inside an instance, an instance proxy, isn't matched, as USD's default predicate leaves it out,
+  // but is listed, for the caller to report.
+  [[nodiscard]] PrimMatches MatchPrims(const PXR_NS::SdfPathExpression& expression);
+
+  // The instance whose prototype the stage composes in place of anything authored under the prim at primPath: the
+  // prim itself, if it's an instance, or the instance it's inside; empty for neither, or no prim. Recorded as a prim
+  // read.
+  [[nodiscard]] PXR_NS::SdfPath InstanceUnder(const PXR_NS::SdfPath& primPath);
 
   // What the stage holds at a property's path, recorded as a property read.
   [[nodiscard]] PropertyFacts ReadProperty(const PXR_NS::SdfPath& propertyPath);

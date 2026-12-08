@@ -92,7 +92,7 @@ void AuthorSetAttribute(AuthoringContext& context) {
   // those that passed; its own reads, in SetDefaultOpinion and BlockDefaultOpinion, get what the context kept from the
   // first, without a read of the stage, which would close the zone's change block (node_contexts.h ReadProperty).
   SdfPathVector editable;
-  for (const SdfPath& prim : context.MatchPrims(inputs.prims)) {
+  for (const SdfPath& prim : context.MatchPrims(inputs.prims, TfToken(SetAttributeInputs::kPrims))) {
     const SdfPath path = prim.AppendProperty(TfToken(inputs.name));
     if (TypeFits(context, path, type, isBlock)) editable.push_back(path);
   }

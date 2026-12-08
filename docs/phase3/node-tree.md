@@ -491,7 +491,7 @@ Prim and Match Prims take no stage input. Their search reads the stage of the no
 Prims matched by an expression.
 - **Properties:** Expression, such as `/World//Lamp*`, with a preview of its matches searched as [Prim's](#where-a-path-is-searched) is.
 - **Outputs:** Prims.
-- **Reports:** an expression that doesn't parse. An expression that matches nothing is a warning on the node that uses it.
+- **Reports:** an expression that doesn't parse. An expression that matches nothing is a warning on the node that uses it. A prim inside an instance, an instance proxy, isn't matched, as USD's default prim predicate leaves it out, since the stage composes the instance's prototype in its place and ignores an edit there; the node that uses the expression warns for each one a path names, naming the instance (`inside-instance`). **Checked:** an `over` authoring `radius = 3` on an instance's child, a Sphere, left it reading its schema's 1 (USD 0.26.3).
 
 ### Value and Convert
 
@@ -505,7 +505,7 @@ Authors one new prim spec. Edit Prim edits prims that already exist.
 - **Properties:** Specifier (`def`, `over`, `class`); Type, with a search over the schema types the process has registered (`Xform`, `Scope`, `Mesh`, `Sphere`, …), empty for a typeless prim.
 - **Outputs:** Editable Layer; Prim, the new prim's path.
 - **Authors:** the spec, and `over` specs for any ancestors its layer lacks. An `over` an earlier Create Prim made only for a missing ancestor becomes this node's spec, with its specifier and type, in its place among its siblings, so a chain may create a child before its parent.
-- **Reports:** a name that isn't a valid identifier; a prim this layer already has a spec for, from its Template or an earlier node, an `over` a Create Prim authored as its own spec included; a Type that names no registered schema, or an abstract or API schema, as a warning. An `over` on a prim a sublayer defines is ordinary and reports nothing. A Create Prim its chain stops before reports nothing, as it doesn't run.
+- **Reports:** a name that isn't a valid identifier; a prim this layer already has a spec for, from its Template or an earlier node, an `over` a Create Prim authored as its own spec included; a Type that names no registered schema, or an abstract or API schema, as a warning. An `over` on a prim a sublayer defines is ordinary and reports nothing. A Parent that is an instance, or is inside one, is a warning, and the prim isn't created, since the stage composes the instance's prototype in its place (`inside-instance`). A Create Prim its chain stops before reports nothing, as it doesn't run.
 
 ### Edit Prim
 

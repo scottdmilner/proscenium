@@ -128,7 +128,7 @@ def test_in_block_entry_points_are_found() -> None:
 
 
 def test_reads_of_the_zones_stage_close_the_block_first() -> None:
-    assert _block_closing_reads() == {"MatchPrims", "ReadProperty"}
+    assert _block_closing_reads() == {"InstanceUnder", "MatchPrims", "ReadProperty"}
     # Composing the stage is reached only through them: followed from anything else, it names a stage call.
     assert "Composed" in _downstream_reached({"Composed"})
 

@@ -18,6 +18,7 @@ class DiagnosticCode(StrEnum):
     COMPOSITION_IN_TREE = "composition-in-tree"  # a sublayer or composition arc in the tree's layer
     CYCLE = "cycle"  # a node on a cycle of links
     INCOMPATIBLE_LINK = "incompatible-link"  # a link between incompatible socket kinds or value types
+    INSIDE_INSTANCE = "inside-instance"  # an edit inside an instance, whose prototype the stage composes in its place
     INVALID_NODE_NAME = "invalid-node-name"  # a node prim's name doesn't decode to a node ID
     INVALID_PRIM_PATH = "invalid-prim-path"  # a Prim that isn't an absolute prim path
     INVALID_PRIMS_EXPRESSION = "invalid-prims-expression"  # a Prims that doesn't parse as a path expression
