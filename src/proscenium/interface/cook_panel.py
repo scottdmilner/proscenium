@@ -8,7 +8,10 @@ nodes have a stage are printed to the console, and the Viewer's stage shows in t
 which the kept cook holds it for. The Cook operator then hands each Stage Output's stage to its binding and synchronizes
 it (cook_bindings), then removes the bindings the tree made that no Stage Output names any more, printing each
 binding and its result; it declares no UNDO, since each synchronization that publishes, and each removal, pushes its own
-undo step. The panel names each Stage Output that has no scene, so no binding.
+undo step. Before that, each Set Attribute in Value mode gets the type its matched attributes agree on as its Type,
+as one undo step, and the tree is cooked again until no Type changes (cook_filling_in_types); a fill-in that resets an
+unlinked Value holds back the synchronization, so a value the user didn't set isn't published. The panel names each
+Stage Output that has no scene, so no binding.
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ from pxr import Sdf, Usd
 
 import proscenium_cook
 
-from . import cook_bindings, cook_inspector, cook_node_types, cook_tree_layer
+from . import cook_bindings, cook_inspector, cook_node_types, cook_tree_layer, cook_value_sockets
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -44,6 +47,8 @@ class KeptCook:
 
 _kept_cooks: dict[int, KeptCook] = {}
 
+FILL_IN_UNDO_MESSAGE = "Fill In Set Attribute Types"
+
 
 def cook_tree(tree: bpy.types.NodeTree) -> proscenium_cook.CookResult:
     """Cook tree with its active Viewer, writing it into its kept stage first, and show the Viewer's stage.
@@ -60,6 +65,77 @@ def cook_tree(tree: bpy.types.NodeTree) -> proscenium_cook.CookResult:
     kept.viewer_stage = result.viewer_stage
     cook_inspector.show_viewer_stage(tree, viewer, result.viewer_stage)
     return result
+
+
+@dataclass(frozen=True, slots=True)
+class FilledType:
+    """A Set Attribute's Type a cook filled in, and whether its unlinked Value was reset, which the Type can't hold."""
+
+    before: str
+    after: str
+    value_reset: bool
+
+
+def fill_in_types(tree: bpy.types.NodeTree, result: proscenium_cook.CookResult) -> dict[str, FilledType]:
+    """Set each Set Attribute's Type in Value mode to the type result gives it (proscenium_cook.set_attribute_type).
+
+    Type's update replaces Value's socket for a type of another Blender socket, and an unlinked Value is carried over
+    where the new type holds it. Gives each node whose Type changed, by name.
+    """
+    filled: dict[str, FilledType] = {}
+    for node in _set_attribute_nodes(tree):
+        definition: cook_node_types.CookNodeDefinition = node.cook_definition
+        report = result.node_reports.get(node.name)
+        mode, type_attribute = definition.attribute("props:mode"), definition.attribute("props:type")
+        value_attribute = definition.attribute("inputs:value")
+        assert mode is not None and type_attribute is not None and value_attribute is not None  # Set Attribute's
+        if report is None or getattr(node, mode.property_name) != "value":  # a block ignores Type
+            continue
+        found, current = proscenium_cook.set_attribute_type(report), getattr(node, type_attribute.property_name)
+        if found is None or found == current:
+            continue
+        value = _unlinked_value(node, value_attribute.base_name)
+        setattr(node, type_attribute.property_name, found)
+        reset = False
+        if value is not None:
+            socket = next(socket for socket in node.inputs if socket.identifier == value_attribute.base_name)
+            reset = not cook_value_sockets.carry_value(socket, current, found, value)
+        filled[node.name] = FilledType(current, found, reset)
+    return filled
+
+
+def cook_filling_in_types(tree: bpy.types.NodeTree) -> tuple[proscenium_cook.CookResult, dict[str, FilledType]]:
+    """Cook tree, then fill in its Set Attributes' Types and cook it again, until no Type changes; the last cook.
+
+    An error stops a chain, so a Set Attribute after a mistyped one reports its attributes only once that one's Type is
+    filled in. Each pass fills in at least one more node, so there are at most as many passes as Set Attributes.
+    """
+    result = cook_tree(tree)
+    filled: dict[str, FilledType] = {}
+    for _ in _set_attribute_nodes(tree):
+        changed = fill_in_types(tree, result)
+        if not changed:
+            break
+        for name, fill in changed.items():
+            first = filled.get(name)
+            filled[name] = (
+                fill if first is None else FilledType(first.before, fill.after, first.value_reset or fill.value_reset)
+            )
+        result = cook_tree(tree)
+    return result, filled
+
+
+def filled_type_lines(filled: dict[str, FilledType]) -> list[str]:
+    """Each Type filled in, and each Value it reset, which holds back synchronization, as the console shows them."""
+    lines = []
+    for name, fill in sorted(filled.items()):
+        lines.append(f"Filled in the Type of {name!r} from its matched attributes: {fill.before} -> {fill.after}")
+        if fill.value_reset:
+            lines.append(
+                f"  Its Value doesn't fit {fill.after}, so it's now {fill.after}'s default: set it, and cook again;"
+                " this cook synchronizes no binding"
+            )
+    return lines
 
 
 def active_viewer(tree: bpy.types.NodeTree) -> str | None:
@@ -143,22 +219,29 @@ class PROSCENIUM_OT_cook_tree(bpy.types.Operator):  # noqa: N801 - Blender's ope
 
     @override
     def execute(self, context: Any) -> set[OperatorReturnItems]:
-        """Cook, synchronize, remove, print, and report the diagnostic counts and the failed bindings."""
+        """Cook, fill in Set Attribute's Types and cook again, synchronize, remove, print, and report the counts."""
         tree = _edited_tree(context)
         assert tree is not None  # poll
-        result = cook_tree(tree)
-        synchronizations = cook_bindings.synchronize_stage_outputs(tree, result)
+        result, filled = cook_filling_in_types(tree)
+        if filled:
+            bpy.ops.ed.undo_push(message=FILL_IN_UNDO_MESSAGE)
+        # A reset Value isn't one the user set, so it isn't published.
+        held = any(fill.value_reset for fill in filled.values())
+        synchronizations = [] if held else cook_bindings.synchronize_stage_outputs(tree, result)
         removals = cook_bindings.remove_unnamed_bindings(tree)
         with_tree_layer = getattr(tree, cook_node_types.PRINT_TREE_LAYER_PROPERTY)
+        if filled:
+            print("\n".join(filled_type_lines(filled)))
         print(cook_report(tree, result, synchronizations, removals, with_tree_layer=with_tree_layer))
         errors, warnings = diagnostic_counts(result)
         stages = len(result.stage_outputs) + (result.viewer_stage is not None)
         failed = sum(sync.failed for sync in synchronizations)
         failed_removals = sum(removal.failed for removal in removals)
         self.report(
-            {"INFO"},
+            {"WARNING"} if held else {"INFO"},
             f"Cooked {stages} stage(s): {errors} error(s), {warnings} warning(s), {failed} failed synchronization(s),"
-            f" {failed_removals} failed removal(s); see the console",
+            f" {failed_removals} failed removal(s), {len(filled)} filled-in Type(s)"
+            f"{', no synchronization: a Value was reset' if held else ''}; see the console",
         )
         return {"FINISHED"}
 
@@ -216,6 +299,22 @@ def _kept_cook(tree: bpy.types.NodeTree) -> KeptCook:
         kept = KeptCook(kept.tree_stage, tree_cook, base_directory, kept.viewer_stage)
     _kept_cooks[tree.session_uid] = kept
     return kept
+
+
+def _set_attribute_nodes(tree: bpy.types.NodeTree) -> list[Any]:
+    return [
+        node
+        for node in tree.nodes
+        if getattr(getattr(node, "cook_definition", None), "type_name", "") == "SetAttribute"
+    ]
+
+
+def _unlinked_value(node: Any, identifier: str) -> Any:
+    """The value an input of node holds while no live link feeds it, which the cook then reads; None while one does."""
+    socket = next(socket for socket in node.inputs if socket.identifier == identifier)
+    if any(not link.is_muted for link in socket.links) or not hasattr(socket, "default_value"):
+        return None
+    return cook_value_sockets.socket_value(socket)
 
 
 def _diagnostic_lines(diagnostics: Iterable[proscenium_cook.NodeDiagnostic]) -> list[str]:

@@ -175,6 +175,52 @@ def type_default(type_name: str) -> Any:
     return None if authored is None else plain(authored.defaultValue)
 
 
+def carry_value(socket: Any, from_type: str, to_type: str, value: Any) -> bool:
+    """Give socket, a dynamic input's socket for to_type, value, which it held for from_type, where to_type holds it.
+
+    A value carries over unchanged or not at all: a number to a number socket, or a vector to one of its size, that
+    reads back as value and within to_type's range, such as 5 into a double, or 2.0 into an int; not 2.5 into an int,
+    a negative into a uint, or a string into a number. A value at from_type's default carries as to_type's default.
+    False when value doesn't carry, and socket is left at to_type's default, which differs from what the user set.
+    """
+    if value == type_default(from_type):
+        return True
+    default = type_default(to_type)
+    converted = _converted(value, socket_value(socket))
+    if converted is not None:
+        try:
+            socket.default_value = converted
+        except (TypeError, ValueError, OverflowError):
+            pass
+        else:
+            held = socket_value(socket)
+            if held == value and clamped(to_type, held) == held:
+                return True
+    if default is not None:
+        socket.default_value = default
+    return False
+
+
+def socket_value(socket: Any) -> Any:
+    """A Blender socket's value, a vector's as a tuple."""
+    value = socket.default_value
+    return value if isinstance(value, str) or not hasattr(value, "__len__") else tuple(value)
+
+
+def _converted(value: Any, like: Any) -> Any:
+    """The value as the kind of like, a socket's value, where that changes no number; None where it doesn't convert."""
+    if isinstance(value, tuple) and isinstance(like, tuple):
+        if len(value) != len(like):
+            return None
+        components = tuple(_converted(component, part) for component, part in zip(value, like, strict=True))
+        return None if None in components else components
+    if isinstance(value, bool) or isinstance(like, bool) or not isinstance(value, int | float):
+        return value if type(value) is type(like) else None
+    if isinstance(like, int):
+        return int(value) if float(value).is_integer() else None
+    return float(value) if isinstance(like, float) else None
+
+
 def replace_socket(node: Any, attribute: CookAttribute, idname: str, default: Any) -> None:
     """Replace a dynamic input's or output's socket with one of idname, in place, keeping its links, muted or not."""
     sockets = node.inputs if attribute.namespace == "inputs" else node.outputs

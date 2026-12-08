@@ -3,23 +3,25 @@
 Expected values come from the note's value sockets (docs/phase3/node-tree.md "Values and USD types", "Value and
 Convert", "Set Attribute"): a value's socket is its Type's stored type, a link the cook would reject is drawn red, and
 the tree authors a value with its Type's type, an asset as a string, leaving out what the cook reads for an unauthored
-one.
+one. After a cook, a Set Attribute's Type in Value mode is the type the cook gives it
+(proscenium_cook.set_attribute_type), and its Value carries over where the new type holds it unchanged.
 """
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import bpy
+import pytest
 from pxr import Sdf
 
 import proscenium_cook
-from proscenium.interface import cook_node_types, cook_panel, cook_tree_layer, cook_value_sockets
+from proscenium.interface import cook_bindings, cook_node_types, cook_panel, cook_tree_layer, cook_value_sockets
 
 if TYPE_CHECKING:
     from types import ModuleType
-
-    import pytest
 
 
 def _tree() -> Any:
@@ -331,3 +333,180 @@ def test_cook_takes_values_of_each_type(extension: ModuleType) -> None:
     assert proscenium_cook.DiagnosticCode.INCOMPATIBLE_LINK not in [
         d.code for report in result.node_reports.values() for d in report.diagnostics
     ]
+
+
+# Set Attribute's Type is filled in from the zone's stage
+
+
+def _radius_chain(tree: Any, *types: str) -> list[Any]:
+    """Create Prim's Sphere Ball, then a Set Attribute of its radius with each Type in types, in one chain."""
+    create, *setters = _chain(
+        tree, "CreatePrim/Create Prim", *(f"SetAttribute/Set Radius {i}" for i in range(len(types)))
+    )
+    _socket(create.inputs, "name").default_value = "Ball"
+    create.prop_type = "Sphere"
+    for node, type_name in zip(setters, types, strict=True):
+        _socket(node.inputs, "prims").default_value = "/Ball"
+        node.prop_name = "radius"
+        node.prop_type = type_name
+    return setters
+
+
+def _radius(result: proscenium_cook.CookResult) -> Any:
+    return result.stage_outputs["Out"].GetRootLayer().GetAttributeAtPath(Sdf.Path("/Ball.radius")).default
+
+
+def test_set_attributes_type_is_filled_in_from_the_attribute_it_matches(extension: ModuleType) -> None:
+    del extension
+    tree = _tree()
+    [node] = _radius_chain(tree, "float")
+    _socket(node.inputs, "value").default_value = 2.0
+    result = cook_panel.cook_tree(tree)  # the Sphere's radius is a double
+    assert [d.code for d in result.node_reports["Set Radius 0"].diagnostics] == [
+        proscenium_cook.DiagnosticCode.ATTRIBUTE_TYPE_MISMATCH
+    ]
+    filled = cook_panel.fill_in_types(tree, result)
+    assert filled == {"Set Radius 0": cook_panel.FilledType("float", "double", value_reset=False)}
+    assert node.prop_type == "double"
+    result = cook_panel.cook_tree(tree)
+    assert result.node_reports["Set Radius 0"].diagnostics == ()
+    assert _radius(result) == 2.0
+    assert cook_panel.fill_in_types(tree, result) == {}  # Type is the radius's already
+
+
+def test_a_filled_in_type_of_another_socket_keeps_the_value_the_user_set(extension: ModuleType) -> None:
+    del extension
+    tree = _tree()
+    [node] = _radius_chain(tree, "int")
+    _socket(node.inputs, "value").default_value = 5
+    result, filled = cook_panel.cook_filling_in_types(tree)
+    assert filled == {"Set Radius 0": cook_panel.FilledType("int", "double", value_reset=False)}
+    assert _socket(node.inputs, "value").bl_idname == "NodeSocketFloat"
+    assert _radius(result) == 5.0
+
+
+def test_a_value_the_filled_in_type_cant_hold_is_reset_and_said_so(extension: ModuleType) -> None:
+    del extension
+    tree = _tree()
+    [node] = _radius_chain(tree, "string")
+    _socket(node.inputs, "value").default_value = "big"
+    _result, filled = cook_panel.cook_filling_in_types(tree)
+    assert filled == {"Set Radius 0": cook_panel.FilledType("string", "double", value_reset=True)}
+    assert _socket(node.inputs, "value").default_value == 0.0
+    assert cook_panel.filled_type_lines(filled) == [
+        "Filled in the Type of 'Set Radius 0' from its matched attributes: string -> double",
+        "  Its Value doesn't fit double, so it's now double's default: set it, and cook again; this cook synchronizes"
+        " no binding",
+    ]
+
+
+def test_each_mistyped_set_attribute_in_a_chain_is_filled_in_by_one_cook(extension: ModuleType) -> None:
+    # The first's error stops the chain, so the second reports its attribute only once the first fits.
+    del extension
+    tree = _tree()
+    first, second = _radius_chain(tree, "float", "int")
+    _socket(first.inputs, "value").default_value = 2.0
+    _socket(second.inputs, "value").default_value = 3
+    result, filled = cook_panel.cook_filling_in_types(tree)
+    assert sorted(filled) == ["Set Radius 0", "Set Radius 1"]
+    assert (first.prop_type, second.prop_type) == ("double", "double")
+    # Neither is refused; the first warns only that the second replaces its radius.
+    codes = [[d.code for d in result.node_reports[name].diagnostics] for name in sorted(filled)]
+    assert codes == [[proscenium_cook.DiagnosticCode.REPLACED_EDIT], []]
+    assert _radius(result) == 3.0
+
+
+def test_block_modes_type_is_left_as_it_is(extension: ModuleType) -> None:
+    # A block ignores Type, so filling it in would change nothing the cook gives.
+    del extension
+    tree = _tree()
+    [node] = _radius_chain(tree, "float")
+    node.prop_mode = "block"
+    result, filled = cook_panel.cook_filling_in_types(tree)
+    assert "attributeTypes" in result.node_reports["Set Radius 0"].report_data
+    assert filled == {}
+    assert node.prop_type == "float"
+
+
+@pytest.mark.parametrize(
+    ("from_type", "value", "to_type", "carried", "held"),
+    [
+        ("int", 5, "double", True, 5.0),
+        ("float", 2.0, "int", True, 2),
+        ("float3", (1.0, 2.0, 3.0), "int3", True, (1, 2, 3)),
+        ("int", 0, "string", True, ""),  # its type's default, so nothing the user set
+        ("float", 2.5, "int", False, 0),
+        ("int", -3, "uint", False, 0),
+        ("string", "big", "double", False, 0.0),
+        ("float3", (1.0, 2.0, 3.0), "float2", False, (0.0, 0.0)),
+    ],
+)
+def test_a_value_carries_over_to_a_new_type_only_unchanged(
+    extension: ModuleType, from_type: str, value: Any, to_type: str, carried: bool, held: Any
+) -> None:
+    del extension
+    node = _node(_tree(), "SetAttribute", "Set Attribute")
+    node.prop_type = from_type
+    _socket(node.inputs, "value").default_value = value
+    node.prop_type = to_type
+    socket = _socket(node.inputs, "value")
+    assert cook_value_sockets.carry_value(socket, from_type, to_type, value) is carried
+    assert cook_value_sockets.socket_value(socket) == held
+
+
+# The Cook operator fills in Types before it synchronizes
+
+
+def _press_cook(tree: Any) -> tuple[list[Any], Any, Any]:
+    """Run the Cook operator on tree; its reports, and the mocks of the undo push and the synchronization."""
+    reports: list[Any] = []
+    operator: Any = SimpleNamespace(report=lambda kind, message: reports.append((kind, message)))
+    context = SimpleNamespace(space_data=SimpleNamespace(edit_tree=tree))
+    with (
+        patch.object(bpy.ops, "ed") as ed,
+        patch.object(cook_bindings, "synchronize_stage_outputs", return_value=[]) as synchronize,
+    ):
+        cook_panel.PROSCENIUM_OT_cook_tree.execute(operator, context)
+    return reports, ed.undo_push, synchronize
+
+
+def test_cook_fills_in_types_as_one_undo_step_then_synchronizes_the_last_cook(
+    extension: ModuleType, capsys: pytest.CaptureFixture[str]
+) -> None:
+    del extension
+    tree = _tree()
+    first, second = _radius_chain(tree, "float", "int")
+    _socket(second.inputs, "value").default_value = 3
+    reports, undo_push, synchronize = _press_cook(tree)
+    undo_push.assert_called_once_with(message=cook_panel.FILL_IN_UNDO_MESSAGE)
+    [(_tree_arg, result)] = [call.args for call in synchronize.call_args_list]
+    assert _radius(result) == 3.0
+    [(kind, message)] = reports
+    assert kind == {"INFO"}
+    assert "0 error(s)" in message
+    assert "2 filled-in Type(s)" in message
+    assert "Filled in the Type of 'Set Radius 1' from its matched attributes: int -> double" in capsys.readouterr().out
+    assert first.prop_type == "double"
+
+
+def test_cook_with_nothing_to_fill_in_pushes_no_undo_step(extension: ModuleType) -> None:
+    del extension
+    tree = _tree()
+    _radius_chain(tree, "double")
+    reports, undo_push, synchronize = _press_cook(tree)
+    undo_push.assert_not_called()
+    synchronize.assert_called_once()
+    assert "0 filled-in Type(s)" in reports[0][1]
+
+
+def test_cook_that_reset_a_value_synchronizes_nothing(extension: ModuleType) -> None:
+    del extension
+    tree = _tree()
+    [node] = _radius_chain(tree, "string")
+    _socket(node.inputs, "value").default_value = "big"
+    reports, undo_push, synchronize = _press_cook(tree)
+    undo_push.assert_called_once()
+    synchronize.assert_not_called()
+    [(kind, message)] = reports
+    assert kind == {"WARNING"}
+    assert "no synchronization: a Value was reset" in message
