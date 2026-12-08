@@ -258,6 +258,22 @@ def test_typed_asset_paths_anchor_to_the_zones_file(tmp_path: Path) -> None:
     assert anchored == {texture: "./textures/wood.png", chair: "chair.usda"}
 
 
+def test_each_matched_attributes_type_is_reported(tmp_path: Path) -> None:
+    # For the front end to fill in Type from (docs/phase3/node-tree.md "Set Attribute"): each attribute's type on the
+    # zone's stage, with its role, whether a schema's built-in or authored.
+    result = _cook(tmp_path, "set_attributes.usda")
+    assert dict(result.node_reports["SetRadius"].report_data["attributeTypes"]) == {"/World/Ball.radius": "double"}
+    assert dict(result.node_reports["SetTint"].report_data["attributeTypes"]) == {"/World/Props.tint": "color3f"}
+    # A new attribute has no type yet.
+    assert "NewNote" not in result.node_reports
+
+
+def test_an_attributes_type_is_reported_even_when_type_doesnt_fit_it(tmp_path: Path) -> None:
+    # Mistyped's Type is float, Ball's radius a double: the error stops the chain, and the type to fill in is reported.
+    report = _cook(tmp_path, "set_attribute_errors.usda").node_reports["Mistyped"]
+    assert dict(report.report_data["attributeTypes"]) == {"/World/Ball.radius": "double"}
+
+
 def test_reads_of_the_zones_stage_are_recorded(tmp_path: Path) -> None:
     reads = _cook(tmp_path, "set_attributes.usda").node_reports["Zone"].report_data["recordedReads"]
     # A prim read for each Prims, matched or not, and a property read for each matched prim's attribute.

@@ -5,6 +5,7 @@
 #pragma once
 
 #include <pxr/base/tf/token.h>
+#include <pxr/base/vt/dictionary.h>
 #include <pxr/base/vt/value.h>
 #include <pxr/pxr.h>
 #include <pxr/usd/sdf/layer.h>
@@ -154,6 +155,9 @@ struct ZoneWork {
   EditTable& edits;
   WriteTable& writes;
   std::string file;  // as USD's resolver identifies it; empty for none
+  // Each chain node's and the end's own report data, by node ID, which the cook's result gets once the zone's task
+  // ends, however it ends, so a node that ran reports it even when a later node stops the chain.
+  std::map<std::string, PXR_NS::VtDictionary>& reportData;
 };
 
 // One step of a zone's chain, which runs inside its zone's task, or a zone's end finishing it. It reads the zone's
@@ -187,6 +191,11 @@ class AuthoringContext final : public NodeContext {
   // the prim itself, if it's an instance, or the instance it's inside; empty for neither. Recorded as a prim read.
   [[nodiscard]] PXR_NS::SdfPath InstanceUnder(const PXR_NS::SdfPath& primPath) const {
     return zone_.stage.InstanceUnder(primPath);
+  }
+
+  // Sets an entry of the node's own report data, which the front end reads after the cook.
+  void SetReportData(const std::string& key, PXR_NS::VtValue value) const {
+    zone_.reportData[NodeId()][key] = std::move(value);
   }
 
   // What the zone's stage holds at a property's path, as the chain has left it, recorded as a read. The context keeps

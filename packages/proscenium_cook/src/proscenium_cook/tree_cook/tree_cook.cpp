@@ -353,13 +353,21 @@ class CookPass {
   // USD's registries, are computed before any zone's block opens, and a Stage Output or Viewer composes its stage in
   // its own task, after the block has closed.
   void CookZone(std::size_t zoneIndex) {
+    // The report data its chain nodes and end set, which the result gets whichever way the zone's task ends, so a
+    // node that ran reports it even when a later node stops the chain.
+    std::map<std::string, VtDictionary> nodeReportData;
+    RunZone(zoneIndex, nodeReportData);
+    for (auto& [nodeId, data] : nodeReportData) result_.nodeReports[nodeId].reportData = std::move(data);
+  }
+
+  void RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary>& nodeReportData) {
     const Zone& zone = zones_[zoneIndex];
     const TreeNode& begin = tree_.nodes[zone.begin];
     const SdfLayerRefPtr scratch = SdfLayer::CreateAnonymous();
     ZoneStage stage(scratch);  // opens the zone's change block
     WriteTable writeTable;
     EditTable editTable;
-    ZoneWork work{scratch, stage, editTable, writeTable, zoneFiles_[zoneIndex]};
+    ZoneWork work{scratch, stage, editTable, writeTable, zoneFiles_[zoneIndex], nodeReportData};
 
     // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the
     // begin.

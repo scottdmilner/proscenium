@@ -2,6 +2,8 @@
 // Attribute"). The shared checks have held Mode and Type to their menus and Value to Type's stored type, and the
 // context converts Value to the attribute's type, anchors an asset's path, and records each opinion.
 #include <pxr/base/tf/token.h>
+#include <pxr/base/vt/dictionary.h>
+#include <pxr/base/vt/value.h>
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/schema.h>
 #include <pxr/usd/sdf/valueTypeName.h>
@@ -92,10 +94,16 @@ void AuthorSetAttribute(AuthoringContext& context) {
   // those that passed; its own reads, in SetDefaultOpinion and BlockDefaultOpinion, get what the context kept from the
   // first, without a read of the stage, which would close the zone's change block (node_contexts.h ReadProperty).
   SdfPathVector editable;
+  VtDictionary attributeTypes;
   for (const SdfPath& prim : context.MatchPrims(inputs.prims, TfToken(SetAttributeInputs::kPrims))) {
     const SdfPath path = prim.AppendProperty(TfToken(inputs.name));
     if (TypeFits(context, path, type, isBlock)) editable.push_back(path);
+    // The type each matched prim's attribute has on the zone's stage, from TypeFits's read, which the front end fills
+    // Type in from when they agree, even when it doesn't fit.
+    const PropertyFacts facts = context.ReadProperty(path);
+    if (facts.isAttribute && facts.typeName) attributeTypes[path.GetString()] = VtValue(facts.typeName.GetAsToken());
   }
+  if (!attributeTypes.empty()) context.SetReportData("attributeTypes", VtValue(attributeTypes));
   for (const SdfPath& path : editable) {
     const OpinionResult result =
         isBlock ? context.BlockDefaultOpinion(path) : context.SetDefaultOpinion(path, type, inputs.value);

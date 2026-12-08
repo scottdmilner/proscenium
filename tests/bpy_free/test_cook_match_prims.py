@@ -95,7 +95,9 @@ def test_a_prim_under_create_prims_overs_is_matched(result: proscenium_cook.Cook
     spec = stage.GetRootLayer().GetAttributeAtPath(Sdf.Path("/World/A/B.radius"))
     assert spec is not None
     assert spec.default == 2.0
-    assert "SetCreated" not in result.node_reports
+    report = result.node_reports["SetCreated"]
+    assert report.diagnostics == ()
+    assert dict(report.report_data["attributeTypes"]) == {"/World/A/B.radius": "double"}  # the Sphere schema's
 
 
 def test_wildcards_leave_out_instance_proxies_without_a_warning(result: proscenium_cook.CookResult) -> None:
@@ -138,6 +140,15 @@ def test_an_expression_matching_nothing_warns_on_the_node_using_it(result: prosc
     # The warning doesn't stop the chain, and Match Prims reports nothing of its own.
     assert "MatchNothing" not in result.node_reports
     assert "Out" in result.stage_outputs
+
+
+def test_set_attribute_reports_each_matched_attributes_type(result: proscenium_cook.CookResult) -> None:
+    # The front end fills in Type from these only when they agree, which these don't (docs/phase3/node-tree.md "Set
+    # Attribute").
+    assert dict(result.node_reports["BlockPower"].report_data["attributeTypes"]) == {
+        "/World/Set/LampA.userProperties:power": "float",
+        "/World/Set/Sub/LampB.userProperties:power": "double",
+    }
 
 
 def test_each_pattern_is_a_recorded_read(result: proscenium_cook.CookResult) -> None:

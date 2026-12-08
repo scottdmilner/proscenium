@@ -6,11 +6,12 @@
 # /World/Set//*{isa:Sphere} that a pattern's predicate narrows, matches Set's Spheres. MatchWorld's difference matches
 # World's children but Set, the over Undefined among them, and MatchOutside's complement the root prim outside World.
 # MatchNamed names LampA and Instance's LampC, an instance proxy, which SetNamed warns of. MatchNothing's expression
-# matches nothing, so SetNothing warns. BlockPower blocks the lamps' power, a float on one and a double on the other.
-# SetLiterals names an over, a class, and an inactive prim, and marks each. SetInside's wildcard has the instance
-# Instance as its fixed prefix, and SetDeeper's a prim inside it, so each can reach only prims inside it, matches
-# nothing, and warns, naming it. In EmptyZone, with no Template, CreateLamp's Sphere is under the overs it makes for its
-# missing ancestors, so USD counts it as undefined, and SetCreated, on its Prim, sets its radius all the same.
+# matches nothing, so SetNothing warns. BlockPower blocks the lamps' power, a float on one and a double on the other,
+# and reports both types. SetLiterals names an over, a class, and an inactive prim, and marks each. SetInside's wildcard
+# has the instance Instance as its fixed prefix, and SetDeeper's a prim inside it, so each can reach only prims inside
+# it, matches nothing, and warns, naming it. In EmptyZone, with no Template, CreateLamp's Sphere is under the overs it
+# makes for its missing ancestors, so USD counts it as undefined, and SetCreated, on its Prim, sets its radius all the
+# same.
 
 def NodeTree "Tree"
 {
