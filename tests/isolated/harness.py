@@ -13,7 +13,8 @@ Three runtimes, chosen by the fixtures in tests/isolated/conftest.py:
   events: its body steps through the window's event loop (runner.py).
 
 Each call gets its own Blender user dir under tmp_path, so parallel workers
-never share Blender configuration.
+never share Blender configuration. The process runs with the test's thread limit
+(support/cpu_slots.py): the binary through --threads, the wheel through runner.py.
 """
 
 from __future__ import annotations
@@ -27,6 +28,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
+
+from support.cpu_slots import THREADS_VARIABLE
 
 RUNNER = Path(__file__).with_name("runner.py")
 
@@ -52,9 +55,12 @@ class Runtime:
             return [sys.executable, str(RUNNER), *args]
         # A window ignores the real mouse and keyboard, so only the body's simulated events reach it.
         mode = ["-b"] if self.kind is RuntimeKind.BINARY else ["--enable-event-simulate"]
+        # Limits both Blender's threads and OpenUSD's Work, which share one TBB.
+        threads = os.environ.get(THREADS_VARIABLE)
         return [
             self.blender_executable,
             *mode,
+            *(["--threads", threads] if threads else []),
             "--factory-startup",
             "--python-exit-code",
             "1",
