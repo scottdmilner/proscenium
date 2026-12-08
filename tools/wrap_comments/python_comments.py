@@ -1,10 +1,11 @@
 """The comment wrapper's Python: comment blocks, docstrings, and trailing comments, rewrapped to ruff's limit.
 
 Comments and docstrings come from Python's tokenizer and syntax tree, so a `#` in a string is never one. ruff gives the
-rows too long for its line length (E501), and that limit:
+rows too long for its line length (E501), that limit, and which rows it checks at all, where a changed paragraph may be
+rewrapped:
 - A paragraph of a comment block is the run of `#` lines at one column between `#` blank lines and list items. A list
   item ("- ", "* ", "1. ") and its indented continuation lines are a paragraph of their own, rewrapped with a hanging
-  indent.
+  indent. Lines its author ended on purpose split a paragraph (prose.deliberate_part).
 - A paragraph of a docstring is the run of lines at its indent between blank lines and list items. Its summary line is
   never rewrapped, since it must stay one line (D205); shortening it takes a rewrite.
 - A trailing comment moves onto its own lines above its code line, at that line's indent.
@@ -22,36 +23,71 @@ import subprocess
 import sys
 import tokenize
 from pathlib import Path
+from typing import Any
 
-from wrap_comments.prose import ProseLine, Replacement, paragraph, replaced_source, wrapped
+from wrap_comments.prose import ProseLine, Replacement, deliberate_part, paragraph, replaced_source, wrapped
 
 DEFAULT_LINE_LENGTH = 120
 # ruff's E501 message: "Line too long (130 > 120)".
 LIMIT_PATTERN = re.compile(r"> (\d+)\)")
+# ruff's --show-settings line for the line length E501 checks.
+SETTING_PATTERN = re.compile(r"^linter\.pycodestyle\.max_line_length = (\d+)$", re.MULTILINE)
 PRAGMA = re.compile(r"#\s*((?i:noqa)|type:|ty:|pyright:|mypy:|fmt:|ruff:|isort:|pragma|nosec|pylint:)")
 DOCSTRING_OPENING = re.compile(r"[rRuU]?('''|\"\"\")")
 
 
-def flagged_rows(paths: list[str]) -> dict[Path, tuple[int, set[int]]]:
-    """Each file ruff flags with E501, with ruff's line length for it and the rows it flags."""
+def line_length_violations(paths: list[str], *options: str) -> list[dict[str, Any]]:
+    """Ruff's E501 violations in paths, as JSON objects, under its config and options; none in files it excludes."""
     completed = subprocess.run(
         [sys.executable, "-m", "ruff", "check", "--select", "E501", "--force-exclude", "--output-format", "json"]
-        + ["--exit-zero", "--quiet", "--no-cache", *paths],
+        + ["--exit-zero", "--quiet", "--no-cache", *options, *paths],
         capture_output=True,
         text=True,
         check=True,
     )
+    return json.loads(completed.stdout or "[]")
+
+
+def flagged_rows(paths: list[str]) -> dict[Path, tuple[int, set[int]]]:
+    """Each file ruff flags with E501, with ruff's line length for it and the rows it flags."""
     flagged: dict[Path, tuple[int, set[int]]] = {}
-    for violation in json.loads(completed.stdout or "[]"):
+    for violation in line_length_violations(paths):
         match = LIMIT_PATTERN.search(violation["message"])
         limit = int(match.group(1)) if match else DEFAULT_LINE_LENGTH
-        path = Path(violation["filename"])
+        path = Path(violation["filename"]).resolve()
         flagged.setdefault(path, (limit, set()))[1].add(violation["location"]["row"])
     return flagged
 
 
-def rewrapped_source(source: str, rows: set[int], limit: int) -> str:
-    """The source with the paragraph of each flagged row rewrapped to fit in limit columns, where it can be."""
+def checked_rows(paths: list[str]) -> dict[Path, set[int]]:
+    """The rows of each file whose length ruff checks at all: E501 at a line length of 1 flags every one of them.
+
+    So a changed paragraph is rewrapped only where ruff would hold it to its limit, never in a file it excludes or one
+    whose `# ruff: noqa` covers E501, such as a fixture of too-long lines.
+    """
+    checked: dict[Path, set[int]] = {}
+    for violation in line_length_violations(paths, "--line-length", "1"):
+        checked.setdefault(Path(violation["filename"]).resolve(), set()).add(violation["location"]["row"])
+    return checked
+
+
+def line_length(path: Path) -> int:
+    """The line length ruff's E501 holds path to, from its resolved settings."""
+    completed = subprocess.run(
+        [sys.executable, "-m", "ruff", "check", "--show-settings", str(path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    match = SETTING_PATTERN.search(completed.stdout)
+    return int(match.group(1)) if match else DEFAULT_LINE_LENGTH
+
+
+def rewrapped_source(source: str, rows: set[int], too_long: set[int], limit: int) -> str:
+    """The source with the paragraph of each row given, or too long, rewrapped to limit columns, where it can be.
+
+    A trailing comment moves above its line only if its row is too long.
+    """
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
         tree = ast.parse(source)
@@ -63,13 +99,13 @@ def rewrapped_source(source: str, rows: set[int], limit: int) -> str:
     docstrings = docstring_nodes(tree)
 
     replacements: list[Replacement] = []
-    for row in sorted(rows):
+    for row in sorted(rows | too_long):
         replacement = None
         comment = comments.get(row)
         docstring = next((node for node in docstrings if node.lineno <= row <= (node.end_lineno or 0)), None)
         if comment is not None and not lines[row - 1][: comment.start[1]].strip():
             replacement = comment_block_replacement(lines, comments, row, limit)
-        elif comment is not None:
+        elif comment is not None and row in too_long:
             replacement = trailing_comment_replacement(lines, comment, token_starts, limit)
         elif docstring is not None:
             replacement = docstring_replacement(lines, docstring, row, limit)
@@ -107,6 +143,7 @@ def comment_block_replacement(
     members = paragraph(prose_lines, row)
     if members is None:
         return None
+    members = deliberate_part(lines, members, row, limit)
     prefix = " " * column + "# "
     new_lines = wrapped(members, prefix, prefix, limit)
     if new_lines is None:
@@ -155,6 +192,7 @@ def docstring_replacement(lines: list[str], node: ast.Constant, row: int, limit:
     members = paragraph(prose_lines, row)
     if members is None:
         return None
+    members = deliberate_part(lines, members, row, limit)
     if members[-1].row == last_row:
         return None  # its closing quotes share its last line, which D209 doesn't allow; ruff's fix moves them
     prefix = " " * indent

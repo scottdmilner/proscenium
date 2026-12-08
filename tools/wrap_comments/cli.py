@@ -46,16 +46,26 @@ def rewrite(path: Path, new_source: str, source: str) -> None:
 def main(arguments: list[str]) -> int:
     """Rewrap the comments of each Python and C++ file in arguments, printing each file it changes.
 
-    Every file's too-long comment lines are rewrapped; with --changed, a C++ file's paragraphs changed from HEAD too.
+    Every file's too-long comment lines are rewrapped; with --changed, its paragraphs changed from HEAD too, in Python
+    only where ruff checks line length.
     """
     changed = CHANGED_FLAG in arguments
     paths = [Path(argument).resolve() for argument in arguments if argument != CHANGED_FLAG]
 
     python_paths = [path for path in paths if path.suffix in PYTHON_SUFFIXES]
     if python_paths:
-        for path, (limit, rows) in python_comments.flagged_rows([str(path) for path in python_paths]).items():
+        names = [str(path) for path in python_paths]
+        flagged = python_comments.flagged_rows(names)
+        checked = python_comments.checked_rows(names) if changed else {}
+        for path in python_paths:
             source = path.read_text(encoding="utf-8")
-            rewrite(path, python_comments.rewrapped_source(source, rows, limit), source)
+            limit, too_long = flagged.get(path, (None, set()))
+            # Only the changed rows ruff holds to its limit, so a file it excludes, or a fixture of too-long lines whose
+            # noqa covers E501, keeps its lines.
+            rows = changed_rows(path, len(source.splitlines())) & checked.get(path, set()) if changed else set()
+            if too_long or rows:
+                limit = limit or python_comments.line_length(path)
+                rewrite(path, python_comments.rewrapped_source(source, rows, too_long, limit), source)
 
     for path in (path for path in paths if path.suffix in CPP_SUFFIXES):
         source = path.read_text(encoding="utf-8")
