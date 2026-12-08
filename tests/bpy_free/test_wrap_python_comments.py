@@ -1,4 +1,4 @@
-"""tools/wrap_comments.py, which rewraps the comments and docstrings ruff flags as too long (E501).
+"""tools/wrap_comments/ on Python: the comments and docstrings ruff flags as too long (E501), rewrapped.
 
 Each case of tests/fixtures/wrap_comments/long_lines.py is prose the tool rewraps to fit, or a line it leaves alone,
 which says "left alone". The tool runs on a copy, under a ruff config of 120 columns.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-import wrap_comments
+from wrap_comments.cli import main
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "wrap_comments" / "long_lines.py"
 LINE_LENGTH = 120
@@ -64,7 +64,7 @@ def test_only_lines_left_alone_stay_too_long(long_lines: Path) -> None:
     left_alone = [line for line in flagged_lines(long_lines) if LEFT_ALONE in line]
     assert len(left_alone) < len(flagged_lines(long_lines))  # the fixture has prose to rewrap, too
 
-    wrap_comments.main([str(long_lines)])
+    main([str(long_lines)])
 
     assert flagged_lines(long_lines) == left_alone
     after = long_lines.read_text()
@@ -74,7 +74,7 @@ def test_only_lines_left_alone_stay_too_long(long_lines: Path) -> None:
 
 
 def test_paragraph_shapes(long_lines: Path) -> None:
-    wrap_comments.main([str(long_lines)])
+    main([str(long_lines)])
     lines = long_lines.read_text().splitlines()
 
     # A rewrapped paragraph's lines stay prose at the block's column, and the next paragraph stays as it was.
@@ -103,9 +103,9 @@ def test_paragraph_shapes(long_lines: Path) -> None:
 
 
 def test_rewrap_is_stable(long_lines: Path) -> None:
-    wrap_comments.main([str(long_lines)])
+    main([str(long_lines)])
     once = long_lines.read_text()
-    wrap_comments.main([str(long_lines)])
+    main([str(long_lines)])
     assert long_lines.read_text() == once
 
 
@@ -113,6 +113,6 @@ def test_a_file_that_fits_is_untouched(tmp_path: Path, capsys: pytest.CaptureFix
     (tmp_path / "ruff.toml").write_text(f"line-length = {LINE_LENGTH}\n")
     fits = tmp_path / "fits.py"
     fits.write_text(FIXTURE.read_text())  # its file-level noqa keeps ruff from flagging anything
-    wrap_comments.main([str(fits)])
+    main([str(fits)])
     assert fits.read_text() == FIXTURE.read_text()
     assert capsys.readouterr().out == ""

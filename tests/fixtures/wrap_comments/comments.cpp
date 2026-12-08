@@ -1,4 +1,4 @@
-// C++ comments for tests/bpy_free/test_wrap_cpp_comments.py, which runs tools/wrap_cpp_comments.py on a copy, under a
+// C++ comments for tests/bpy_free/test_wrap_cpp_comments.py, which runs tools/wrap_comments/ on a copy, under a
 // .clang-format of 120 columns. Each paragraph is either prose the tool refills, which says "refilled", or lines it
 // keeps as they are, which say "left alone". This paragraph is filled already, so its lines stay as they are.
 //
@@ -17,7 +17,7 @@
 // - The second item, left alone.
 //
 // An example, indented further than its paragraph, left alone:
-//     uv run python tools/wrap_cpp_comments.py --changed
+//     uv run python -m wrap_comments --changed
 //     packages/proscenium_cook/src/proscenium_cook/tree_cook/graph.cpp
 
 #include <string>

@@ -1,17 +1,11 @@
-"""Rewrap C++ `//` comments by paragraph, before clang-format, so nobody rewraps them by hand.
-
-    uv run python tools/wrap_cpp_comments.py FILE...             # pre-commit: the paragraphs of too-long lines
-    uv run python tools/wrap_cpp_comments.py --changed FILE...   # Claude Code's PostToolUse hook: also those changed
+"""The comment wrapper's C++: the paragraphs of `//` comment blocks, and trailing comments, by clang-format's limit.
 
 clang-format's comment reflow splits a line too long for its column limit, but it never fills a line left short, and
 the words it carries over run on through the following lines to the next blank `//` line, joining paragraphs. This
-rewraps whole paragraphs instead, to the ColumnLimit clang-format uses for the file, by wrap_comments.py's rules:
-- A paragraph is the run of standalone `// ` lines at one column between blank `//` lines and list items. A line its
-  author ended on purpose ends one too: a line ending in a colon, since what follows is often a list or an example, and
-  a sentence ending short of the limit, where the next line's first word would have fit. A list item ("- ", "1. ") and
-  its indented continuation lines are a paragraph of their own, rewrapped with a hanging indent.
-- Each too-long comment line's paragraph is rewrapped. With --changed, so is each paragraph that holds a line changed
-  from Git's HEAD, or next to lines deleted from it: every paragraph of a file Git doesn't track.
+rewraps whole paragraphs instead, to the ColumnLimit clang-format uses for the file, before clang-format runs:
+- A paragraph is the run of standalone `// ` lines at one column between blank `//` lines and list items, split where
+  its author ended a line on purpose (prose.deliberate_part). A list item ("- ", "1. ") and its indented continuation
+  lines are a paragraph of their own, rewrapped with a hanging indent.
 - A too-long trailing comment moves onto its own lines above its code line, at that line's indent.
 Some lines are left alone, for clang-format: pragma comments (NOLINT, clang-format, IWYU), the lines between
 `// clang-format off` and `on`, lines inside a macro's continued lines, lines indented further than their paragraph
@@ -27,15 +21,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from wrap_comments import ProseLine, Replacement, paragraph, wrapped
+from wrap_comments.prose import ProseLine, Replacement, deliberate_part, paragraph, replaced_source, wrapped
 
 DEFAULT_COLUMN_LIMIT = 120
 COLUMN_LIMIT_PATTERN = re.compile(r"^ColumnLimit:\s*(\d+)", re.MULTILINE)
 PRAGMA = re.compile(r"//\s*(NOLINT|clang-format\b|IWYU pragma)")
 FORMAT_OFF = re.compile(r"//\s*clang-format off\b")
 FORMAT_ON = re.compile(r"//\s*clang-format on\b")
-SENTENCE_END = re.compile(r"[.;!?][)\"']*$")
-HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
 # The prefixes a raw string literal's opening quote can follow.
 RAW_PREFIX = re.compile(r"(?:u8|[uUL])?R")
 
@@ -141,52 +133,12 @@ def column_limit(path: Path) -> int:
     return int(match.group(1)) if completed.returncode == 0 and match else DEFAULT_COLUMN_LIMIT
 
 
-def changed_rows(path: Path, row_count: int) -> set[int]:
-    """The rows of path that differ from Git's HEAD, and those beside lines deleted from it; all if it's untracked."""
-    directory = path.parent
-    tracked = subprocess.run(
-        ["git", "-C", str(directory), "ls-files", "--error-unmatch", path.name], capture_output=True, check=False
-    )
-    diff = subprocess.run(
-        ["git", "-C", str(directory), "diff", "--no-ext-diff", "--no-color", "-U0", "HEAD", "--", path.name],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if tracked.returncode != 0 or diff.returncode != 0:
-        return set(range(1, row_count + 1))
-    rows: set[int] = set()
-    for match in HUNK.finditer(diff.stdout):
-        start, count = int(match.group(1)), int(match.group(2) or "1")
-        # A deletion's hunk starts at the row above it; the rows on both sides of it are its paragraph's, if any.
-        rows.update(range(start, start + count) if count else (start, start + 1))
-    return rows
-
-
 def prose_line_from(comment: LineComment, column: int) -> ProseLine | None:
     """The comment as prose at column, or None if it's a blank `//`, a pragma, or no `// ` prose."""
     if comment.column != column or not comment.text.startswith("// ") or PRAGMA.match(comment.text):
         return None
     body = comment.text[3:].rstrip()
     return ProseLine(comment.row, len(body) - len(body.lstrip()), body.strip()) if body.strip() else None
-
-
-def deliberate_part(lines: list[str], members: list[ProseLine], row: int, limit: int) -> list[ProseLine]:
-    """The part of a paragraph holding row, split after each line its author ended on purpose.
-
-    That's a line ending in a colon, or a sentence that ends short of the limit by more than the next line's first word:
-    wrapping would have filled it, so the break is the author's, not an edit's.
-    """
-    part: list[ProseLine] = []
-    for member, below in zip(members, [*members[1:], None], strict=True):
-        part.append(member)
-        ends_sentence = SENTENCE_END.search(member.text) is not None
-        next_word_fits = below is not None and len(lines[member.row - 1]) + 1 + len(below.text.split()[0]) <= limit
-        if below is None or member.text.endswith(":") or (ends_sentence and next_word_fits):
-            if any(each.row == row for each in part):
-                return part
-            part = []
-    return part
 
 
 def comment_block_replacement(
@@ -234,7 +186,7 @@ def rewrapped_source(source: str, rows: set[int], limit: int) -> str:
     skipped = macro_rows(lines) | format_off_rows(lines, comments)
     too_long = {row for row in comments if len(lines[row - 1]) > limit}
 
-    replacements: dict[int, Replacement] = {}
+    replacements: list[Replacement] = []
     for row in sorted((rows | too_long) & comments.keys() - skipped):
         comment = comments[row]
         if not lines[row - 1][: comment.column].strip():
@@ -243,30 +195,6 @@ def rewrapped_source(source: str, rows: set[int], limit: int) -> str:
             replacement = trailing_comment_replacement(lines, comment, limit)
         else:
             replacement = None  # a changed trailing comment that fits
-        if replacement is not None and replacement.first_row not in replacements:
-            replacements[replacement.first_row] = replacement
-
-    # From the bottom up, so each replacement's rows are still where they were.
-    for replacement in sorted(replacements.values(), key=lambda each: each.first_row, reverse=True):
-        lines[replacement.first_row - 1 : replacement.last_row] = replacement.new_lines
-    ending = "\n" if source.endswith("\n") else ""
-    return "\n".join(lines) + ending
-
-
-def main(arguments: list[str]) -> int:
-    """Rewrap the comments of each file in arguments, printing each file it changes."""
-    changed = "--changed" in arguments
-    for name in (argument for argument in arguments if argument != "--changed"):
-        path = Path(name).resolve()
-        source = path.read_text(encoding="utf-8")
-        row_count = len(source.splitlines())
-        rows = changed_rows(path, row_count) if changed else set()
-        new_source = rewrapped_source(source, rows, column_limit(path))
-        if new_source != source:
-            path.write_text(new_source, encoding="utf-8")
-            print(f"rewrapped {path}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+        if replacement is not None:
+            replacements.append(replacement)
+    return replaced_source(source, lines, replacements)

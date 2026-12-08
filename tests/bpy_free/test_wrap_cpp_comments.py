@@ -1,4 +1,4 @@
-"""tools/wrap_cpp_comments.py, which rewraps C++ `//` comments by paragraph before clang-format.
+"""tools/wrap_comments/ on C++: `//` comments rewrapped by paragraph, before clang-format.
 
 Each paragraph of tests/fixtures/wrap_comments/comments.cpp is prose the tool refills, which says "refilled", or lines
 it keeps as they are, which say "left alone". The tool runs on a copy, under a .clang-format of 120 columns: outside
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-import wrap_cpp_comments
+from wrap_comments.cli import main
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "wrap_comments" / "comments.cpp"
 COLUMN_LIMIT = 120
@@ -73,7 +73,7 @@ def run_git(directory: Path, *arguments: str) -> None:
 
 def test_outside_git_every_paragraph_is_refilled_or_left_alone(comments: Path) -> None:
     before = comments.read_text()
-    wrap_cpp_comments.main(["--changed", str(comments)])
+    main(["--changed", str(comments)])
     after = comments.read_text()
     lines = after.splitlines()
 
@@ -107,7 +107,7 @@ def test_outside_git_every_paragraph_is_refilled_or_left_alone(comments: Path) -
     assert lines[pragma - 1].startswith("// A ragged paragraph, refilled")
 
     # The example keeps its lines, though the second would fit on the first.
-    example = lines.index("//     uv run python tools/wrap_cpp_comments.py --changed")
+    example = lines.index("//     uv run python -m wrap_comments --changed")
     assert lines[example + 1] == "//     packages/proscenium_cook/src/proscenium_cook/tree_cook/graph.cpp"
 
     # The too-long trailing comment moved above its line, at its indent; the tokens and the other code are as they were.
@@ -120,7 +120,7 @@ def test_outside_git_every_paragraph_is_refilled_or_left_alone(comments: Path) -
 
 
 def test_clang_format_keeps_what_it_rewraps(comments: Path) -> None:
-    wrap_cpp_comments.main(["--changed", str(comments)])
+    main(["--changed", str(comments)])
     rewrapped = comments.read_text()
     completed = subprocess.run(
         [CLANG_FORMAT, f"--assume-filename={comments}"], input=rewrapped, capture_output=True, text=True, check=True
@@ -130,9 +130,9 @@ def test_clang_format_keeps_what_it_rewraps(comments: Path) -> None:
 
 
 def test_rewrap_is_stable(comments: Path) -> None:
-    wrap_cpp_comments.main(["--changed", str(comments)])
+    main(["--changed", str(comments)])
     once = comments.read_text()
-    wrap_cpp_comments.main(["--changed", str(comments)])
+    main(["--changed", str(comments)])
     assert comments.read_text() == once
 
 
@@ -146,7 +146,7 @@ def test_only_changed_paragraphs_and_too_long_lines_are_refilled(comments: Path)
     # An edit to the indented paragraph alone: of the other ragged paragraphs, only the too-long one is refilled.
     edited = committed.replace("  // at the function body's indent.", "  // at the body's indent.")
     comments.write_text(edited)
-    wrap_cpp_comments.main(["--changed", str(comments)])
+    main(["--changed", str(comments)])
     lines = comments.read_text().splitlines()
 
     assert "  // ragged" not in lines
@@ -156,7 +156,7 @@ def test_only_changed_paragraphs_and_too_long_lines_are_refilled(comments: Path)
 
 
 def test_without_changed_only_too_long_lines_are_refilled(comments: Path) -> None:
-    wrap_cpp_comments.main([str(comments)])
+    main([str(comments)])
     lines = comments.read_text().splitlines()
     assert "// its first lines end short" in lines
     assert "  // ragged" in lines

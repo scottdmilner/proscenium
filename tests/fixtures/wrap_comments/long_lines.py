@@ -1,10 +1,10 @@
 # ruff: noqa: E501
-"""Lines too long for 120 columns, for tests/bpy_free/test_wrap_comments.py, which drops the line above before its run.
+"""Lines too long for 120 columns, for tests/bpy_free/test_wrap_python_comments.py, which drops the line above first.
 
-Each case's lines are either prose that tools/wrap_comments.py rewraps, or lines it keeps as they are, whose words say so.
+Each case's lines are either prose that the tools/wrap_comments/ package rewraps, or lines it keeps as they are, whose words say so.
 This paragraph is the module docstring's description, long enough that its second line runs past the limit of 120 columns.
 
-    uv run python tools/wrap_comments.py FILE...   # an indented example, left alone though it runs past the limit of 120
+    uv run python -m wrap_comments FILE...   # an indented example, left alone though it runs past the limit of 120 columns
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from __future__ import annotations
 # - The second item, which stays as it is.
 
 # An example in a comment block, indented further than its paragraph:
-#     uv run python tools/wrap_comments.py --this-example-line-is-left-alone-though-it-runs-past-the-limit FILE...
+#     uv run python -m wrap_comments --this-example-line-is-left-alone-though-it-runs-past-the-limit FILE...
 
 
 def documented(value: int) -> int:
