@@ -46,23 +46,78 @@ def _aspects(mesh: UsdGeom.Mesh, time_code: float | None) -> dict[geometry.MeshV
         + _values(mesh.GetFaceVertexIndicesAttr(), time),
         Variation.NORMALS: _values(mesh.GetNormalsAttr(), time),
         Variation.PRIMVARS: primvars,
+        Variation.SETTINGS: tuple(
+            _values(attribute, time)
+            for attribute in (
+                mesh.GetOrientationAttr(),
+                mesh.GetSubdivisionSchemeAttr(),
+                mesh.GetDoubleSidedAttr(),
+                mesh.GetInterpolateBoundaryAttr(),
+                mesh.GetFaceVaryingLinearInterpolationAttr(),
+                mesh.GetTriangleSubdivisionRuleAttr(),
+                mesh.GetCornerIndicesAttr(),
+                mesh.GetCornerSharpnessesAttr(),
+                mesh.GetCreaseIndicesAttr(),
+                mesh.GetCreaseLengthsAttr(),
+                mesh.GetCreaseSharpnessesAttr(),
+            )
+        ),
+        Variation.SUBSETS: tuple(_values(subset.GetIndicesAttr(), time) for subset in _subsets(mesh)),
     }
+
+
+def _subsets(mesh: UsdGeom.Mesh) -> list[UsdGeom.Subset]:
+    return UsdGeom.Subset.GetGeomSubsets(mesh, UsdGeom.Tokens.face, "materialBind")
 
 
 def _form(mesh: UsdGeom.Mesh, time_code: float | None) -> geometry.MeshForm:
     """A mesh's form by Mesh Cases at a time code.
 
-    Points missing, counts not matching the indices, or an index out of range make a placeholder: a box of an authored
-    extent, else a marker.
+    Points missing or empty, counts not matching the indices, or an index out of range make a placeholder: a box of an
+    authored extent, else a marker.
     """
     time = Usd.TimeCode.Default() if time_code is None else Usd.TimeCode(time_code)
     points = mesh.GetPointsAttr().Get(time)
     counts = list(mesh.GetFaceVertexCountsAttr().Get(time) or [])
     indices = list(mesh.GetFaceVertexIndicesAttr().Get(time) or [])
-    valid = points is not None and sum(counts) == len(indices) and all(0 <= i < len(points) for i in indices)
+    valid = bool(points) and sum(counts) == len(indices) and all(0 <= i < len(points) for i in indices)
     if valid:
         return geometry.MeshForm.MESH
     return geometry.MeshForm.BOX if mesh.GetExtentAttr().HasAuthoredValue() else geometry.MeshForm.MARKER
+
+
+def _codes(mesh: UsdGeom.Mesh, time_code: float | None) -> frozenset[str]:
+    """A mesh's codes by Mesh Cases and Face Subsets at a time code, for what this fixture authors.
+
+    A placeholder reports invalid-mesh. A drawn one reports invalid-mesh-tags for an unknown orientation, scheme, or
+    boundary rule, or on a subdivision surface for a crease index outside its points, and invalid-subset for a subset
+    index outside its faces.
+    """
+    if _form(mesh, time_code) is not geometry.MeshForm.MESH:
+        return frozenset({"invalid-mesh"})
+    time = Usd.TimeCode.Default() if time_code is None else Usd.TimeCode(time_code)
+    points = mesh.GetPointsAttr().Get(time)
+    faces = len(mesh.GetFaceVertexCountsAttr().Get(time) or [])
+    scheme = str(mesh.GetSubdivisionSchemeAttr().Get(time))
+    known_scheme = scheme in {"catmullClark", "loop", "bilinear", "none"}
+    subdivided = scheme != "none"  # an unknown scheme is Catmull-Clark
+    tags_invalid = (
+        not known_scheme
+        or str(mesh.GetOrientationAttr().Get(time)) not in {"rightHanded", "leftHanded"}
+        or (
+            subdivided
+            and (
+                str(mesh.GetInterpolateBoundaryAttr().Get(time)) not in {"none", "edgeOnly", "edgeAndCorner"}
+                or any(not 0 <= i < len(points) for i in mesh.GetCreaseIndicesAttr().Get(time) or [])
+            )
+        )
+    )
+    subset_invalid = any(
+        not 0 <= i < faces for subset in _subsets(mesh) for i in subset.GetIndicesAttr().Get(time) or []
+    )
+    return frozenset(
+        code for code, present in (("invalid-mesh-tags", tags_invalid), ("invalid-subset", subset_invalid)) if present
+    )
 
 
 def test_meshes_are_every_mesh(scene: geometry.VaryingMeshScene) -> None:
@@ -82,6 +137,13 @@ def test_forms(scene: geometry.VaryingMeshScene) -> None:
         mesh = UsdGeom.Mesh(scene.stage.GetPrimAtPath(path))
         for time_code in _time_codes(scene):
             assert scene.form(path, time_code) == _form(mesh, time_code), (path, time_code)
+
+
+def test_codes(scene: geometry.VaryingMeshScene) -> None:
+    for path in scene.meshes:
+        mesh = UsdGeom.Mesh(scene.stage.GetPrimAtPath(path))
+        for time_code in _time_codes(scene):
+            assert scene.codes(path, time_code) == _codes(mesh, time_code), (path, time_code)
 
 
 def test_topology_returns(scene: geometry.VaryingMeshScene) -> None:

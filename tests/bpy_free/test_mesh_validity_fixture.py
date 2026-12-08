@@ -48,8 +48,8 @@ def _valid(mesh: UsdGeom.Mesh) -> bool:
     points = mesh.GetPointsAttr()
     counts = list(mesh.GetFaceVertexCountsAttr().Get() or [])
     indices = list(mesh.GetFaceVertexIndicesAttr().Get() or [])
-    if not _float_points(points) or (indices and not points.Get()):
-        return False  # missing, of another type, or empty while faces have corners
+    if not _float_points(points) or not points.Get():
+        return False  # missing, empty, or of another type
     values = points.Get() or []
     corners = sum(counts)  # in Python ints, so a sum past 32 bits doesn't wrap
     return (
@@ -62,14 +62,22 @@ def _valid(mesh: UsdGeom.Mesh) -> bool:
 
 
 def _usable_bounds(mesh: UsdGeom.Mesh) -> bool:
-    """Whether a placeholder has usable bounds: its authored extent, else one computed from its points, finite."""
+    """Whether a placeholder has usable bounds.
+
+    They are its authored extent, else one computed from its points, if finite and with no minimum past its maximum.
+    """
     extent = mesh.GetExtentAttr().Get()
     if extent is None:
         points = mesh.GetPointsAttr()
         if not _float_points(points) or not points.Get():
             return False
         extent = UsdGeom.PointBased.ComputeExtent(points.Get())
-    return extent is not None and len(extent) == 2 and _finite(extent)
+    return (
+        extent is not None
+        and len(extent) == 2
+        and _finite(extent)
+        and all(low <= high for low, high in zip(extent[0], extent[1], strict=True))
+    )
 
 
 def _faces(mesh: UsdGeom.Mesh) -> list[tuple[int, ...]]:

@@ -1,7 +1,8 @@
 """F-VARYING-MESH's generator: how each mesh varies over time, its form at each time code, and what shares.
 
-varying_mesh opens varying_mesh.usda as the caller's live stage and yields what of each mesh varies, its form at each
-time code, the meshes that share, the synchronized time code, and groupings of time codes to cache.
+varying_mesh opens varying_mesh.usda as the caller's live stage and yields what of each mesh varies, its form and
+diagnostic codes at each time code, the meshes that share, the synchronized time code, and groupings of time codes to
+cache.
 """
 
 from __future__ import annotations
@@ -31,14 +32,19 @@ class MeshVariation(StrEnum):
     TOPOLOGY = "topology"  # face counts or indices, so topology-dependent data is replaced, not kept
     NORMALS = "normals"
     PRIMVARS = "primvars"
+    # Orientation, scheme, doubleSided, or a subdivision tag: what Hydra never flags as time-varying (M1b).
+    SETTINGS = "settings"
+    SUBSETS = "subsets"  # a subset's indices, which Hydra never flags either
 
 
 @dataclass(frozen=True)
 class VaryingMesh:
-    """How a mesh varies, and the time codes it is a placeholder at."""
+    """How a mesh varies, the time codes it is a placeholder at, and the codes it reports while drawn."""
 
     varying: frozenset[MeshVariation]
     box_from: tuple[float, float] | None = None  # [start, end): a box of its extent there; None: drawn at every one
+    # [start, end): a code it reports there, each once, while drawn; none at the default time code.
+    codes_from: tuple[tuple[str, tuple[float, float]], ...] = ()
     # At the default time code, where an attribute authored only as time samples has no value: a mesh without points
     # is a marker, having no extent, and one whose counts don't match its missing indices a box of its extent.
     default_form: MeshForm = MeshForm.MESH
@@ -62,17 +68,28 @@ class VaryingMeshScene:
         inside = box_from is not None and box_from[0] <= time_code < box_from[1]
         return MeshForm.BOX if inside else MeshForm.MESH
 
+    def codes(self, path: str, time_code: float | None) -> frozenset[str]:
+        """The diagnostic codes a mesh reports at a time code: invalid-mesh as a placeholder, else its own."""
+        if self.form(path, time_code) is not MeshForm.MESH:
+            return frozenset({"invalid-mesh"})
+        if time_code is None:
+            return frozenset()
+        return frozenset(code for code, (start, end) in self.meshes[path].codes_from if start <= time_code < end)
+
 
 @contextmanager
 def varying_mesh(dest: Path) -> Generator[VaryingMeshScene]:
     """F-VARYING-MESH: see scenes/geometry/varying_mesh.usda."""
     root = copy_scene(Scene.GEOMETRY, dest) / "varying_mesh.usda"
-    points, topology, normals, primvars = (
+    points, topology, normals, primvars, settings, subsets = (
         MeshVariation.POINTS,
         MeshVariation.TOPOLOGY,
         MeshVariation.NORMALS,
         MeshVariation.PRIMVARS,
+        MeshVariation.SETTINGS,
+        MeshVariation.SUBSETS,
     )
+    at_ten = (10.0, 20.0)
     meshes = {
         "MovingPoints": VaryingMesh(frozenset({points}), default_form=MeshForm.MARKER),
         # At the default time code, its points and no faces: a mesh with nothing to draw.
@@ -85,6 +102,12 @@ def varying_mesh(dest: Path) -> Generator[VaryingMeshScene]:
         "TwinB": VaryingMesh(frozenset({points}), default_form=MeshForm.MARKER),
         "StillA": VaryingMesh(frozenset()),
         "StillB": VaryingMesh(frozenset()),
+        "VaryingOrientation": VaryingMesh(frozenset({settings}), codes_from=(("invalid-mesh-tags", at_ten),)),
+        "VaryingScheme": VaryingMesh(frozenset({settings}), codes_from=(("invalid-mesh-tags", at_ten),)),
+        "VaryingBoundary": VaryingMesh(frozenset({settings}), codes_from=(("invalid-mesh-tags", at_ten),)),
+        "VaryingCreases": VaryingMesh(frozenset({settings}), codes_from=(("invalid-mesh-tags", at_ten),)),
+        "VaryingSidedness": VaryingMesh(frozenset({settings})),
+        "VaryingSubset": VaryingMesh(frozenset({subsets}), codes_from=(("invalid-subset", at_ten),)),
     }
     yield VaryingMeshScene(
         root_layer_path=root,

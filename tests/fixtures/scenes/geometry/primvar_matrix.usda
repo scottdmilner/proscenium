@@ -241,7 +241,7 @@ def Xform "World"
         )
     }
 
-    # The rules' failures: sizes, indices, element size, reserved names, and translated names yielding.
+    # The rules' failures: sizes, indices, an unknown interpolation, element size, reserved names, and translated names yielding.
     def Mesh "Invalid" (
         inherits = </_Grid>
     )
@@ -260,6 +260,10 @@ def Xform "World"
             interpolation = "faceVarying"
         )
         int[] primvars:shortIndices:indices = [0, 0, 0, 0, 1, 1, 1]
+        # An interpolation USD doesn't define, which Hydra passes on as authored, has no element count (invalid-primvar).
+        float[] primvars:unknownInterpolation = [0, 1, 2, 3, 4, 5, 6] (
+            interpolation = "bogus"
+        )
         # Two values per point (unsupported-primvar).
         float[] primvars:pairs = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5] (
             elementSize = 2

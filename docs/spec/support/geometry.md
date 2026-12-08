@@ -50,7 +50,8 @@ The primvars are those Hydra gives a mesh, after the source-info filter, so a pr
 - **Domains.** Vertex and varying values are on points, uniform values on faces, and faceVarying values on corners. A constant value is per drawn copy: an ID property on the copy's object, or an attribute of its instance when it is batched. Varying values on a subdivision surface are interpolated as vertex values, an inexact subdivision mapping.
 - **Indexing.** Blender has no indexed attributes, so an indexed primvar is expanded to its domain. The expansion is exact.
 - **Inheritance.** Only constant primvars inherit, as in USD. A prim's own value wins, then that of its nearest ancestor, through instance roots, as Hydra's flattening gives them.
-- **Sizes.** A non-constant primvar's value count, or its index count when indexed, matches its interpolation's element count, and every index is within its values. A constant primvar's array is its one value, of any length, and an indexed one's indices are within its values. A primvar that fails either check isn't transferred, and the rest of its mesh still is (`invalid-primvar`).
+- **Sizes.** A non-constant primvar's value count, or its index count when indexed, matches its interpolation's element count, and every index is within its values. A constant primvar's array is its one value, of any length, and an indexed one's indices are within its values. A non-constant primvar of an interpolation USD doesn't define has no element count, so it fails the first. A primvar that fails either check isn't transferred, and the rest of its mesh still is (`invalid-primvar`).
+- **No value.** A primvar with no value at the time code, as one authored only as time samples has at the default time code, or whose value is an empty array, isn't transferred, without a diagnostic. Hydra gives both as an empty array.
 - **Element size.** A primvar with an `elementSize` other than 1 isn't transferred (`unsupported-primvar`).
 - **Precision.** Double- and half-precision values become 32-bit floats, as Blender holds them, without a diagnostic. Integers outside 32 bits keep their low 32 bits (`narrowed-primvar`).
 - **Reserved names.** A name Blender gives a meaning of its own changes shading, creases, or seams, so a primvar with one isn't transferred (`untransferred-primvar`). The reserved names are:
@@ -111,7 +112,7 @@ No mesh fails a synchronization. A mesh that can't be drawn becomes a placeholde
 
 | Case | Outcome | Treatment | Code |
 |---|---|---|---|
-| Points missing, of a type other than `point3f[]`, or empty while faces have corners | placeholder | — | `invalid-mesh` |
+| Points missing, empty, or of a type other than `point3f[]`, which Hydra gives alike, as no points | placeholder | — | `invalid-mesh` |
 | A nonfinite point | placeholder | its usable bounds are its extent, when that is finite | `invalid-mesh` |
 | Topology USD rejects: a negative corner count, corner counts not summing to the number of indices, or an index below zero or not below the point count | placeholder | — | `invalid-mesh` |
 | More points or corners than Blender's 32-bit indices hold | placeholder | — | `invalid-mesh` |
@@ -167,7 +168,7 @@ A mesh's `subdivisionScheme`, whose fallback is `catmullClark`, makes it a subdi
 GeomSubsets of family `materialBind` assign a mesh's faces to material slots. M8 plans the slots, and M9 the materials bound to them.
 
 - **Assignment.** A face takes its subset's slot, and a face in none the mesh's own binding ([Representation Feasibility Cases](#representation-feasibility-cases)). Faces left out take their subsets' indices with them.
-- **Overlaps.** A face in several subsets takes the first's by name (`overlapping-subsets`).
+- **Overlaps.** A face in several subsets takes the first's by name (`overlapping-subsets`). A face a subset lists twice is in that subset once, so it overlaps nothing, though it breaks a `partition` or `nonOverlapping` family's type, as USD's family validation says.
 - **Element type.** A subset of elements other than faces is ignored (`unsupported-subset`).
 - **Invalid indices.** A subset with an index outside the mesh's faces is ignored (`invalid-subset`).
 - **Family type.** The family's type doesn't change the assignment. A family that breaks its type at the time code, such as a partition leaving faces unassigned, is reported (`invalid-subset`) and assigned as its subsets give.

@@ -2,7 +2,7 @@
 
 How M8 will plan validated meshes and primvars, draw them in Blender, share them by content, batch copies alike but for placement, refresh and cache them, and keep correspondence through batches, and the order of work. Requirements are in the [M8 milestone](../milestones/M08-geometry.md); where this plan and a requirement file disagree, the requirement file wins. Mechanisms named here are suggestions unless marked settled. Each phase gains a short decision log once work starts, in the style of the [M7 plan](M07-application.md).
 
-M8 delivers the matrix rows whose `delivery` is M8: DIAG-13, BIND-11, ROLE-04, ROLE-06, INSP-05, ICON-37, ICON-38, XFORM-07, XFORM-15, XFORM-16, GEOM-01 to GEOM-16, PVAR-01, PVAR-05 to PVAR-07, PVAR-11 to PVAR-47, MCLS-01 to MCLS-58, MCON-01 to MCON-11, CHG-33 to CHG-46, SHARE-01, AINT-01, and ABND-04 to ABND-06. It owns the DECISIONS.md rows "Primvar support matrix" and "UV-set names", M8's sharing criteria in "Geometry sharing", and the change matrix's rows for mesh content ([Owned by Later Milestones](../spec/change-matrix.md#owned-by-later-milestones)).
+M8 delivers the matrix rows whose `delivery` is M8: DIAG-13, BIND-11, ROLE-04, ROLE-06, INSP-05, ICON-37, ICON-38, XFORM-07, XFORM-15, XFORM-16, GEOM-01 to GEOM-16, PVAR-01, PVAR-05 to PVAR-07, PVAR-11 to PVAR-49, MCLS-01 to MCLS-59, MCON-01 to MCON-11, CHG-33 to CHG-46, SHARE-01, AINT-01, and ABND-04 to ABND-06. It owns the DECISIONS.md rows "Primvar support matrix" and "UV-set names", M8's sharing criteria in "Geometry sharing", and the change matrix's rows for mesh content ([Owned by Later Milestones](../spec/change-matrix.md#owned-by-later-milestones)).
 
 ## Starting point
 
@@ -151,7 +151,7 @@ Each phase ends with a review by the user before the next starts. Each phase lis
 
 #### Phase A log
 
-- **A2, the primvar support matrix** (with the user, 2026-11-21). [Rules for Every Primvar](../spec/support/geometry.md#rules-for-every-primvar) states what holds for every category: domains, indexing, inheritance, sizes, element size, precision, reserved and translated names, and the diagnostics, each code with one category and severity. [Primvar Categories](../spec/support/geometry.md#primvar-categories) decides each primvar by the first category that matches it. Rows PVAR-11 to PVAR-47 trace them, and DECISIONS.md "Primvar support matrix" is chosen.
+- **A2, the primvar support matrix** (with the user, 2026-11-21). [Rules for Every Primvar](../spec/support/geometry.md#rules-for-every-primvar) states what holds for every category: domains, indexing, inheritance, sizes, element size, precision, reserved and translated names, and the diagnostics, each code with one category and severity. [Primvar Categories](../spec/support/geometry.md#primvar-categories) decides each primvar by the first category that matches it. Rows PVAR-11 to PVAR-48 trace them, and DECISIONS.md "Primvar support matrix" is chosen.
   - **Where it follows the bridge:**
     - validation of counts and indices;
     - normals as `custom_normal` on their interpolation's domain, `primvars:normals` winning;

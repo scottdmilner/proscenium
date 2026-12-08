@@ -89,7 +89,7 @@ FIXTURES: tuple[Fixture, ...] = (
                 "rules",
                 SYNC,
                 Outcome.COMPLETED_WITH_ISSUES,
-                ("PVAR-16", "PVAR-17", "PVAR-18", "PVAR-19", "PVAR-20", "PVAR-21")
+                ("PVAR-16", "PVAR-17", "PVAR-18", "PVAR-19", "PVAR-20", "PVAR-21", "PVAR-49")
                 + tuple(f"PVAR-{n}" for n in range(23, 30)),
                 1,
             ),
@@ -127,12 +127,13 @@ FIXTURES: tuple[Fixture, ...] = (
                 ("GEOM-08", "MCLS-49", "MCLS-54", "MCLS-56"),
                 1,
             ),
-            # Overlaps, point subsets, out-of-range indices, and a partition leaving a face unassigned.
+            # Overlaps, a face one subset lists twice, point subsets, out-of-range indices, and a partition leaving a
+            # face unassigned.
             Case(
                 "problems",
                 SYNC,
                 Outcome.COMPLETED_WITH_ISSUES,
-                ("MCLS-29", "MCLS-30", "MCLS-31", "MCLS-51", "MCLS-52", "MCLS-53", "MCLS-55"),
+                ("MCLS-29", "MCLS-30", "MCLS-31", "MCLS-51", "MCLS-52", "MCLS-53", "MCLS-55", "MCLS-59"),
                 1,
             ),
             # A partition authored only as time samples, assigned at each time code without a diagnostic.
@@ -181,6 +182,16 @@ FIXTURES: tuple[Fixture, ...] = (
             # A mesh invalid from 10 to 20 is a box there and a mesh elsewhere, and at the default time code meshes
             # whose points or indices are only sampled are placeholders.
             Case("forms-over-time", Operation.CACHE, Outcome.COMPLETED_WITH_ISSUES, ("MCLS-05", "MCLS-07"), 1),
+            # A time change reaches what Hydra never flags as time-varying: an orientation, scheme, boundary rule, or
+            # crease invalid from 10 reports invalid-mesh-tags there, and a subset's indices invalid-subset; and a
+            # primvar authored only as time samples reports nothing at the default time code, having no value there.
+            Case(
+                "unflagged-fields",
+                Operation.CACHE,
+                Outcome.COMPLETED_WITH_ISSUES,
+                ("MCLS-20", "MCLS-53", "PVAR-48"),
+                1,
+            ),
             # Equal still meshes share; equal varying ones don't.
             Case("sharing", SYNC, SUCCESS, ("MCON-01", "MCON-11"), 1),
         ),

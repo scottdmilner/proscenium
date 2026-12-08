@@ -1,6 +1,6 @@
 #usda 1.0
 # F-GEOM-SUBSETS: a mesh per case of geometry.md's Face Subsets: materialBind families of each type, faces left
-# unassigned, overlapping subsets, subsets of points, out-of-range indices, another family, and a partition authored
+# unassigned, overlapping subsets, a face one subset lists twice, subsets of points, out-of-range indices, another family, and a partition authored
 # only as time samples, which UsdGeomSubset::ValidateFamily rejects though each sample is a partition.
 # fixtures/geometry/subsets.py states each mesh's material slots and each face's slot, and
 # tests/bpy_free/test_geom_subsets_fixture.py checks those against what this layer authors. Every mesh is the four quads
@@ -243,6 +243,42 @@ def Xform "World"
                 10: [3],
             }
             rel material:binding = </Materials/Blue>
+        }
+    }
+
+    # One subset lists face 0 twice, in a family of no authored type, unrestricted: face 0 is in that subset once, so
+    # it overlaps nothing, and ValidateFamily accepts the family.
+    def Mesh "RepeatedFace" (
+        inherits = </_Grid>
+    )
+    {
+        def GeomSubset "Bottom" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0, 0, 1]
+            rel material:binding = </Materials/Red>
+        }
+    }
+
+    # The same in a nonOverlapping family, whose type a repeated index breaks (invalid-subset), as ValidateFamily
+    # says; still no overlap.
+    def Mesh "RepeatedNonOverlapping" (
+        inherits = </_Grid>
+    )
+    {
+        uniform token subsetFamily:materialBind:familyType = "nonOverlapping"
+
+        def GeomSubset "Bottom" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0, 0, 1]
+            rel material:binding = </Materials/Red>
         }
     }
 }

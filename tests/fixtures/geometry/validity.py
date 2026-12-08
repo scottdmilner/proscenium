@@ -71,6 +71,7 @@ def mesh_validity(dest: Path) -> Generator[MeshValidityScene]:
         "WrappingCounts": MeshOutcome(box, invalid),
         "IndexOutOfRange": MeshOutcome(box, invalid),
         "NegativeIndex": MeshOutcome(box, invalid),
+        "InvertedExtent": MeshOutcome(marker, invalid),
         "ShortFaces": MeshOutcome(
             mesh,
             code_set("invalid-faces"),

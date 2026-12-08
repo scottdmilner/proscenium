@@ -50,9 +50,9 @@ def _type(primvar: UsdGeom.Primvar) -> tuple[str, bool]:
     return name.removesuffix("[]"), name.endswith("[]")
 
 
-def _element_count(interpolation: str) -> int:
-    """The element count of an interpolation on </_Grid>: 6 points, 2 faces, 8 corners."""
-    return {"vertex": 6, "varying": 6, "uniform": 2, "faceVarying": 8}[interpolation]
+def _element_count(interpolation: str) -> int | None:
+    """An interpolation's element count on </_Grid>: 6 points, 2 faces, 8 corners; none for one USD doesn't define."""
+    return {"vertex": 6, "varying": 6, "uniform": 2, "faceVarying": 8}.get(interpolation)
 
 
 def _sizes_valid(primvar: UsdGeom.Primvar) -> bool:
@@ -63,7 +63,10 @@ def _sizes_valid(primvar: UsdGeom.Primvar) -> bool:
     interpolation = primvar.GetInterpolation()
     if interpolation == UsdGeom.Tokens.constant:
         return True
-    return (len(indices) if indices is not None else count) == _element_count(interpolation) * primvar.GetElementSize()
+    elements = _element_count(interpolation)
+    if elements is None:
+        return False
+    return (len(indices) if indices is not None else count) == elements * primvar.GetElementSize()
 
 
 def _narrows(primvar: UsdGeom.Primvar) -> bool:

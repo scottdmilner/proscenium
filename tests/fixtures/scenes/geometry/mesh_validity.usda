@@ -122,6 +122,17 @@ def Xform "World"
         point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
     }
 
+    # An index out of range, with an authored extent whose minimum is past its maximum, as USD's empty range is: no
+    # usable bounds, so a marker.
+    def Mesh "InvertedExtent"
+    {
+        uniform token subdivisionScheme = "none"
+        float3[] extent = [(1, 1, 0), (0, 0, 0)]
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 3]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0)]
+    }
+
     # An invalid mesh in a prototype that two instances draw: two placeholder copies, one diagnostic for the prim.
     def Xform "InvalidInstanceA" (
         instanceable = true

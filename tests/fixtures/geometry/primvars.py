@@ -177,6 +177,7 @@ def primvar_matrix(dest: Path) -> Generator[PrimvarMatrixScene]:
                 "wrongSize": _not(invalid),
                 "badIndex": _not(invalid),
                 "shortIndices": _not(invalid),
+                "unknownInterpolation": _not(invalid),
                 "pairs": _not("unsupported-primvar"),
                 "sharp_face": _not(untransferred),
                 "proscenium_weight": _not(untransferred),

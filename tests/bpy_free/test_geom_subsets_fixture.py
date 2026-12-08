@@ -40,6 +40,8 @@ def _face_slots(mesh: UsdGeom.Mesh, time: float) -> tuple[tuple[str | None, ...]
         slots.append(subset.GetPrim().GetName())
         for index in indices:
             covered.append(index)
+            if face_slot[index] == len(slots) - 1:
+                continue  # listed twice in this subset: in it once, no overlap
             if face_slot[index] == 0:
                 face_slot[index] = len(slots) - 1
             else:
@@ -48,7 +50,7 @@ def _face_slots(mesh: UsdGeom.Mesh, time: float) -> tuple[tuple[str | None, ...]
     if family_type == UsdGeom.Tokens.partition and sorted(covered) != list(range(faces)):
         codes.add("invalid-subset")  # a partition leaving faces unassigned or covering one twice
     if family_type == UsdGeom.Tokens.nonOverlapping and len(covered) != len(set(covered)):
-        codes.add("invalid-subset")
+        codes.add("invalid-subset")  # overlapping subsets, or a face one subset lists twice
     return tuple(slots), tuple(face_slot), codes
 
 
@@ -74,3 +76,13 @@ def test_usd_rejects_the_time_sampled_partition(scene: geometry.GeomSubsetsScene
     mesh = UsdGeom.Imageable(scene.stage.GetPrimAtPath(f"{geometry.WORLD}/TimeSampledPartition"))
     valid, _ = UsdGeom.Subset.ValidateFamily(mesh, UsdGeom.Tokens.face, FAMILY)
     assert not valid
+
+
+def test_usd_judges_a_repeated_face_by_the_family_type(scene: geometry.GeomSubsetsScene) -> None:
+    # Why a face one subset lists twice isn't an overlap, though it breaks a nonOverlapping family (MCLS-59).
+    def valid(name: str) -> bool:
+        mesh = UsdGeom.Imageable(scene.stage.GetPrimAtPath(f"{geometry.WORLD}/{name}"))
+        return bool(UsdGeom.Subset.ValidateFamily(mesh, UsdGeom.Tokens.face, FAMILY)[0])
+
+    assert valid("RepeatedFace")
+    assert not valid("RepeatedNonOverlapping")

@@ -56,6 +56,8 @@ def geom_subsets(dest: Path) -> Generator[GeomSubsetsScene]:
         "PointSubset": still((None, "Faces"), (0, 0, 0, 1), "unsupported-subset"),
         "OutOfRange": still((None, "Valid"), (0, 1, 0, 0), "invalid-subset"),
         "OtherFamily": still((None,), (0, 0, 0, 0)),
+        "RepeatedFace": still((None, "Bottom"), (1, 1, 0, 0)),
+        "RepeatedNonOverlapping": still((None, "Bottom"), (1, 1, 0, 0), "invalid-subset"),
         "TimeSampledPartition": SubsetMesh(
             (None, "Bottom", "Top"), {0.0: (1, 1, 2, 2), 10.0: (1, 1, 1, 2)}, code_set()
         ),

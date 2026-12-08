@@ -1869,6 +1869,14 @@ requirements:
         quote: "A non-constant primvar's value count, or its index count when indexed, matches its interpolation's element count, and every index is within its values."
         fixtures: [F-PRIMVAR-MATRIX]
         oracle: "On F-PRIMVAR-MATRIX, Invalid's wrongSize, badIndex, and shortIndices aren't transferred, each with invalid-primvar."
+      - id: PVAR-49
+        quote: "A non-constant primvar of an interpolation USD doesn't define has no element count, so it fails the first."
+        fixtures: [F-PRIMVAR-MATRIX]
+        oracle: "On F-PRIMVAR-MATRIX, Invalid's unknownInterpolation, of interpolation bogus, isn't transferred, with invalid-primvar."
+      - id: PVAR-48
+        quote: "A primvar with no value at the time code, as one authored only as time samples has at the default time code, or whose value is an empty array, isn't transferred, without a diagnostic."
+        fixtures: [F-VARYING-MESH]
+        oracle: "On F-VARYING-MESH, VaryingNormals' normals and VaryingPrimvar's heat, authored only as time samples, report no invalid-primvar at the default time code."
       - id: PVAR-17
         quote: "A primvar with an elementSize other than 1 isn't transferred"
         fixtures: [F-PRIMVAR-MATRIX]
@@ -2035,7 +2043,7 @@ requirements:
     phase: 1
     rows:
       - id: MCLS-07
-        quote: "Points missing, of a type other than point3f[], or empty while faces have corners | placeholder"
+        quote: "Points missing, empty, or of a type other than point3f[], which Hydra gives alike, as no points | placeholder"
         fixtures: [F-MESH-VALIDITY, F-VARYING-MESH]
         oracle: "On F-MESH-VALIDITY, NoPoints and DoublePoints are boxes and EmptyPoints a marker, each with invalid-mesh; on F-VARYING-MESH, the meshes whose points are only sampled are markers at the default time code."
       - id: MCLS-08
@@ -2088,8 +2096,8 @@ requirements:
         oracle: "On F-MESH-VALIDITY, Holes' and SubdividedHoles' three faces are all drawn, proscenium_hole (False, True, False)."
       - id: MCLS-20
         quote: "A tag USD rejects"
-        fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
-        oracle: "On F-MESH-VALIDITY and F-SUBDIVISION, each mesh with a tag USD rejects is drawn without that kind of tag, as the generator gives."
+        fixtures: [F-MESH-VALIDITY, F-SUBDIVISION, F-VARYING-MESH]
+        oracle: "On F-MESH-VALIDITY and F-SUBDIVISION, each mesh with a tag USD rejects is drawn without that kind of tag, as the generator gives. On F-VARYING-MESH, VaryingOrientation, VaryingScheme, VaryingBoundary, and VaryingCreases report invalid-mesh-tags from 10 to 20, where a time sample makes a tag or token invalid, and not at 0 or 20."
       - id: MCLS-21
         quote: "every tag of that kind (holes, creases, or corners) is dropped, and a token takes its fallback"
         fixtures: [F-MESH-VALIDITY, F-SUBDIVISION]
@@ -2232,14 +2240,18 @@ requirements:
         quote: "A face in several subsets takes the first's by name (overlapping-subsets)."
         fixtures: [F-GEOM-SUBSETS]
         oracle: "On F-GEOM-SUBSETS, Overlapping's face 1, in Zeta and Alpha, takes Alpha's slot, though Zeta is authored first."
+      - id: MCLS-59
+        quote: "A face a subset lists twice is in that subset once, so it overlaps nothing, though it breaks a partition or nonOverlapping family's type"
+        fixtures: [F-GEOM-SUBSETS]
+        oracle: "On F-GEOM-SUBSETS, RepeatedFace, whose one subset lists face 0 twice in an unrestricted family, reports nothing, and RepeatedNonOverlapping, the same in a nonOverlapping family, reports invalid-subset and no overlapping-subsets."
       - id: MCLS-52
         quote: "A subset of elements other than faces is ignored (unsupported-subset)."
         fixtures: [F-GEOM-SUBSETS]
         oracle: "On F-GEOM-SUBSETS, PointSubset's point subset gives no slot, and its face subset's face takes its own."
       - id: MCLS-53
         quote: "A subset with an index outside the mesh's faces is ignored (invalid-subset)."
-        fixtures: [F-GEOM-SUBSETS]
-        oracle: "On F-GEOM-SUBSETS, OutOfRange's Broken subset gives no slot, and Valid's face 1 takes its own."
+        fixtures: [F-GEOM-SUBSETS, F-VARYING-MESH]
+        oracle: "On F-GEOM-SUBSETS, OutOfRange's Broken subset gives no slot, and Valid's face 1 takes its own. On F-VARYING-MESH, VaryingSubset's subset, of face 5 of two from 10, reports invalid-subset from 10 to 20, and not at 0 or 20."
       - id: MCLS-54
         quote: "The family's type doesn't change the assignment."
         fixtures: [F-GEOM-SUBSETS]

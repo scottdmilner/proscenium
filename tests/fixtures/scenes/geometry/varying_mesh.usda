@@ -4,8 +4,11 @@
 # one at 0 again; a mesh valid at 0 is invalid from 10 to 20; and two meshes equal at every time code still don't share,
 # since a varying mesh shares only among its own prim's copies, while two equal still meshes do. At the default time
 # code, where an attribute authored only as time samples has no value, the meshes whose points or indices are only
-# sampled are placeholders. fixtures/geometry/varying.py states how each mesh varies, its form at each time code, and
-# which meshes share, and tests/bpy_free/test_varying_mesh_fixture.py checks those against what this layer authors.
+# sampled are placeholders. Six more meshes each vary a field Hydra never flags as time-varying: orientation, scheme, a
+# boundary rule, creases, doubleSided, and a subset's indices. Each is valid at 0, invalid at 10 where invalidity is
+# possible, so a time change shows in its diagnostics, and valid with another value at 20. fixtures/geometry/varying.py
+# states how each mesh varies, its form and codes at each time code, and which meshes share, and
+# tests/bpy_free/test_varying_mesh_fixture.py checks those against what this layer authors.
 (
     defaultPrim = "World"
     startTimeCode = 0
@@ -48,6 +51,9 @@ def Xform "World"
             20: [0, 1, 2, 3],
         }
         point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        float[] primvars:cornerValue (
+            interpolation = "faceVarying"
+        )
         float[] primvars:cornerValue.timeSamples = {
             0: [0, 1, 2, 3],
             10: [0, 1, 2, 0, 2, 3],
@@ -168,5 +174,108 @@ def Xform "World"
         int[] faceVertexCounts = [3]
         int[] faceVertexIndices = [0, 1, 2]
         point3f[] points = [(0, 0, 0), (3, 0, 0), (3, 3, 0)]
+    }
+
+    # --- Fields Hydra never flags as time-varying, each on two quads: valid at 0, invalid at 10, valid again at 20. ---
+
+    # Right-handed at 0, an unknown token at 10 (invalid-mesh-tags, so right-handed), left-handed at 20.
+    def Mesh "VaryingOrientation"
+    {
+        uniform token subdivisionScheme = "none"
+        uniform token orientation.timeSamples = {
+            0: "rightHanded",
+            10: "sideways",
+            20: "leftHanded",
+        }
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)]
+    }
+
+    # Catmull-Clark at 0, an unknown scheme at 10 (invalid-mesh-tags, so Catmull-Clark), bilinear at 20.
+    def Mesh "VaryingScheme"
+    {
+        uniform token subdivisionScheme.timeSamples = {
+            0: "catmullClark",
+            10: "smoothest",
+            20: "bilinear",
+        }
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)]
+    }
+
+    # edgeAndCorner at 0, an unknown rule at 10 (invalid-mesh-tags, so edgeAndCorner), edgeOnly at 20.
+    def Mesh "VaryingBoundary"
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        token interpolateBoundary.timeSamples = {
+            0: "edgeAndCorner",
+            10: "everywhere",
+            20: "edgeOnly",
+        }
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)]
+    }
+
+    # A crease along points 0 and 1 at 0, one to point 9 of six at 10 (invalid-mesh-tags, so no crease), and one along
+    # points 1 and 2 at 20. Its lengths and sharpnesses are sampled too, so at the default time code it has no crease
+    # at all, rather than lengths covering no indices.
+    def Mesh "VaryingCreases"
+    {
+        uniform token subdivisionScheme = "catmullClark"
+        int[] creaseIndices.timeSamples = {
+            0: [0, 1],
+            10: [0, 9],
+            20: [1, 2],
+        }
+        int[] creaseLengths.timeSamples = {
+            0: [2],
+            10: [2],
+            20: [2],
+        }
+        float[] creaseSharpnesses.timeSamples = {
+            0: [2],
+            10: [2],
+            20: [2],
+        }
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)]
+    }
+
+    # Single-sided at 0 and 20 and double-sided at 10, which has no invalid value and no diagnostic.
+    def Mesh "VaryingSidedness"
+    {
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided.timeSamples = {
+            0: 0,
+            10: 1,
+            20: 0,
+        }
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)]
+    }
+
+    # A materialBind subset of face 0 at 0, of face 5 of two at 10 (invalid-subset, so ignored), and of face 1 at 20.
+    def Mesh "VaryingSubset"
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 4, 3, 1, 2, 5, 4]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)]
+
+        def GeomSubset "Changing"
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices.timeSamples = {
+                0: [0],
+                10: [5],
+                20: [1],
+            }
+        }
     }
 }
