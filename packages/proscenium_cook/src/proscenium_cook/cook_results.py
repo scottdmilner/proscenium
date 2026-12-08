@@ -29,7 +29,7 @@ class NodeDiagnostic:
     severity: Severity
     code: DiagnosticCode
     message: str
-    source_path: str | None = None  # None when the problem concerns no path
+    source_path: str | None = None  # the path in the tree's layer it concerns; None for none
 
 
 @dataclass(frozen=True)

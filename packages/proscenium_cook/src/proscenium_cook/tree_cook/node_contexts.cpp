@@ -203,12 +203,13 @@ void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const 
   kept = fields;
   kept.exists = kept.isAttribute = true;
   // Only the last writer is kept, and an earlier node of the chain whose default opinion this replaces warns, so a
-  // value it shows isn't lost silently. A Template's is where the zone starts, replaced without a warning.
+  // value it shows isn't lost silently. A Template's is where the zone starts, replaced without a warning. The warning
+  // has no source path, as attributePath is the zone's, not the tree's, so the message names it.
   EditAuthor& author = zone_.edits.defaultOpinions[attributePath];
   if (author.kind == EditKind::kAuthored && !author.nodeId.empty() && author.nodeId != NodeId()) {
     Diagnostics().AddNode(
         author.nodeId, Severity::kWarning, DiagnosticCode::kReplacedEdit,
-        "the default opinion of " + attributePath.GetString() + " is replaced by \"" + NodeId() + "\"", attributePath);
+        "the default opinion of " + attributePath.GetString() + " is replaced by \"" + NodeId() + "\"");
   }
   author = {NodeId()};
 }

@@ -106,7 +106,7 @@ class NodeContext {
     return node_.spec->GetPath().AppendProperty(attributeName);
   }
 
-  // Reports a problem on the node; sourcePath is the path in the authored layer it concerns, if it has one.
+  // Reports a problem on the node; sourcePath is the path in the tree's layer it concerns, if it has one.
   void ReportError(DiagnosticCode code, std::string message, PXR_NS::SdfPath sourcePath = {}) const {
     diagnostics_.AddNode(node_.id, Severity::kError, code, std::move(message), std::move(sourcePath));
   }

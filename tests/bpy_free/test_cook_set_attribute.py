@@ -236,6 +236,8 @@ def test_replaced_default_opinion_warns_its_node_but_not_the_templates(tmp_path:
     diagnostic = _only(result, "SetSize")
     assert (diagnostic.severity, diagnostic.code) == (WARNING, DiagnosticCode.REPLACED_EDIT)
     assert '"SetSizeAgain"' in diagnostic.message
+    # /World/Props.size is a path on the zone's stage, not the tree's layer, so the message names it.
+    assert diagnostic.source_path is None
     # SetSize replaced the Template's size, which warns no one.
     assert _codes(result, "Zone") == []
     assert _codes(result, "SetSizeAgain") == []

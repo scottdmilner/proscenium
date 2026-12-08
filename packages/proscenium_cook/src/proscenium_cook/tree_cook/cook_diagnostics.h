@@ -24,7 +24,7 @@ struct NodeDiagnostic {
   Severity severity = Severity::kError;
   DiagnosticCode code;
   std::string message;
-  PXR_NS::SdfPath sourcePath;  // the path in the layer it concerns; empty for none
+  PXR_NS::SdfPath sourcePath;  // the path in the tree's layer it concerns; empty for none
 };
 
 // A cook's diagnostics: the tree's, and each node's, by node ID.
