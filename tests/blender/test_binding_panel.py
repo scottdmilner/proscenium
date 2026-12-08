@@ -139,7 +139,7 @@ def test_the_button_synchronizes_and_pushes_no_step_of_its_own(bindings: Binding
         with pytest.raises(RuntimeError, match="No stage is attached"):  # a script sees the error report raised
             bpy.ops.proscenium.synchronize(binding_id=handle.binding_id)  # ty: ignore[missing-attribute]
         assert handle.attach(scene.stage).state is not ResultState.FATAL_FAILURE
-        assert bpy.ops.proscenium.synchronize(binding_id=handle.binding_id)  # ty: ignore[missing-attribute] == {"FINISHED"}
+        assert bpy.ops.proscenium.synchronize(binding_id=handle.binding_id) == {"FINISHED"}  # ty: ignore[missing-attribute]
         assert [s.published for s in bindings.binding_statuses(_scene())] == [True]
 
 
