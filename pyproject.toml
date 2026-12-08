@@ -19,19 +19,19 @@ build = [
     "filelock>=3.20",  # concurrent native builds share the Blender headers safely (tools/build/native_build.py)
     "hatchling>=1.27",  # builds proscenium_sync's wheel in this environment (tools/build/build_extension.py)
     "ninja>=1.13.2",
-    "packaging>=26.3",
+    "packaging>=26.4",
 ]
 stubs = [
     "fake-bpy-module-5-2>=20260730",
-    "types-pyyaml>=6.0.12.20260906",
+    "types-pyyaml>=6.0.12.20261206",
     "types-usd>=24.5.2",
 ]
 lint = [
-    "clang-format>=23.1.3",  # clang-format and clang-tidy check the C++ (pre-commit)
+    "clang-format>=23.1.5",  # clang-format and clang-tidy check the C++ (pre-commit)
     "clang-tidy>=22.1.8",
-    "import-linter[ui]>=2.16",  # ui: `import-linter explore` (the import graph in a browser)
-    "pre-commit>=4.6.2",
-    "ruff>=0.16.10",
+    "import-linter[ui]>=2.17",  # ui: `import-linter explore` (the import graph in a browser)
+    "pre-commit>=4.7.0",
+    "ruff>=0.17.6",
     "ty>=1.3.0",
     { include-group = "stubs" },
 ]
@@ -40,10 +40,10 @@ test = [
     "bpy-site-packages",
     "filelock>=3.20",  # parallel test workers build the Hydra bridge once (tests/isolated/conftest.py)
     "psutil>=7.2.2",
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
     "pytest-xdist>=3.8.0",
     "python-dotenv>=1.2.4",
-    "pyyaml>=6.0.3",
+    "pyyaml>=6.0.4",
 ]
 # Only for remaking the scene graph widget's row icon masks (tools/row_icon_masks.py), with `dev`:
 # `uv run --group icons python tools/row_icon_masks.py`. resvg_py's wheels hold resvg, a self-contained renderer,
