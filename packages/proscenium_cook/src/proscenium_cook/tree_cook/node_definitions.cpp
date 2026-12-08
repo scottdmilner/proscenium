@@ -153,6 +153,7 @@ AttributeDefinition ReadAttributeDefinition(const SdfAttributeSpecHandle& attrib
   attributeDefinition.mutePassThrough = TfToken(ReadString(customData, "mutePassThrough", where, problems));
   attributeDefinition.takesEditableLayer = ReadFlag(customData, "takesEditableLayer", where, problems);
   attributeDefinition.closedMenu = ReadFlag(customData, "closedMenu", where, problems);
+  attributeDefinition.filePath = ReadFlag(customData, "filePath", where, problems);
   attributeDefinition.usedWhen = ReadTokenArrays(customData, "usedWhen", where, problems);
   if (attributeDefinition.multiInput &&
       (role != AttributeRole::kInput || attributeDefinition.kind != SocketKind::kLayer)) {
@@ -167,6 +168,10 @@ AttributeDefinition ReadAttributeDefinition(const SdfAttributeSpecHandle& attrib
   if (attributeDefinition.takesEditableLayer &&
       (role != AttributeRole::kInput || attributeDefinition.kind != SocketKind::kLayer)) {
     problems.push_back(where + ": only a Layer input also takes an Editable Layer");
+  }
+  if (attributeDefinition.filePath &&
+      (role != AttributeRole::kProperty || attributeDefinition.valueType != SdfValueTypeNames->String)) {
+    problems.push_back(where + ": only a string property names a file");
   }
   if (attributeDefinition.closedMenu && attributeDefinition.allowedTokens.empty()) {
     problems.push_back(where + ": only a menu is closed");

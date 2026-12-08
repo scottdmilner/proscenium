@@ -22,6 +22,8 @@
     - mutePassThrough, on an output: the input whose value a muted node passes through it.
     - takesEditableLayer: true for a Layer input that also takes an Editable Layer link, partway down a chain: the
       Viewer's.
+    - filePath: true for a string property that names a file, such as Layer from File's Path, which a front end
+      edits as one: with a file browser, and `//` relative to the .blend.
     - closedMenu: true for a menu USD takes no other value for, such as a specifier: a token outside it is an error,
       where another menu's is a warning.
     - usedWhen, on an input other than an Editable Layer: a dictionary of token arrays, each keyed by a menu property,
@@ -101,6 +103,9 @@ class "LayerFromFile" (
 {
     int node:version = 1
     string props:path = "" (
+        customData = {
+            bool filePath = 1
+        }
         doc = "The file to read, `//` relative to the .blend."
     )
     opaque outputs:layer (

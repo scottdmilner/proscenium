@@ -100,6 +100,8 @@ def test_definitions_without_implementations_are_refused(tmp_path: Path) -> None
         ("ZonePartnerSameEdge", "must be the zone's other end, naming this type as its partner"),
         ("EditableLayerOutputTaken", "only a Layer input also takes an Editable Layer"),
         ("ClosedMenuWithoutItems", "only a menu is closed"),
+        ("FilePathToken", "only a string property names a file"),
+        ("FilePathInput", "only a string property names a file"),
         ("DynamicTypeFlag", "customData dynamicType must be a string"),
         ("DynamicTypeOnSocket", "only a value is dynamically typed"),
         ("DynamicTypeWithoutMenu", "dynamicType names no closed token menu among its properties"),

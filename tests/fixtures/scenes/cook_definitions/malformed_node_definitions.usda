@@ -203,6 +203,27 @@ class "ClosedMenuWithoutItems"
     )
 }
 
+# A file path on a token property, and on a string input, whose value a link may give.
+class "FilePathToken"
+{
+    int node:version = 1
+    token props:file = "" (
+        customData = {
+            bool filePath = 1
+        }
+    )
+}
+
+class "FilePathInput"
+{
+    int node:version = 1
+    string inputs:file = "" (
+        customData = {
+            bool filePath = 1
+        }
+    )
+}
+
 # A dynamically typed value's: dynamicType as a flag rather than its type property's name; on a socket that isn't a
 # value; naming no property; naming an open menu; a menu with a type no socket carries, an array; a value defined
 # with another type than its type property's default names; an asset default, which the tree authors as a string; and

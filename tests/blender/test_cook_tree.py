@@ -211,6 +211,18 @@ def test_layer_from_file_reads_its_path(extension: ModuleType, tmp_path: Path) -
     assert stage.GetPrimAtPath("/Chair/Seat").GetTypeName() == "Cube"  # chair.usda's own prims
 
 
+def test_only_a_property_its_definition_marks_as_a_file_is_edited_as_one(extension: ModuleType) -> None:
+    # Layer from File's Path, which its definition's filePath marks; not Set Attribute's Name, nor another string.
+    del extension
+    file_paths = [
+        (node_type.cook_definition.type_name, prop.identifier)
+        for node_type in cook_node_types.node_types()
+        for prop in node_type.bl_rna.properties
+        if prop.type == "STRING" and prop.subtype == "FILE_PATH"
+    ]
+    assert file_paths == [("LayerFromFile", "prop_path")]
+
+
 def test_relative_path_in_an_unsaved_file_is_reported(extension: ModuleType) -> None:
     del extension
     tree = _tree()

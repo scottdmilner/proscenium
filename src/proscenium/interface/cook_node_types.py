@@ -69,6 +69,7 @@ class CookAttribute:
     socket_kind: str | None  # Layer, EditableLayer, File, Prim, Prims, or None for a value
     allowed_tokens: tuple[str, ...]
     is_multi_input: bool
+    is_file_path: bool  # a string property naming a file, edited with a file browser and `//`
     doc: str
     type_property: str | None  # a dynamically typed value's type property, such as props:type
 
@@ -471,6 +472,7 @@ def _read_attribute(attribute: Sdf.AttributeSpec) -> CookAttribute:
         socket_kind=custom.get("socket"),
         allowed_tokens=tuple(attribute.allowedTokens) if attribute.HasInfo("allowedTokens") else (),
         is_multi_input=bool(custom.get("multiInput", False)),
+        is_file_path=bool(custom.get("filePath", False)),
         doc=attribute.documentation,
         type_property=custom.get("dynamicType"),
     )
@@ -563,9 +565,7 @@ def _node_property(attribute: CookAttribute, update: Any = None) -> Any:
             common["update"] = update
         return bpy.props.EnumProperty(items=items, default=str(default), **common)
     if type_name in ("string", "token"):
-        # A string property with no socket kind is a Path property (docs/phase3/node-tree.md "The tree as plain data").
-        is_path = type_name == "string" and attribute.socket_kind is None
-        return _string_property(file_path=is_path, default=str(default or ""), **common)
+        return _string_property(file_path=attribute.is_file_path, default=str(default or ""), **common)
     if type_name == "bool":
         return bpy.props.BoolProperty(default=bool(default), **common)
     if type_name == "int":

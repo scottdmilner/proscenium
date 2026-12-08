@@ -41,6 +41,7 @@ struct AttributeDefinition {
   bool takesEditableLayer = false;     // a Layer input that also takes an Editable Layer link: the Viewer's
   bool closedMenu = false;             // a menu USD takes no other value for: a token outside it is an error
   bool optional = false;               // unauthored unless set: read as an AuthoredField
+  bool filePath = false;               // a string property naming a file, which a front end edits as one
   PXR_NS::TfToken mutePassThrough;     // for an output: the input a muted node passes through it; empty for none
   // A dynamically typed value's type property, such as props:type, whose token names its socket type; empty for a
   // fixed type. A node reads the value as a VtValue.
