@@ -18,6 +18,7 @@
 #include <variant>
 #include <vector>
 
+#include "authoring_context.h"
 #include "edit_table.h"
 #include "layer_copies.h"
 #include "node_graph.h"

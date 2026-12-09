@@ -12,7 +12,7 @@
 #include <optional>
 #include <string>
 
-#include "node_contexts.h"
+#include "authoring_context.h"
 #include "nodes/new_layer_zone_begin_attributes.h"
 #include "nodes/new_layer_zone_end_attributes.h"
 

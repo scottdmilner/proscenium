@@ -10,7 +10,7 @@
 
 #include <string>
 
-#include "node_contexts.h"
+#include "authoring_context.h"
 #include "nodes/set_attribute_attributes.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
@@ -92,7 +92,7 @@ void AuthorSetAttribute(AuthoringContext& context) {
   // Two passes, so the node's edits are one change, which the stage composes once rather than once per prim. The first
   // reads each matched prim's attribute and checks it against Type, in TypeFits, and only reads. The second authors
   // those that passed; its own reads, in SetDefaultOpinion and BlockDefaultOpinion, get what the context kept from the
-  // first, without a read of the stage, which would close the zone's change block (node_contexts.h ReadProperty).
+  // first, without a read of the stage, which would close the zone's change block (authoring_context.h ReadProperty).
   SdfPathVector editable;
   VtDictionary attributeTypes;
   for (const SdfPath& prim : context.MatchPrims(inputs.prims, TfToken(SetAttributeInputs::kPrims))) {

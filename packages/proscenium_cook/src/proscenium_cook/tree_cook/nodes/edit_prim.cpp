@@ -10,7 +10,7 @@
 
 #include <string>
 
-#include "node_contexts.h"
+#include "authoring_context.h"
 #include "nodes/edit_prim_attributes.h"
 #include "nodes/prim_metadata.h"
 

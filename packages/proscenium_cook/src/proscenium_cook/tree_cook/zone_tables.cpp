@@ -44,7 +44,8 @@ void RecordTemplate(const SdfLayerHandle& layer, const std::string& beginId, Edi
         if (prim->HasInfo(field)) editTable[FieldKey(path, field)] = begin;
       }
       // Each item in any of its apiSchemas' lists, a delete's too, and an add's or reorder's, USD's older forms.
-      // Held by its TfType, since a list op Sdf made fails IsHolding in the module (node_contexts.cpp EditApiSchemas).
+      // Held by its TfType, since a list op Sdf made fails IsHolding in the module (authoring_context.cpp
+      // EditApiSchemas).
       static const TfToken kApiSchemas("apiSchemas");
       const VtValue apiSchemas = prim->GetInfo(kApiSchemas);
       if (apiSchemas.GetType() == TfType::Find<SdfTokenListOp>()) {
