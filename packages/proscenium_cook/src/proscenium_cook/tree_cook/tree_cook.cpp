@@ -26,6 +26,7 @@
 #include "task_graph.h"
 #include "tree_reading.h"
 #include "zone_chains.h"
+#include "zone_scratch_layer.h"
 #include "zone_stage.h"
 #include "zone_tables.h"
 
@@ -369,16 +370,14 @@ class CookPass {
     const TreeNode& begin = tree_.nodes[zone.begin];
     const SdfLayerRefPtr scratch = SdfLayer::CreateAnonymous();
     ZoneStage stage(scratch);  // opens the zone's change block
-    WriteTable writeTable;
-    EditTable editTable;
-    ZoneWork work{scratch, stage, editTable, writeTable, zoneFiles_[zoneIndex], nodeReportData};
+    ZoneScratchLayer scratchLayer(scratch, stage, zoneFiles_[zoneIndex], diagnostics_);
+    ZoneWork work{stage, scratchLayer, nodeReportData};
 
     // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the
     // begin.
     std::optional<std::size_t> stoppedAt;
     if (std::optional<WriteTable> started = Begin(zone.begin, scratch)) {
-      writeTable = std::move(*started);
-      RecordTemplate(scratch, begin.id, editTable);
+      scratchLayer.RecordTemplate(std::move(*started), begin.id);
       CopyForViewers(zone.begin, scratch);
     } else {
       stoppedAt = zone.begin;
@@ -428,9 +427,9 @@ class CookPass {
     // 4. The tables describe the layer as it was last committed, so they're kept beside it, and the begin reports them
     // (zone_tables.h).
     auto& keptWrites = CacheOf(zone.begin).Get<WriteTable>("writeTable");
-    keptWrites = std::move(writeTable);
+    keptWrites = scratchLayer.Writes();
     auto& keptEdits = CacheOf(zone.begin).Get<EditTable>("editTable");
-    keptEdits = std::move(editTable);
+    keptEdits = scratchLayer.Edits();
     auto& keptReads = CacheOf(zone.begin).Get<ReadTable>("readTable");
     keptReads = stage.Reads();
     VtDictionary reportData = ZoneReportData(keptWrites, keptEdits, keptReads);

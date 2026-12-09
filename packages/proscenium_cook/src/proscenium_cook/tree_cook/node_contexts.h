@@ -34,6 +34,7 @@
 #include "node_input_reader.h"
 #include "node_roles.h"
 #include "tree_reading.h"
+#include "zone_scratch_layer.h"
 #include "zone_stage.h"
 
 namespace proscenium {
@@ -158,14 +159,11 @@ struct PrimMetadataEdits {
   std::optional<bool> instanceable;
 };
 
-// What a zone's task authors into and reads, which its chain's nodes and its end reach through their context: its
-// scratch layer and its stage, its tables, and the file its begin saves it to.
+// What a zone's task reads and authors into, which its chain's nodes and its end reach through their context: its
+// stage, its scratch layer, and their own report data.
 struct ZoneWork {
-  PXR_NS::SdfLayerHandle layer;  // the scratch layer
   ZoneStage& stage;
-  EditTable& edits;
-  WriteTable& writes;
-  std::string file;  // as USD's resolver identifies it; empty for none
+  ZoneScratchLayer& layer;
   // Each chain node's and the end's own report data, by node ID, which the cook's result gets once the zone's task
   // ends, however it ends, so a node that ran reports it even when a later node stops the chain.
   std::map<std::string, PXR_NS::VtDictionary>& reportData;
@@ -173,8 +171,9 @@ struct ZoneWork {
 
 // One step of a zone's chain, which runs inside its zone's task, or a zone's end finishing it. It reads the zone's
 // stage only through the recording reader (zone_stage.h), and authors into the zone's scratch layer only through this
-// context, which records each write in the zone's edit table, so recorded reads and provenance are complete because
-// of the interface (docs/phase3/node-tree.md "Provenance").
+// context, each write through the layer's recording writer (zone_scratch_layer.h), which records it in the zone's edit
+// table, so recorded reads and provenance are complete because of the interface (docs/phase3/node-tree.md
+// "Provenance").
 class AuthoringContext final : public NodeContext {
  public:
   AuthoringContext(const TreeNode& node, const NodeInputReader& inputs, NodeCache& cache, CookDiagnostics& diagnostics,
@@ -212,8 +211,8 @@ class AuthoringContext final : public NodeContext {
   // What the zone's stage holds at a property's path, as the chain has left it, recorded as a read. The context keeps
   // what it reads, and gives a path it has read again what it kept, updated by this node's own default opinions, so a
   // node that reads all its paths before it authors any authors them as one change: only a read of the stage closes
-  // the zone's change block (zone_stage.h). A prim spec this node creates or retypes forgets them, since its type
-  // gives its properties.
+  // the zone's change block (zone_stage.h). Any write of this node's but one to a property's own fields forgets them,
+  // since a prim's type name and applied schemas give its properties.
   [[nodiscard]] PropertyFacts ReadProperty(const PXR_NS::SdfPath& propertyPath) const;
 
   // Authors a prim spec at path, with its specifier and type name, recorded as this node's, and an over for each
@@ -262,32 +261,24 @@ class AuthoringContext final : public NodeContext {
   [[nodiscard]] OpinionResult BlockDefaultOpinion(const PXR_NS::SdfPath& attributePath);
 
   // Authors one of the layer's metadata fields, such as defaultPrim, recorded as this node's. A field the layer doesn't
-  // take is a Tf error, the node's own.
+  // take is a Tf error, the node's own. An earlier node of the chain whose field this replaces warns that it's
+  // replaced.
   void SetLayerMetadata(const PXR_NS::TfToken& field, const PXR_NS::VtValue& value);
 
  private:
-  // The prim spec at path, made as an over when the layer lacks it, with an over for each ancestor it lacks, each
-  // recorded as this node's for a missing ancestor; null when Sdf refuses it, with its Tf error the node's own.
-  PXR_NS::SdfPrimSpecHandle EnsurePrimSpec(const PXR_NS::SdfPath& path);
+  // Makes one of this node's writes to the layer, the item at key, through the layer's recording writer
+  // (ZoneScratchLayer::AuthorEdit), which records it; what names the item for a replaced node's warning. A write to
+  // anything but a property's own fields forgets the property facts ReadProperty keeps. Returns whether it was
+  // recorded.
+  bool AuthorEdit(const EditKey& key, const std::string& what, const std::function<void()>& author);
 
   // Authors value, already of the attribute's type, as its default opinion, as SetDefaultOpinion describes.
   void AuthorDefaultOpinion(const PXR_NS::SdfPath& attributePath, const PropertyFacts& fields,
                             const PXR_NS::VtValue& value);
 
-  // The prim spec at path, as EnsurePrimSpec makes it, recorded as this node's when the layer had none.
-  PXR_NS::SdfPrimSpecHandle EditedPrimSpec(const PXR_NS::SdfPath& path);
-
   // Edits the item in the apiSchemas of the prim spec at path, applying or removing it, as ApplyApiSchema and
   // RemoveApiSchema describe; false for a removal it refuses.
   bool EditApiSchemas(const PXR_NS::SdfPath& path, const PXR_NS::TfToken& item, bool apply);
-
-  // Records this node as author's entry's last writer, warning the node it replaces, if an earlier node of the chain
-  // wrote it: what replaces names the entry, such as "the kind of /World/Chair". A Template's entry is where the zone
-  // starts, replaced without a warning.
-  void Replace(EditAuthor& author, const std::string& what);
-
-  // The path as the layer holds it: a relative path anchored to the zone's file, recorded in the write table.
-  std::string AnchoredAssetPath(const std::string& typed);
 
   ZoneWork& zone_;
   mutable std::map<PXR_NS::SdfPath, PropertyFacts> properties_;  // what ReadProperty has read, kept up to date

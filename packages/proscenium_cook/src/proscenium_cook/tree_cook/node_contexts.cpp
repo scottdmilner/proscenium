@@ -1,12 +1,9 @@
 #include "node_contexts.h"
 
 #include <pxr/base/tf/diagnostic.h>
-#include <pxr/base/tf/errorMark.h>
 #include <pxr/base/tf/pathUtils.h>
 #include <pxr/base/tf/stringUtils.h>
 #include <pxr/base/tf/type.h>
-#include <pxr/usd/ar/resolvedPath.h>
-#include <pxr/usd/ar/resolver.h>
 #include <pxr/usd/sdf/assetPath.h>
 #include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/listOp.h>
@@ -94,35 +91,24 @@ std::optional<std::string> NodeContext::ExpandPath(const std::string& path, cons
 }
 
 bool AuthoringContext::HasPrimSpec(const SdfPath& path) const {
-  return static_cast<bool>(zone_.layer->GetPrimAtPath(path));
+  return static_cast<bool>(zone_.layer.FindPrimSpec(path));
 }
 
 std::optional<SdfSpecifier> AuthoringContext::PrimSpecifier(const SdfPath& path) const {
-  const SdfPrimSpecHandle prim = zone_.layer->GetPrimAtPath(path);
+  const SdfPrimSpecHandle prim = zone_.layer.FindPrimSpec(path);
   if (!prim) return std::nullopt;
   return prim->GetSpecifier();
 }
 
 const EditAuthor* AuthoringContext::PrimSpecAuthor(const SdfPath& path) const {
-  const auto found = zone_.edits.find(SpecKey(path));
-  return found == zone_.edits.end() ? nullptr : &found->second;
+  return zone_.layer.AuthorOf(SpecKey(path));
 }
 
-SdfPrimSpecHandle AuthoringContext::EnsurePrimSpec(const SdfPath& path) {
-  zone_.stage.OpenChangeBlock();  // a read may have closed it
-  // Each missing prim, root first, becomes an over, as SdfCreatePrimInLayer makes it, and is this node's.
-  SdfPathVector missing;
-  for (SdfPath prim = path; prim.IsPrimPath() && !HasPrimSpec(prim); prim = prim.GetParentPath()) {
-    missing.push_back(prim);
-  }
-  const SdfPrimSpecHandle prim = SdfCreatePrimInLayer(zone_.layer, path);
-  // Each one it made is recorded, even when it fails partway, so every spec the layer holds has its entry.
-  for (const SdfPath& made : missing) {
-    if (!HasPrimSpec(made)) continue;
-    zone_.edits[SpecKey(made)] = {NodeId(), EditKind::kMissingAncestor};
-    zone_.edits[FieldKey(made, SdfFieldKeys->Specifier)] = {NodeId(), EditKind::kMissingAncestor};
-  }
-  return prim;
+bool AuthoringContext::AuthorEdit(const EditKey& key, const std::string& what, const std::function<void()>& author) {
+  // What a prim's properties are may follow from any field of the prim or the layer, as its built-in ones do from its
+  // type name and its applied schemas, so only a write to a property's own fields leaves the kept facts standing.
+  if (!key.path.IsPropertyPath()) properties_.clear();
+  return zone_.layer.AuthorEdit(key, what, NodeId(), author);
 }
 
 SdfPathVector AuthoringContext::MatchPrims(const SdfPathExpression& expression, const TfToken& attributeName) const {
@@ -163,50 +149,33 @@ PropertyFacts AuthoringContext::ReadProperty(const SdfPath& propertyPath) const 
 }
 
 void AuthoringContext::CreatePrimSpec(const SdfPath& path, SdfSpecifier specifier, const TfToken& typeName) {
-  const SdfPrimSpecHandle prim = EnsurePrimSpec(path);
+  const SdfPrimSpecHandle prim = zone_.layer.EnsurePrimSpec(path, NodeId());
   if (!prim) return;  // its Tf error is the node's
-  // A new type name may give the prim other built-in properties.
-  properties_.clear();
-  prim->SetSpecifier(specifier);
-  Replace(zone_.edits[FieldKey(path, SdfFieldKeys->Specifier)], "the specifier of " + path.GetString());
+  // An over an earlier node made for a missing ancestor becomes this node's.
+  zone_.layer.RecordEdit(SpecKey(path), "the prim spec at " + path.GetString(), NodeId());
+  AuthorEdit(FieldKey(path, SdfFieldKeys->Specifier), "the specifier of " + path.GetString(),
+             [&] { prim->SetSpecifier(specifier); });
   // The spec takes the type name given, so an implicit over it takes that an earlier node gave a type keeps none when
   // the type name is empty, which replaces that node's. The over's other metadata and its properties stay.
+  const EditKey typeNameKey = FieldKey(path, SdfFieldKeys->TypeName);
+  const std::string what = "the type name of " + path.GetString();
   if (!typeName.IsEmpty()) {
-    prim->SetTypeName(typeName.GetString());
-    Replace(zone_.edits[FieldKey(path, SdfFieldKeys->TypeName)], "the type name of " + path.GetString());
+    AuthorEdit(typeNameKey, what, [&] { prim->SetTypeName(typeName.GetString()); });
   } else if (prim->HasInfo(SdfFieldKeys->TypeName)) {
-    prim->ClearInfo(SdfFieldKeys->TypeName);
-    const EditKey key = FieldKey(path, SdfFieldKeys->TypeName);
-    Replace(zone_.edits[key], "the type name of " + path.GetString());
-    zone_.edits.erase(key);
+    zone_.layer.AuthorClear(typeNameKey, what, NodeId(), [&] { prim->ClearInfo(SdfFieldKeys->TypeName); });
   }
-  zone_.edits[SpecKey(path)] = {NodeId()};
-}
-
-SdfPrimSpecHandle AuthoringContext::EditedPrimSpec(const SdfPath& path) {
-  // A prim the layer has no spec for gets an over, the node's own, as an existing prim's edit in a stronger layer does.
-  const bool hadPrimSpec = HasPrimSpec(path);
-  const SdfPrimSpecHandle prim = EnsurePrimSpec(path);
-  if (prim && !hadPrimSpec) zone_.edits[SpecKey(path)] = {NodeId()};
-  return prim;
 }
 
 void AuthoringContext::SetPrimMetadata(const SdfPath& path, const PrimMetadataEdits& edits) {
-  const SdfPrimSpecHandle prim = EditedPrimSpec(path);
+  const SdfPrimSpecHandle prim = zone_.layer.EnsurePrimSpec(path, NodeId());
   if (!prim) return;  // its Tf error is the node's
   // Sdf's typed setters, so a specifier's value is made inside usd_ms (AGENTS.md "Values the module shares with USD").
   // A value Sdf refuses posts a Tf error, which stays posted as the node's own, and isn't recorded.
-  const auto set = [&](const TfToken& field, const std::string& name, const auto& setter) {
-    const TfErrorMark mark;
-    setter();
-    if (mark.IsClean()) Replace(zone_.edits[FieldKey(path, field)], "the " + name + " of " + path.GetString());
+  const auto set = [&](const TfToken& field, const std::string& name, const std::function<void()>& setter) {
+    AuthorEdit(FieldKey(path, field), "the " + name + " of " + path.GetString(), setter);
   };
-  if (edits.specifier) {
-    set(SdfFieldKeys->Specifier, "specifier", [&] { prim->SetSpecifier(*edits.specifier); });
-  }
+  if (edits.specifier) set(SdfFieldKeys->Specifier, "specifier", [&] { prim->SetSpecifier(*edits.specifier); });
   if (edits.typeName) {
-    // A new type name may give the prim other built-in properties.
-    properties_.clear();
     set(SdfFieldKeys->TypeName, "type name", [&] { prim->SetTypeName(edits.typeName->GetString()); });
   }
   if (edits.active) set(SdfFieldKeys->Active, "active", [&] { prim->SetActive(*edits.active); });
@@ -228,14 +197,14 @@ bool AuthoringContext::EditApiSchemas(const SdfPath& path, const TfToken& item, 
   static const TfToken kApiSchemas("apiSchemas");
   // A removal from a list op with add or reorder items, USD's older forms, is refused, as RemoveAppliedSchema refuses
   // it, before any spec is made: those items would still apply what it deletes.
-  if (const SdfPrimSpecHandle existing = zone_.layer->GetPrimAtPath(path); existing && !apply) {
+  if (const SdfPrimSpecHandle existing = zone_.layer.FindPrimSpec(path); existing && !apply) {
     const VtValue authored = existing->GetInfo(kApiSchemas);
     if (authored.GetType() == TfType::Find<SdfTokenListOp>()) {
       const auto& listOp = authored.UncheckedGet<SdfTokenListOp>();
       if (!listOp.GetAddedItems().empty() || !listOp.GetOrderedItems().empty()) return false;
     }
   }
-  const SdfPrimSpecHandle prim = EditedPrimSpec(path);
+  const SdfPrimSpecHandle prim = zone_.layer.EnsurePrimSpec(path, NodeId());
   if (!prim) return true;  // its Tf error is the node's
   // A list op is a value Sdf refuses when the module makes it, as it does a value block (AGENTS.md "Values the module
   // shares with USD"), so the edit is made in place in one usd_ms made: the spec's own, or, unauthored, the schema's
@@ -259,8 +228,6 @@ bool AuthoringContext::EditApiSchemas(const SdfPath& path, const TfToken& item, 
     return apply ? listed : !listed && has(before.GetDeletedItems());
   }();
   if (unchanged) return true;
-  // An applied schema gives the prim its built-in properties, as a type name does.
-  properties_.clear();
   const auto added = [&](TfTokenVector items) {
     if (!has(items)) items.push_back(item);
     return items;
@@ -280,24 +247,10 @@ bool AuthoringContext::EditApiSchemas(const SdfPath& path, const TfToken& item, 
       listOp.SetDeletedItems(added(listOp.GetDeletedItems()));
     }
   });
-  const TfErrorMark mark;
-  prim->SetInfo(kApiSchemas, value);
-  if (mark.IsClean()) {
-    Replace(zone_.edits[ListItemKey(path, kApiSchemas, item.GetString())],
-            item.GetString() + " in the apiSchemas of " + path.GetString());
-  }
+  AuthorEdit(ListItemKey(path, kApiSchemas, item.GetString()),
+             item.GetString() + " in the apiSchemas of " + path.GetString(),
+             [&] { prim->SetInfo(kApiSchemas, value); });
   return true;
-}
-
-void AuthoringContext::Replace(EditAuthor& author, const std::string& what) {
-  // Only the last writer is kept, and an earlier node of the chain whose entry this replaces warns, so an edit it shows
-  // isn't lost silently. The warning has no source path, as what it names is the zone's, not the tree's, so the
-  // message names it.
-  if (author.kind == EditKind::kAuthored && !author.nodeId.empty() && author.nodeId != NodeId()) {
-    Diagnostics().AddNode(author.nodeId, Severity::kWarning, DiagnosticCode::kReplacedEdit,
-                          what + " is replaced by \"" + NodeId() + "\"");
-  }
-  author = {NodeId()};
 }
 
 OpinionResult AuthoringContext::SetDefaultOpinion(const SdfPath& attributePath, const SdfValueTypeName& type,
@@ -310,7 +263,8 @@ OpinionResult AuthoringContext::SetDefaultOpinion(const SdfPath& attributePath, 
   if (authored.IsEmpty()) return OpinionResult::kNoConversion;
   // An asset path typed relative is anchored, so the zone's stage resolves it from the zone's file.
   if (authored.IsHolding<SdfAssetPath>()) {
-    authored = VtValue(SdfAssetPath(AnchoredAssetPath(authored.UncheckedGet<SdfAssetPath>().GetAssetPath())));
+    authored =
+        VtValue(SdfAssetPath(zone_.layer.AnchoredAssetPath(authored.UncheckedGet<SdfAssetPath>().GetAssetPath())));
   }
   AuthorDefaultOpinion(attributePath, fields, authored);
   return OpinionResult::kAuthored;
@@ -327,49 +281,42 @@ OpinionResult AuthoringContext::BlockDefaultOpinion(const SdfPath& attributePath
 
 void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const PropertyFacts& fields,
                                             const VtValue& value) {
-  const SdfPrimSpecHandle prim = EditedPrimSpec(attributePath.GetPrimPath());
+  const SdfPrimSpecHandle prim = zone_.layer.EnsurePrimSpec(attributePath.GetPrimPath(), NodeId());
   if (!prim) return;  // its Tf error is the node's
-  // A new spec takes the fields given, the stage's or a new attribute's.
-  SdfAttributeSpecHandle attribute = zone_.layer->GetAttributeAtPath(attributePath);
-  if (!attribute) {
-    attribute =
-        SdfAttributeSpec::New(prim, attributePath.GetName(), fields.typeName, fields.variability, fields.custom);
-    if (!attribute) return;  // its Tf error is the node's
-  } else if (attribute->GetTypeName() != fields.typeName) {
-    // The layer's spec has the stage's type, as the stage's root layer, except for a schema's attribute, whose type is
-    // its schema's whatever a spec authors, such as a Template's float radius on a Sphere. That spec takes the stage's
-    // type, so value, of the stage's type, isn't narrowed to the spec's. Its variability stays as authored: USD
-    // composes the schema's whatever the spec says, and no value depends on it.
-    attribute->SetField(SdfFieldKeys->TypeName, VtValue(fields.typeName.GetAsToken()));
-  }
-  attribute->SetDefaultValue(value);
-  // The spec's own time samples are stronger than its default at every numeric time, so a default under them would
-  // have no effect there; clearing them makes value hold at every time, as it does over a weaker layer's samples.
-  if (attribute->HasInfo(SdfFieldKeys->TimeSamples)) attribute->ClearInfo(SdfFieldKeys->TimeSamples);
+  const bool authored = AuthorEdit(
+      FieldKey(attributePath, SdfFieldKeys->Default), "the default opinion of " + attributePath.GetString(), [&] {
+        // A new spec takes the fields given, the stage's or a new attribute's.
+        SdfAttributeSpecHandle attribute = prim->GetLayer()->GetAttributeAtPath(attributePath);
+        if (!attribute) {
+          attribute =
+              SdfAttributeSpec::New(prim, attributePath.GetName(), fields.typeName, fields.variability, fields.custom);
+          if (!attribute) return;  // its Tf error is the node's
+        } else if (attribute->GetTypeName() != fields.typeName) {
+          // The layer's spec has the stage's type, as the stage's root layer, except for a schema's attribute, whose
+          // type is its schema's whatever a spec authors, such as a Template's float radius on a Sphere. That spec
+          // takes the stage's type, so value, of the stage's type, isn't narrowed to the spec's. Its variability stays
+          // as authored: USD composes the schema's whatever the spec says, and no value depends on it.
+          attribute->SetField(SdfFieldKeys->TypeName, VtValue(fields.typeName.GetAsToken()));
+        }
+        attribute->SetDefaultValue(value);
+        // The spec's own time samples are stronger than its default at every numeric time, so a default under them
+        // would have no effect there; clearing them makes value hold at every time, as it does over a weaker layer's
+        // samples.
+        if (attribute->HasInfo(SdfFieldKeys->TimeSamples)) attribute->ClearInfo(SdfFieldKeys->TimeSamples);
+      });
+  if (!authored) return;
   // Update what ReadProperty keeps for this path to the attribute just authored, so reading it again returns what the
   // stage would, without a read that closes the change block.
   PropertyFacts& kept = properties_[attributePath];
   kept = fields;
   kept.exists = kept.isAttribute = true;
-  Replace(zone_.edits[FieldKey(attributePath, SdfFieldKeys->Default)],
-          "the default opinion of " + attributePath.GetString());
-}
-
-std::string AuthoringContext::AnchoredAssetPath(const std::string& typed) {
-  // A zone with no file has nothing to anchor to, and an absolute path or a resolver's identifier stays as typed. A
-  // bare path is anchored only when a file beside the zone's has its name, as the resolver anchors a search path.
-  if (zone_.file.empty() || typed.empty() || !TfIsRelativePath(typed)) return typed;
-  std::string anchored = ArGetResolver().CreateIdentifier(typed, ArResolvedPath(zone_.file));
-  if (anchored != typed) zone_.writes[anchored] = typed;
-  return anchored;
 }
 
 void AuthoringContext::SetLayerMetadata(const TfToken& field, const VtValue& value) {
-  zone_.stage.OpenChangeBlock();  // a read may have closed it
   // A field Sdf refuses posts a Tf error, which stays posted as the node's own, and isn't recorded.
-  const TfErrorMark mark;
-  zone_.layer->SetField(SdfPath::AbsoluteRootPath(), field, value);
-  if (mark.IsClean()) zone_.edits[FieldKey(SdfPath::AbsoluteRootPath(), field)] = {NodeId()};
+  const SdfLayerHandle& layer = zone_.layer.Layer();
+  AuthorEdit(FieldKey(SdfPath::AbsoluteRootPath(), field), "the layer's " + field.GetString(),
+             [&] { layer->SetField(SdfPath::AbsoluteRootPath(), field, value); });
 }
 
 }  // namespace proscenium
