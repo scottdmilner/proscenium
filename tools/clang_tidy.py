@@ -9,17 +9,15 @@ clang-tidy parses each source with the flags and Blender headers that build uses
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import native_build
 from blender_deps import Platform, current_platform
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 # The sources where the analyzer's undefined-return check reports inside USD's boost.python, on calls to
 # bp::extract<T>(...)(): it can't see the registered converter fill the value they return. The report lands in USD's
@@ -35,8 +33,13 @@ WITHOUT_UNDEF_RETURN = "--checks=-clang-analyzer-core.uninitialized.UndefReturn"
 
 
 def _sources(module: native_build.NativeModule) -> list[Path]:
-    """The project's C++ sources: top level and one directory down (the bridge's src/, the planner's inspection/)."""
-    return sorted([*module.source_dir.glob("*.cpp"), *module.source_dir.glob("*/*.cpp")])
+    """The sources the project's build compiles, from the compile_commands.json that configuring it writes.
+
+    These are the sources clang-tidy has flags for, at any depth, so a source added in a new subdirectory is checked
+    without a change here.
+    """
+    entries = json.loads((module.cmake_dir / "compile_commands.json").read_text())
+    return sorted({(Path(entry["directory"]) / entry["file"]).resolve() for entry in entries})
 
 
 def main() -> int:

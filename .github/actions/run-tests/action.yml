@@ -1,0 +1,56 @@
+name: Run the tests
+description: >
+  Set up uv and the Blender binary, build the extension, run every test layer, and upload the extension zip. Needs
+  actions/checkout first. The compiled modules come from a build job's artifact, if one is named, or are built here.
+
+inputs:
+  prebuilt:
+    description: >
+      Name of a build job's artifact holding the planner, the cook, and the Hydra bridge, already built (build-linux's
+      on Linux). Empty (the default) builds them here, after the blender-deps cache.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        enable-cache: true
+    - uses: ./.github/actions/setup-blender  # binary smoke tests in tests/isolated, and its windowed tests
+      with:
+        window: "true"
+    - shell: bash
+      run: uv sync --locked
+
+    - uses: ./.github/actions/blender-deps
+      if: inputs.prebuilt == ''
+    - uses: actions/download-artifact@v4
+      if: inputs.prebuilt != ''
+      with:
+        name: ${{ inputs.prebuilt }}
+    # The tests use the artifact's bridge; without one, tests/isolated/conftest.py builds it.
+    - if: inputs.prebuilt != ''
+      shell: bash
+      run: echo "PROSCENIUM_HYDRA_BRIDGE=build/hydra-bridge" >> "$GITHUB_ENV"
+
+    # Before the tests: it syncs src/proscenium/wheels (gitignored) from uv.lock and builds the planner and the cook
+    # (keeping the artifact's, whose build records are current), which the extension test's read-only build
+    # (--check mode) needs.
+    - name: Build extension
+      shell: bash
+      run: uv run python tools/build/build_extension.py
+
+    - name: Tests
+      shell: bash
+      env:
+        PROSCENIUM_REQUIRE_BLENDER: "1"  # fail, rather than skip, binary tests without a binary
+      # On Linux, under a virtual display, where the windowed tests' Blender windows open. In the runner's temporary
+      # dir, whose path is short enough for Windows' path limit.
+      run: >
+        ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24"' || '' }}
+        uv run pytest -n auto --basetemp="${{ runner.temp }}/pytest"
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: extension-${{ runner.os }}-${{ runner.arch }}
+        path: dist/*.zip
