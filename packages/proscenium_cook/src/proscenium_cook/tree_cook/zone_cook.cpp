@@ -30,15 +30,16 @@ ZoneCook::ZoneCook(NodeRunner& runner, const std::vector<Zone>& zones, const Coo
       result_(result),
       zoneFiles_(zones.size()) {}
 
-// Each zone's layer, made before any task runs and kept in its begin's cache, so it lasts while the begin keeps its
-// ID and type, and a stage composing it keeps composing it across cooks.
+// Each zone's state, kept in its begin's cache, so it lasts while the begin keeps its ID and type, whether or not a
+// cook runs the zone's task, and a stage composing its layer keeps composing it across cooks.
 void ZoneCook::MakeZoneLayers() {
-  for (std::size_t index = 0; index < zones_.size(); ++index) {
-    const std::size_t begin = zones_[index].begin;
-    auto& layer = runner_.CacheOf(begin).Get<SdfLayerRefPtr>("layer");
-    if (!layer) layer = SdfLayer::CreateAnonymous(PrimNameFromNodeId(tree_.nodes[begin].id));
-    zoneLayers_.emplace_back(layer);
-    zoneOfLayer_.emplace(layer->GetIdentifier(), index);
+  for (const Zone& zone : zones_) {
+    const TreeNode& begin = tree_.nodes[zone.begin];
+    auto& state = runner_.CacheOf(zone.begin).Get<ZoneState>("zone");
+    if (!state.layer) state.layer = SdfLayer::CreateAnonymous(PrimNameFromNodeId(begin.id));
+    state.beginId = begin.id;
+    zoneStates_.push_back(&state);
+    layers_.AddZone(state);
   }
 }
 
@@ -80,6 +81,7 @@ void ZoneCook::CookZone(std::size_t zoneIndex) {
 void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary>& nodeReportData) {
   const Zone& zone = zones_[zoneIndex];
   const TreeNode& begin = tree_.nodes[zone.begin];
+  ZoneState& state = *zoneStates_[zoneIndex];
   const SdfLayerRefPtr scratch = SdfLayer::CreateAnonymous();
   ZoneStage stage(scratch);  // opens the zone's change block
   ZoneScratchLayer scratchLayer(scratch, stage, zoneFiles_[zoneIndex], diagnostics_);
@@ -130,21 +132,18 @@ void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary
     stage.OpenChangeBlock();  // a read may have closed it
     if (diagnostics_.HasError(end.id)) return;
   }
-  const SdfLayerHandle& layer = zoneLayers_[zoneIndex];
+  const SdfLayerHandle layer = state.layer;
   runner_.Call(endIndex, [&](const TreeInputReader&) {
     layer->TransferContent(scratch);
     if (role.outputs != nullptr) runner_.OutputsOf(endIndex) = role.outputs(layer);
   });
 
-  // 4. The tables describe the layer as it was last committed, so they're kept beside it, and the begin reports them
-  // (zone_tables.h).
-  auto& keptWrites = runner_.CacheOf(zone.begin).Get<WriteTable>("writeTable");
-  keptWrites = scratchLayer.Writes();
-  auto& keptEdits = runner_.CacheOf(zone.begin).Get<EditTable>("editTable");
-  keptEdits = scratchLayer.Edits();
-  auto& keptReads = runner_.CacheOf(zone.begin).Get<ReadTable>("readTable");
-  keptReads = stage.Reads();
-  VtDictionary reportData = ZoneReportData(keptWrites, keptEdits, keptReads);
+  // 4. The tables describe the layer as it was last committed, so they're kept beside it in the zone's state, and the
+  // begin reports them (zone_tables.h).
+  state.writes = scratchLayer.Writes();
+  state.edits = scratchLayer.Edits();
+  state.reads = stage.Reads();
+  VtDictionary reportData = ZoneReportData(state.writes, state.edits, state.reads);
   if (!reportData.empty()) result_.nodeReports[begin.id].reportData = std::move(reportData);
 }
 
@@ -209,12 +208,10 @@ std::optional<WriteTable> ZoneCook::StartZone(std::size_t beginIndex, const SdfL
   runner_.Call(beginIndex, [&](const TreeInputReader&) { table = CopyLayer(source, scratch); });
 
   // 3. A source that is another zone's layer is anonymous, so the copy anchors nothing: that zone already anchored
-  // its paths when it copied its own Template, and recorded them in its write table, kept in its begin's cache since
-  // its task ran first. Those entries carry over, or Write would leave the copied paths absolute.
-  const auto zone = zoneOfLayer_.find(source->GetIdentifier());
-  if (zone != zoneOfLayer_.end()) {
-    const auto& sourceTable = runner_.CacheOf(zones_[zone->second].begin).Get<WriteTable>("writeTable");
-    table.insert(sourceTable.begin(), sourceTable.end());
+  // its paths when it copied its own Template, and recorded them in its write table, kept in its state since its task
+  // ran first. Those entries carry over, or Write would leave the copied paths absolute.
+  if (const std::optional<ZoneLayer> zone = layers_.Find(source); zone && zone->kind == ZoneLayerKind::kZoneLayer) {
+    table.insert(zone->zone.writes.begin(), zone->zone.writes.end());
   }
   return table;
 }

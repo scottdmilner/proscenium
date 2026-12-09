@@ -1,0 +1,57 @@
+// What the cook knows about one zone, kept in its begin's cache (docs/phase3/node-tree.md "Cooking the layers"): its
+// layer, and what describes the layer as its task last committed it, which lasts while the begin keeps its ID and type,
+// whether or not a cook runs the zone's task; and LayerRegistry, which maps the layers zones give out back to them.
+#pragma once
+
+#include <pxr/pxr.h>
+#include <pxr/usd/sdf/layer.h>
+
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <string>
+
+#include "edit_table.h"
+#include "layer_copies.h"
+#include "zone_stage.h"
+
+namespace proscenium {
+
+// One zone, by its begin. Its layer, made once, keeps its identifier across cooks, so a stage composing it keeps
+// composing it. The tables describe the layer as last committed: all empty before the zone commits.
+struct ZoneState {
+  PXR_NS::SdfLayerRefPtr layer;
+  std::string beginId;
+  WriteTable writes;
+  EditTable edits;
+  ReadTable reads;
+};
+
+// Which of a zone's layers a layer is.
+enum class ZoneLayerKind : std::uint8_t {
+  kZoneLayer,  // the zone's layer, which its end gives out
+};
+
+// A layer a zone gives out, as LayerRegistry finds it, with what describes its content.
+struct ZoneLayer {
+  const ZoneState& zone;
+  ZoneLayerKind kind;
+  const EditTable& edits;  // who authored what the layer holds
+};
+
+// The layers this cook's zones give out, by identifier, each mapped back to its zone: the one lookup the cook and the
+// node contexts use to ask whose a layer is, read-only to the contexts. It holds pointers into the begins' caches,
+// which outlive the cook.
+class LayerRegistry {
+ public:
+  // Registers a zone's layer.
+  void AddZone(const ZoneState& zone) { byIdentifier_[zone.layer->GetIdentifier()] = &zone; }
+
+  // The zone layer is, if a zone of this cook gives it out; nothing for any other layer, such as a Layer from File's.
+  [[nodiscard]] std::optional<ZoneLayer> Find(const PXR_NS::SdfLayerHandle& layer) const;
+
+ private:
+  std::map<std::string, const ZoneState*> byIdentifier_;
+};
+
+}  // namespace proscenium

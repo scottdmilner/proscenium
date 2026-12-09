@@ -19,6 +19,7 @@
 #include "tree_cook.h"
 #include "tree_reading.h"
 #include "zone_chains.h"
+#include "zone_state.h"
 
 namespace proscenium {
 
@@ -30,7 +31,7 @@ class ZoneCook {
   ZoneCook(NodeRunner& runner, const std::vector<Zone>& zones, const CookDiagnostics& held,
            const std::vector<bool>& viewed, CookResult& result);
 
-  // Makes each zone's layer, before any task runs.
+  // Makes each zone's layer, if its begin's cache has none, and registers each zone's state, before any task runs.
   void MakeZoneLayers();
 
   // Sets the file a zone's begin saves it to, as USD's resolver identifies it, which the zone's authoring anchors typed
@@ -56,9 +57,9 @@ class ZoneCook {
   const CookDiagnostics& held_;
   const std::vector<bool>& viewed_;
   CookResult& result_;
-  std::vector<PXR_NS::SdfLayerHandle> zoneLayers_;  // by zone index, from MakeZoneLayers
-  std::map<std::string, std::size_t> zoneOfLayer_;  // zone index by its layer's identifier
-  std::vector<std::string> zoneFiles_;              // by zone index: the file it saves to, or empty
+  std::vector<ZoneState*> zoneStates_;  // by zone index, each in its begin's cache, from MakeZoneLayers
+  std::vector<std::string> zoneFiles_;  // by zone index: the file it saves to, or empty
+  LayerRegistry layers_;                // each zone's layer, mapped back to its zone (zone_state.h)
 };
 
 }  // namespace proscenium

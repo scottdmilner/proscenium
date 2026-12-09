@@ -95,6 +95,7 @@ Python_add_library(_cook MODULE WITH_SOABI
   zone_cook.cpp
   zone_scratch_layer.cpp
   zone_stage.cpp
+  zone_state.cpp
   zone_tables.cpp
 )
 proscenium_compile_settings(_cook)
