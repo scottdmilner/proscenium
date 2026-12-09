@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from pxr import Sdf, Usd
+from pxr import Ar, Sdf, Usd
 
 import proscenium_cook
 from fixtures.scenes import Scene, copy_scene
@@ -249,7 +249,10 @@ def test_replaced_default_opinion_warns_its_node_but_not_the_templates(tmp_path:
 def test_typed_asset_paths_anchor_to_the_zones_file(tmp_path: Path) -> None:
     result = _cook(tmp_path, "set_attributes.usda")
     layer = result.stage_outputs["Out"].GetRootLayer()
-    texture, chair = str(tmp_path / "textures" / "wood.png"), str(tmp_path / "chair.usda")
+    # As USD's resolver identifies each file, with / on Windows too.
+    resolver = Ar.GetResolver()
+    texture = resolver.CreateIdentifier(str(tmp_path / "textures" / "wood.png"))
+    chair = resolver.CreateIdentifier(str(tmp_path / "chair.usda"))
     # ./ always anchors; a bare path anchors only when a file beside the zone's has its name.
     assert _attribute(layer, "/World/Props.texture").default == Sdf.AssetPath(texture)
     assert _attribute(layer, "/World/Props.file").default == Sdf.AssetPath(chair)
