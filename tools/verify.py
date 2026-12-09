@@ -8,7 +8,8 @@ pre-commit's --all-files checks only the files Git tracks, so this names the unt
 file (a hook fixed it), the hooks run again, up to MAX_PASSES times, until a pass changes nothing: pre-commit notices
 the changes only to tracked files, by Git's diff, so this compares the working tree's content (tree_id) instead. Each
 pass prints only its failing hooks and their output. The tests run through `uv run`, which first builds the compiled
-modules if their sources changed.
+modules if their sources changed, and print without pytest's progress lines. The last line says whether it passed, for a
+reader that sees only the output's tail (`| tail` keeps tail's exit status, not this one's).
 """
 
 from __future__ import annotations
@@ -27,6 +28,9 @@ MAX_PASSES = 3
 # pre-commit's line for a hook that passed or had nothing to check, as `ruff format.....Passed`, and ruff's for each
 # batch of files it passed.
 QUIET_LINE = re.compile(r"(Passed|Skipped)$|^All checks passed!$")
+# pytest's progress line, a character a test (`.`, `s`, `F`...) and the percentage done, as `..s.F  [ 42%]`. -rfE lists
+# the failures and errors again at the end.
+PROGRESS_LINE = re.compile(r"^[.sxXFE]+\s*\[\s*\d+%\]\s*$")
 
 
 def main() -> int:
@@ -38,11 +42,9 @@ def main() -> int:
     # Each line as it's printed, even into a file or pipe, so a reader of a long run's output sees how far it got.
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(line_buffering=True)
-    if not run_hooks():
-        return 1
-    if args.tests and not run_tests(args.pytest_args):
-        return 1
-    return 0
+    failed = "hooks" if not run_hooks() else "tests" if args.tests and not run_tests(args.pytest_args) else None
+    print(f"verify: failed ({failed})" if failed else "verify: passed")
+    return 1 if failed else 0
 
 
 def run_hooks() -> bool:
@@ -79,8 +81,13 @@ def run_hooks() -> bool:
 def run_tests(pytest_args: list[str]) -> bool:
     """Run the suite through uv run, which syncs the compiled modules first; whether it passed."""
     command = ["uv", "run", "pytest", "-n", "auto", "-q", "--no-header", "-rfE", *pytest_args]
-    print("tests:", " ".join(command[2:]), flush=True)
-    return subprocess.run(command, cwd=ROOT, check=False).returncode == 0
+    print("tests:", " ".join(command[2:]))
+    with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as tests:
+        assert tests.stdout is not None
+        for line in tests.stdout:
+            if not PROGRESS_LINE.match(line):
+                print(line, end="")
+    return tests.returncode == 0
 
 
 def checked_files() -> list[str]:
