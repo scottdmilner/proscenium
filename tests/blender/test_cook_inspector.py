@@ -1,4 +1,4 @@
-"""The temporary UI's cook inspector: the last cook's Viewer stage in the scene graph and property viewer widgets.
+"""The extension's UI cook inspector: the last cook's Viewer stage in the scene graph and property viewer widgets.
 
 The widgets' own tests cover what they draw; these cover what the inspector hosts. Each test cooks a tree built through
 bpy as a user would, then reads the views, and the header draws into a recording layout

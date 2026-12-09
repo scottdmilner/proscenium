@@ -14,7 +14,7 @@ Don't read `docs/archive/` unless the user asks for it. It holds superseded docu
 
 Each directory's README says what it holds.
 
-- [`src/proscenium/`](src/proscenium/README.md): the extension: its manifest, its registration, and the temporary UI.
+- [`src/proscenium/`](src/proscenium/README.md): the extension: its manifest, its registration, and its UI.
 - [`packages/`](packages/README.md): the workspace's library packages, which the extension's zip bundles as wheels.
   - [`proscenium_sync`](packages/proscenium_sync/src/proscenium_sync/README.md): the synchronizer, with its API and the planner (C++).
   - [`proscenium_ui`](packages/proscenium_ui/src/proscenium_ui/README.md): the widgets.

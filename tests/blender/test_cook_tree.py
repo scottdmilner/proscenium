@@ -1,4 +1,4 @@
-"""The temporary UI's cook tree: node types from the definitions, the tree's layer, and its cook (cook-module plan).
+"""The extension's UI cook tree: node types from the definitions, the tree's layer, and its cook (cook-module plan).
 
 Each test builds a tree through bpy as a user would, then reads the layer it writes or the stages its cook returns.
 Expected values come from how the test built its tree and from the note's tree format (docs/phase3/node-tree.md "The

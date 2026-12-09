@@ -1,4 +1,4 @@
-"""Registration of the temporary UI: its scene properties, classes, tool, subscriptions, node tree, and menu entries.
+"""Registration of the extension's UI: its scene properties, classes, tool, subscriptions, node tree, and menu entries.
 
 proscenium.addon registers it after the synchronizer. It registers proscenium_ui's widgets once, and each inspector,
 the source inspector and the cook inspector, adds and removes its own views, independently of the other. After a file

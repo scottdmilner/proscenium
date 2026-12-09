@@ -1,6 +1,6 @@
 # Stage Output bindings: plan
 
-This plan makes the temporary UI's cook tree give each Stage Output node a binding of its own. Each cook attaches the node's stage to that binding and synchronizes it, so the tree shows in the 3D View as any caller's stage does. [node-tree.md](../phase3/node-tree.md#stage-outputs-and-the-viewer) designs this. The front end maps each Stage Output to its binding, so the plain-data tree holds no binding identifiers, and it hands the binding the stage as a caller-supplied source ([Source Stages](../spec/source-access.md#source-stages)).
+This plan makes the cook tree of the extension's UI give each Stage Output node a binding of its own. Each cook attaches the node's stage to that binding and synchronizes it, so the tree shows in the 3D View as any caller's stage does. [node-tree.md](../phase3/node-tree.md#stage-outputs-and-the-viewer) designs this. The front end maps each Stage Output to its binding, so the plain-data tree holds no binding identifiers, and it hands the binding the stage as a caller-supplied source ([Source Stages](../spec/source-access.md#source-stages)).
 
 The plan needs one addition to the synchronizer: the spec's **Remove binding** operation ([Ownership and Lifecycle](../spec/lifecycle.md#ownership-and-lifecycle), OWN-14; API-08), which M11 delivers. This plan brings its API call forward. Everything else uses `proscenium_sync`'s public API as it is: `create_binding`, `attach`, `set_settings`, `synchronize`, `release`, `in_scene` and `binding_statuses`.
 

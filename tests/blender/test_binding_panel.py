@@ -1,4 +1,4 @@
-"""The temporary UI's binding panel: the scene's bindings, their states, and their buttons (M7 plan, F2).
+"""The binding panel of the extension's UI: the scene's bindings, their states, and their buttons (M7 plan, F2).
 
 The panel's draw function draws into a recording layout (support/recording_layout.py); its operators are called as
 Blender calls them. Expected states come from what each test did to its bindings.

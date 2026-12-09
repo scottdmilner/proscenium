@@ -1,4 +1,4 @@
-"""The temporary UI's cook into bindings: each Stage Output's stage handed to a binding of its own and synchronized.
+"""The extension's UI cooking into bindings: each Stage Output's stage handed to a binding of its own, synchronized.
 
 Each test builds a tree through bpy as a user would, cooks it as the Cook operator does (cook_panel.cook_tree, then
 cook_bindings.synchronize_stage_outputs and remove_unnamed_bindings), and reads the scene's bindings and their

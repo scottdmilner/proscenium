@@ -27,7 +27,7 @@ The planner and the synchronizer stay one package. The display plan is the appli
 |---|---|---|---|
 | `proscenium_sync` | The bindings' code, the synchronization transaction, the display component of interaction, the API, and the planner | `pxr`, `bpy` | One per platform: it holds the planner's compiled module |
 | `proscenium_ui` | The widgets and their models: everything in `ui/` now | `pxr`, `bpy`, `numpy` | Pure Python |
-| `proscenium` (the extension) | The manifest, registration, and the temporary UI | Both packages above | None: it is the zip |
+| `proscenium` (the extension) | The manifest, registration, and the extension's UI | Both packages above | None: it is the zip |
 
 Neither library package imports the other. The cook, when it becomes product code, is a package of its own, `proscenium_cook`, with its own compiled module, for the reason above.
 
@@ -96,7 +96,7 @@ tests/                               unchanged layers, over all three packages
 
 ## Registration
 
-The synchronizer's registration is `registration.py`, which exports `register` and `unregister`: the record namespace's property group under `id_property_records.NAMESPACE`, the file-load, undo, and redo handlers that drop or prune the bindings' stages and clear `kept_manifests`, and the frame-change handler and message-bus subscriptions that mirror source selections. `addon.py` calls them, then registers the temporary UI. The record namespace's name and the property group's stored keys are unchanged, so saved files read as before.
+The synchronizer's registration is `registration.py`, which exports `register` and `unregister`: the record namespace's property group under `id_property_records.NAMESPACE`, the file-load, undo, and redo handlers that drop or prune the bindings' stages and clear `kept_manifests`, and the frame-change handler and message-bus subscriptions that mirror source selections. `addon.py` calls them, then registers the extension's UI. The record namespace's name and the property group's stored keys are unchanged, so saved files read as before.
 
 ## Build and distribution
 

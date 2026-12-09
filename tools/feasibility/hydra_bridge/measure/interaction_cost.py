@@ -175,7 +175,7 @@ def child(config: dict[str, Any]) -> None:
         ),
     )
 
-    # The temporary UI's per-draw reads and the tool's ray loop.
+    # The per-draw reads of the extension's UI and the tool's ray loop.
     results["binding_statuses"] = _timed(SINGLE_REPEATS, lambda: api.BINDINGS.binding_statuses(scene))
     results["displayed, one prim"] = _timed(SINGLE_REPEATS, lambda: handle.displayed([entity]))
     results["shown_time_code"] = _timed(SINGLE_REPEATS, handle.shown_time_code)
