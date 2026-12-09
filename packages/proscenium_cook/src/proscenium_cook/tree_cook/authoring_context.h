@@ -158,10 +158,17 @@ class AuthoringContext final : public NodeContext {
 
  private:
   // Makes one of this node's writes to the layer, the item at key, through the layer's recording writer
-  // (ZoneScratchLayer::AuthorEdit), which records it; what names the item for a replaced node's warning. A write to
-  // anything but a property's own fields forgets the property facts ReadProperty keeps. Returns whether it was
-  // recorded.
-  bool AuthorEdit(const EditKey& key, const std::string& what, const std::function<void()>& author);
+  // (ZoneScratchLayer::AuthorEdit), which gives author the spec to write on and records the write; what names the item
+  // for a replaced node's warning. Every write the context makes goes through this, AuthorClear, or CreatePrimSpec.
+  // Returns whether it was recorded.
+  bool AuthorEdit(const EditKey& key, const std::string& what, const SpecEdit& author);
+
+  // As AuthorEdit, for a write that clears the item (ZoneScratchLayer::AuthorClear).
+  bool AuthorClear(const EditKey& key, const std::string& what, const SpecEdit& clear);
+
+  // Forgets the property facts ReadProperty keeps, before a write to the item at key, unless the item is one of a
+  // property's own fields.
+  void ForgetProperties(const EditKey& key);
 
   // Authors value, already of the attribute's type, as its default opinion, as SetDefaultOpinion describes.
   void AuthorDefaultOpinion(const PXR_NS::SdfPath& attributePath, const PropertyFacts& fields,
