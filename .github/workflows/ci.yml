@@ -16,7 +16,7 @@ jobs:
   # Docs-only pull requests skip the builds and tests. Lint always runs: its matrix hook checks docs/. A skipped job
   # counts as passing for required status checks. Pushes to main and manual runs always run everything.
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       code: ${{ steps.filter.outputs.code }}
     steps:
