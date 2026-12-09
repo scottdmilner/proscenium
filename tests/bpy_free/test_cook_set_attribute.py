@@ -258,8 +258,11 @@ def test_typed_asset_paths_anchor_to_the_zones_file(tmp_path: Path) -> None:
     assert _attribute(layer, "/World/Props.file").default == Sdf.AssetPath(chair)
     assert _attribute(layer, "/World/Props.other").default == Sdf.AssetPath("nowhere.png")
     # The write table keeps each anchored path as typed, for Write.
-    anchored = dict(result.node_reports["Zone"].report_data["anchoredPaths"])
-    assert anchored == {texture: "./textures/wood.png", chair: "chair.usda"}
+    written = dict(result.node_reports["Zone"].report_data["writtenPaths"])
+    assert written == {
+        texture: {"origin": "typed", "authored": "./textures/wood.png"},
+        chair: {"origin": "typed", "authored": "chair.usda"},
+    }
 
 
 def test_each_matched_attributes_type_is_reported(tmp_path: Path) -> None:

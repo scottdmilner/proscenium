@@ -45,6 +45,21 @@ const std::vector<RecordedField>& RecordedFields(SdfSpecType specType) {
   return none;
 }
 
+// One write table entry as the begin reports it: its origin, and the path as authored, or the zone it names.
+VtDictionary WrittenPathReport(const WrittenPath& entry) {
+  switch (entry.origin) {
+    case PathOrigin::kTemplate:
+      return {{"origin", VtValue(std::string("template"))}, {"authored", VtValue(entry.source)}};
+    case PathOrigin::kTyped:
+      return {{"origin", VtValue(std::string("typed"))}, {"authored", VtValue(entry.source)}};
+    case PathOrigin::kZone:
+      return {{"origin", VtValue(std::string("zone"))}, {"node", VtValue(entry.source)}};
+    case PathOrigin::kFile:
+      return {{"origin", VtValue(std::string("file"))}};
+  }
+  return {};
+}
+
 }  // namespace
 
 void RecordTemplate(const SdfLayerHandle& layer, const std::string& beginId, EditTable& editTable) {
@@ -73,9 +88,9 @@ void RecordTemplate(const SdfLayerHandle& layer, const std::string& beginId, Edi
 VtDictionary ZoneReportData(const WriteTable& writeTable, const EditTable& editTable, const ReadTable& readTable) {
   VtDictionary reportData;
   if (!writeTable.empty()) {
-    VtDictionary anchored;
-    for (const auto& [path, authored] : writeTable) anchored[path] = VtValue(authored);
-    reportData["anchoredPaths"] = VtValue(anchored);
+    VtDictionary written;
+    for (const auto& [path, entry] : writeTable) written[path] = VtValue(WrittenPathReport(entry));
+    reportData["writtenPaths"] = VtValue(written);
   }
   // The edit table, as its keys order it: each spec, then each spec's fields, a list field's items under the field.
   VtDictionary specs;

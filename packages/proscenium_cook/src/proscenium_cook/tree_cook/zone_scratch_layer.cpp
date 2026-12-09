@@ -93,7 +93,7 @@ void ZoneScratchLayer::RecordEdit(const EditKey& key, const std::string& what, c
 std::string ZoneScratchLayer::AnchoredAssetPath(const std::string& typed) {
   if (file_.empty() || typed.empty() || !TfIsRelativePath(typed)) return typed;
   std::string anchored = ArGetResolver().CreateIdentifier(typed, ArResolvedPath(file_));
-  if (anchored != typed) writes_[anchored] = typed;
+  if (anchored != typed) writes_.emplace(anchored, WrittenPath{PathOrigin::kTyped, typed});
   return anchored;
 }
 
