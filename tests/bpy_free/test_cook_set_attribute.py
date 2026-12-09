@@ -210,7 +210,8 @@ def test_value_mode_uses_value_so_a_link_bringing_nothing_stops_the_chain(tmp_pa
 
 def test_edit_table_gives_each_default_opinion_to_the_node_that_wrote_it(tmp_path: Path) -> None:
     result = _cook(tmp_path, "set_attributes.usda")
-    opinions = dict(result.node_reports["Zone"].report_data["defaultOpinions"])
+    fields = result.node_reports["Zone"].report_data["editedFields"]
+    opinions = {path: by_field["default"] for path, by_field in fields.items() if "default" in by_field}
     assert opinions == {
         "/World/Ball.radius": "SetRadius",
         "/World/Pebble.radius": "BlockRadius",

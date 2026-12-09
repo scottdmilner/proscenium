@@ -104,8 +104,8 @@ std::optional<SdfSpecifier> AuthoringContext::PrimSpecifier(const SdfPath& path)
 }
 
 const EditAuthor* AuthoringContext::PrimSpecAuthor(const SdfPath& path) const {
-  const auto found = zone_.edits.primSpecs.find(path);
-  return found == zone_.edits.primSpecs.end() ? nullptr : &found->second;
+  const auto found = zone_.edits.find(SpecKey(path));
+  return found == zone_.edits.end() ? nullptr : &found->second;
 }
 
 SdfPrimSpecHandle AuthoringContext::EnsurePrimSpec(const SdfPath& path) {
@@ -119,8 +119,8 @@ SdfPrimSpecHandle AuthoringContext::EnsurePrimSpec(const SdfPath& path) {
   // Each one it made is recorded, even when it fails partway, so every spec the layer holds has its entry.
   for (const SdfPath& made : missing) {
     if (!HasPrimSpec(made)) continue;
-    zone_.edits.primSpecs[made] = {NodeId(), EditKind::kMissingAncestor};
-    zone_.edits.primMetadata[{made, SdfFieldKeys->Specifier}] = {NodeId(), EditKind::kMissingAncestor};
+    zone_.edits[SpecKey(made)] = {NodeId(), EditKind::kMissingAncestor};
+    zone_.edits[FieldKey(made, SdfFieldKeys->Specifier)] = {NodeId(), EditKind::kMissingAncestor};
   }
   return prim;
 }
@@ -168,26 +168,26 @@ void AuthoringContext::CreatePrimSpec(const SdfPath& path, SdfSpecifier specifie
   // A new type name may give the prim other built-in properties.
   properties_.clear();
   prim->SetSpecifier(specifier);
-  Replace(zone_.edits.primMetadata[{path, SdfFieldKeys->Specifier}], "the specifier of " + path.GetString());
+  Replace(zone_.edits[FieldKey(path, SdfFieldKeys->Specifier)], "the specifier of " + path.GetString());
   // The spec takes the type name given, so an implicit over it takes that an earlier node gave a type keeps none when
   // the type name is empty, which replaces that node's. The over's other metadata and its properties stay.
   if (!typeName.IsEmpty()) {
     prim->SetTypeName(typeName.GetString());
-    Replace(zone_.edits.primMetadata[{path, SdfFieldKeys->TypeName}], "the type name of " + path.GetString());
+    Replace(zone_.edits[FieldKey(path, SdfFieldKeys->TypeName)], "the type name of " + path.GetString());
   } else if (prim->HasInfo(SdfFieldKeys->TypeName)) {
     prim->ClearInfo(SdfFieldKeys->TypeName);
-    const std::pair<SdfPath, TfToken> key{path, SdfFieldKeys->TypeName};
-    Replace(zone_.edits.primMetadata[key], "the type name of " + path.GetString());
-    zone_.edits.primMetadata.erase(key);
+    const EditKey key = FieldKey(path, SdfFieldKeys->TypeName);
+    Replace(zone_.edits[key], "the type name of " + path.GetString());
+    zone_.edits.erase(key);
   }
-  zone_.edits.primSpecs[path] = {NodeId()};
+  zone_.edits[SpecKey(path)] = {NodeId()};
 }
 
 SdfPrimSpecHandle AuthoringContext::EditedPrimSpec(const SdfPath& path) {
   // A prim the layer has no spec for gets an over, the node's own, as an existing prim's edit in a stronger layer does.
   const bool hadPrimSpec = HasPrimSpec(path);
   const SdfPrimSpecHandle prim = EnsurePrimSpec(path);
-  if (prim && !hadPrimSpec) zone_.edits.primSpecs[path] = {NodeId()};
+  if (prim && !hadPrimSpec) zone_.edits[SpecKey(path)] = {NodeId()};
   return prim;
 }
 
@@ -199,7 +199,7 @@ void AuthoringContext::SetPrimMetadata(const SdfPath& path, const PrimMetadataEd
   const auto set = [&](const TfToken& field, const std::string& name, const auto& setter) {
     const TfErrorMark mark;
     setter();
-    if (mark.IsClean()) Replace(zone_.edits.primMetadata[{path, field}], "the " + name + " of " + path.GetString());
+    if (mark.IsClean()) Replace(zone_.edits[FieldKey(path, field)], "the " + name + " of " + path.GetString());
   };
   if (edits.specifier) {
     set(SdfFieldKeys->Specifier, "specifier", [&] { prim->SetSpecifier(*edits.specifier); });
@@ -283,7 +283,8 @@ bool AuthoringContext::EditApiSchemas(const SdfPath& path, const TfToken& item, 
   const TfErrorMark mark;
   prim->SetInfo(kApiSchemas, value);
   if (mark.IsClean()) {
-    Replace(zone_.edits.apiSchemas[{path, item}], item.GetString() + " in the apiSchemas of " + path.GetString());
+    Replace(zone_.edits[ListItemKey(path, kApiSchemas, item.GetString())],
+            item.GetString() + " in the apiSchemas of " + path.GetString());
   }
   return true;
 }
@@ -350,7 +351,8 @@ void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const 
   PropertyFacts& kept = properties_[attributePath];
   kept = fields;
   kept.exists = kept.isAttribute = true;
-  Replace(zone_.edits.defaultOpinions[attributePath], "the default opinion of " + attributePath.GetString());
+  Replace(zone_.edits[FieldKey(attributePath, SdfFieldKeys->Default)],
+          "the default opinion of " + attributePath.GetString());
 }
 
 std::string AuthoringContext::AnchoredAssetPath(const std::string& typed) {
@@ -367,7 +369,7 @@ void AuthoringContext::SetLayerMetadata(const TfToken& field, const VtValue& val
   // A field Sdf refuses posts a Tf error, which stays posted as the node's own, and isn't recorded.
   const TfErrorMark mark;
   zone_.layer->SetField(SdfPath::AbsoluteRootPath(), field, value);
-  if (mark.IsClean()) zone_.edits.layerMetadata[field] = {NodeId()};
+  if (mark.IsClean()) zone_.edits[FieldKey(SdfPath::AbsoluteRootPath(), field)] = {NodeId()};
 }
 
 }  // namespace proscenium

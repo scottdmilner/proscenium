@@ -84,6 +84,12 @@ def test_composed_stage_shows_the_fields(tmp_path: Path) -> None:
 # API schemas
 
 
+def _prim_fields(result: proscenium_cook.CookResult) -> dict[str, dict[str, object]]:
+    """The zone's edit table's fields, by prim path: each prim spec's, without the layer's or an attribute's."""
+    fields = result.node_reports["Zone"].report_data["editedFields"]
+    return {path: dict(by_field) for path, by_field in fields.items() if path != "/" and "." not in path}
+
+
 def _applied_by_usd(tmp_path: Path) -> Sdf.Layer:
     """The Template, with the fixture's apiSchemas edits made in chain order through USD's own API."""
     template = Sdf.Layer.FindOrOpen(str(tmp_path / "templates" / "edit_prims.usda"))
@@ -133,10 +139,14 @@ def test_an_applied_schemas_attribute_keeps_its_schemas_type_and_variability(tmp
 
 
 def test_edit_table_gives_each_prim_metadata_field_to_the_node_that_wrote_it(tmp_path: Path) -> None:
-    fields = _cook(tmp_path, "edit_prims.usda").node_reports["Zone"].report_data["primMetadata"]
+    fields = _prim_fields(_cook(tmp_path, "edit_prims.usda"))
     # The Template's fields are the begin's, and a Create Prim's specifier and type its own.
     template = {"specifier": "Zone", "typeName": "Zone"}
-    assert {path: dict(by_field) for path, by_field in fields.items()} == {
+    metadata = {
+        path: {field: author for field, author in by_field.items() if field != "apiSchemas"}
+        for path, by_field in fields.items()
+    }
+    assert metadata == {
         "/World": template,
         "/World/Appended": template,
         "/World/Blank": {**template, "active": "Deactivate"},
@@ -157,9 +167,10 @@ def test_edit_table_gives_each_prim_metadata_field_to_the_node_that_wrote_it(tmp
 
 
 def test_edit_table_gives_each_api_schemas_item_to_the_node_that_wrote_it(tmp_path: Path) -> None:
-    items = _cook(tmp_path, "edit_prims.usda").node_reports["Zone"].report_data["apiSchemas"]
+    fields = _prim_fields(_cook(tmp_path, "edit_prims.usda"))
+    items = {path: by_field["apiSchemas"] for path, by_field in fields.items() if "apiSchemas" in by_field}
     # ApplyAppended changed nothing, so Appended's item stays the Template's, as does Legacy's add, USD's older form.
-    assert {path: dict(by_item) for path, by_item in items.items()} == {
+    assert items == {
         "/World/Appended": {"GeomModelAPI": "Zone"},
         "/World/Explicit": {"GeomModelAPI": "ApplyExplicit", "MaterialBindingAPI": "RemoveExplicit"},
         "/World/Lamp": {

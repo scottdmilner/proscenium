@@ -42,11 +42,11 @@ def _only(result: proscenium_cook.CookResult, node_id: str) -> proscenium_cook.N
 
 
 def _prim_specs(result: proscenium_cook.CookResult, begin: str) -> dict[str, str]:
-    return dict(result.node_reports[begin].report_data["primSpecs"])
+    return dict(result.node_reports[begin].report_data["editedSpecs"])
 
 
 def _layer_metadata(result: proscenium_cook.CookResult, begin: str) -> dict[str, str]:
-    return dict(result.node_reports[begin].report_data["layerMetadata"])
+    return dict(result.node_reports[begin].report_data["editedFields"]["/"])
 
 
 def _template_fields(tmp_path: Path) -> list[str]:
@@ -122,7 +122,7 @@ def test_edit_table_gives_each_spec_to_the_node_that_wrote_it(tmp_path: Path) ->
     assert _prim_specs(result, "Annex") == {"/World": "Extra", "/World/Chair": "Extra", "/World/Chair/Extra": "Extra"}
     # The end's defaultPrim is the end's; Annex's layer holds no metadata.
     assert _layer_metadata(result, "Zone") == {"defaultPrim": "ZoneEnd"}
-    assert "layerMetadata" not in result.node_reports["Annex"].report_data
+    assert "/" not in result.node_reports["Annex"].report_data["editedFields"]
 
 
 def test_same_tree_cooks_to_the_same_layer(tmp_path: Path) -> None:

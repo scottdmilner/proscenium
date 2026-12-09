@@ -136,7 +136,7 @@ def test_zone_tree_cooks_to_its_stages(extension: ModuleType) -> None:
         assert chair.IsDefined()
         assert chair.GetTypeName() == "Xform"
     # The zone's report names the node that wrote the prim spec by its Blender name.
-    assert result.node_reports["Begin"].report_data["primSpecs"] == {"/Chair": "Create Prim.001"}
+    assert result.node_reports["Begin"].report_data["editedSpecs"] == {"/Chair": "Create Prim.001"}
 
 
 def test_a_kept_cook_returns_the_same_stage(extension: ModuleType) -> None:
