@@ -3,17 +3,17 @@
 // the node that uses it.
 #include <pxr/base/tf/token.h>
 
-#include "nodes/node_types.h"
+#include "node_contexts.h"
 #include "nodes/prim_attributes.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
 
-ValueOutputs ComputePrim(const ValueInputs& context) {
+NodeOutputs ComputePrimOutputs(const ValueContext& context) {
   const PrimInputs inputs = ReadPrimInputs(context.Inputs());
   if (inputs.path.IsEmpty()) {
-    context.ReportError(DiagnosticCode::kMissingPath, "Path names no prim",
+    context.ReportError(PrimDiagnostics::kMissingPath, "Path names no prim",
                         context.AttributePath(TfToken(PrimInputs::kPath)));
   }
   PrimOutputs outputs;

@@ -2,7 +2,9 @@
 
 `/Tree` is a `NodeTree` with `int tree:format`, and each of the cook's nodes is a child prim named for its node ID,
 the Blender node's name, as the cook encodes it. Every node authors its `node:version`, `node:mute` only when muted,
-a connection per link, each input or property whose value isn't its definition's default, and its outputs. A begin
+a connection per link, each input or property whose value isn't its definition's default, and its outputs. A
+dynamically typed value is authored with the type its node's Type names, as the tree authors it, and left out while it's
+what the cook reads for an unauthored one (cook_value_sockets). A begin
 names its end with `rel zone:end`. Reroutes are stripped, so a link through them names the node they start from, and
 frames and muted links are left out. Which Viewer is active isn't in the tree: it's the cook's argument.
 """
@@ -15,7 +17,7 @@ from pxr import Sdf
 
 import proscenium_cook
 
-from . import cook_node_types
+from . import cook_node_types, cook_value_sockets
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -36,6 +38,34 @@ def write_tree_layer(tree: bpy.types.NodeTree, layer: Sdf.Layer) -> None:
             _write_node(tree, node, root)
 
 
+def clamp_values(tree: bpy.types.NodeTree) -> None:
+    """Clamp each value the editor holds on tree's cook nodes to its USD type's range, so it shows what's authored.
+
+    Blender holds a 32-bit int or float, which can be past a uchar's or a half's range, such as a uint of 300 whose
+    Type becomes uchar (cook_value_sockets.clamped). Only a value that changes is set.
+    """
+    for node in tree.nodes:
+        if not isinstance(node, cook_node_types.CookNode):
+            continue
+        definition: cook_node_types.CookNodeDefinition = node.cook_definition
+        for attribute in definition.attributes:
+            if not cook_node_types.is_editable_value(attribute):
+                continue
+            if attribute.namespace == "props":
+                owner, name = node, cook_node_types.value_property_name(node, attribute)
+            else:
+                owner, name = _socket(node.inputs, attribute.base_name), "default_value"
+            if owner is None or name is None or not hasattr(owner, name):
+                continue
+            value = getattr(owner, name)
+            if isinstance(value, str | bool):
+                continue
+            held = value if isinstance(value, int | float) else tuple(value)
+            fixed = cook_value_sockets.clamped(cook_node_types.value_type(node, attribute), held)
+            if fixed != held:
+                setattr(owner, name, fixed)
+
+
 def node_prim_path(node_name: str) -> Sdf.Path:
     """The path of the prim that stands for the node named node_name."""
     return TREE_PATH.AppendChild(proscenium_cook.prim_name_from_node_id(node_name))
@@ -50,21 +80,22 @@ def _write_node(tree: bpy.types.NodeTree, node: Any, root: Sdf.PrimSpec) -> None
     sockets_by_namespace = {"inputs": node.inputs, "outputs": node.outputs}
     for attribute in definition.attributes:
         if attribute.namespace == "props":
-            if cook_node_types.is_editable_value(attribute) and hasattr(node, attribute.property_name):
-                _write_value(prim, attribute, getattr(node, attribute.property_name))
+            property_name = cook_node_types.value_property_name(node, attribute)
+            if cook_node_types.is_editable_value(attribute) and property_name is not None:
+                _write_value(prim, node, attribute, getattr(node, property_name))
             continue
         socket = _socket(sockets_by_namespace[attribute.namespace], attribute.base_name)
         if attribute.namespace == "outputs":
-            Sdf.AttributeSpec(prim, attribute.attribute_name, attribute.value_type)
+            Sdf.AttributeSpec(prim, attribute.attribute_name, _authored_type(node, attribute))
             continue
         upstream = list(_upstream_outputs(socket)) if socket is not None else []
         if upstream:
-            spec = Sdf.AttributeSpec(prim, attribute.attribute_name, attribute.value_type)
+            spec = Sdf.AttributeSpec(prim, attribute.attribute_name, _authored_type(node, attribute))
             spec.connectionPathList.explicitItems = [
                 node_prim_path(name).AppendProperty(f"outputs:{identifier}") for name, identifier in upstream
             ]
         elif socket is not None and cook_node_types.is_editable_value(attribute) and hasattr(socket, "default_value"):
-            _write_value(prim, attribute, socket.default_value)
+            _write_value(prim, node, attribute, socket.default_value)
     if definition.zone_role == "begin":
         end_name = getattr(node, cook_node_types.ZONE_END_PROPERTY)
         if end_name and end_name in tree.nodes:
@@ -72,16 +103,30 @@ def _write_node(tree: bpy.types.NodeTree, node: Any, root: Sdf.PrimSpec) -> None
             relationship.targetPathList.explicitItems = [node_prim_path(end_name)]
 
 
-def _write_value(prim: Sdf.PrimSpec, attribute: cook_node_types.CookAttribute, value: Any) -> None:
-    """Author value, unless it's the definition's default, which the cook reads for an unauthored one."""
-    if cook_node_types.is_vector(attribute):
-        value = tuple(value)
-        default = tuple(attribute.default) if attribute.default is not None else None
+def _write_value(prim: Sdf.PrimSpec, node: Any, attribute: cook_node_types.CookAttribute, value: Any) -> None:
+    """Author value, unless it's what the cook reads for an unauthored one.
+
+    That's the definition's default, or a dynamic value's type's default, for the type its Type names.
+    """
+    if not isinstance(value, str | bool | int | float):
+        value = tuple(value)  # a vector, as Blender holds it
+    if attribute.type_property is None:
+        default = cook_value_sockets.plain(attribute.default)
     else:
-        default = attribute.default
+        default = cook_value_sockets.type_default(cook_node_types.value_type(node, attribute))
     if value == default:
         return
-    Sdf.AttributeSpec(prim, attribute.attribute_name, attribute.value_type).default = value
+    authored = _authored_type(node, attribute)
+    if isinstance(value, tuple):
+        value = type(authored.defaultValue)(*value)  # Sdf converts no tuple of ints to a Gf vector
+    Sdf.AttributeSpec(prim, attribute.attribute_name, authored).default = value
+
+
+def _authored_type(node: Any, attribute: cook_node_types.CookAttribute) -> Sdf.ValueTypeName:
+    """The type the tree authors an attribute with: a dynamic one's, the one its Type names."""
+    if attribute.type_property is None:
+        return attribute.value_type
+    return cook_value_sockets.tree_type(cook_node_types.value_type(node, attribute)) or attribute.value_type
 
 
 def _socket(sockets: Any, identifier: str) -> Any:

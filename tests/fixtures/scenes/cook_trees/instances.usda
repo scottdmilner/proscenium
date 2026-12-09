@@ -1,0 +1,80 @@
+#usda 1.0
+# Edits an instance ignores, in one chain over templates/instances.usda (docs/phase3/node-tree.md "Set Attribute",
+# "Create Prim"). SetChild's Prims names Instance's Child, an instance proxy, so it matches nothing and warns, naming
+# the instance; SetInstance sets an attribute on Instance itself, which isn't inside it. CreateUnder's Parent is
+# Instance, and CreateDeeper's its Child, so neither creates its prim, and each warns. Warnings don't stop the chain.
+
+def NodeTree "Tree"
+{
+    int tree:format = 1
+
+    def LayerFromFile "Source"
+    {
+        int node:version = 1
+        string props:path = "//templates/instances.usda"
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Zone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/ZoneEnd>
+    }
+
+    def SetAttribute "SetChild"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Zone.outputs:layer>
+        string inputs:prims = "/World/Instance/Child"
+        double inputs:value = 3
+        string props:name = "radius"
+        token props:type = "double"
+        opaque outputs:editableLayer
+    }
+
+    def SetAttribute "SetInstance"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetChild.outputs:editableLayer>
+        string inputs:prims = "/World/Instance"
+        float inputs:value = 2
+        string props:name = "userProperties:size"
+        token props:type = "float"
+        opaque outputs:editableLayer
+    }
+
+    def CreatePrim "CreateUnder"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetInstance.outputs:editableLayer>
+        string inputs:parent = "/World/Instance"
+        string inputs:name = "Added"
+        string outputs:prim
+        opaque outputs:editableLayer
+    }
+
+    def CreatePrim "CreateDeeper"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/CreateUnder.outputs:editableLayer>
+        string inputs:parent = "/World/Instance/Child"
+        string inputs:name = "Deeper"
+        string outputs:prim
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "ZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/CreateDeeper.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "Out"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/ZoneEnd.outputs:layer>
+    }
+}

@@ -1,0 +1,65 @@
+#usda 1.0
+# Prims for Edit Prim to edit (docs/phase3/node-tree.md "Edit Prim"). Chair has a kind and Hidden is inactive, each a
+# field a node replaces. Shape is a typeless over, which a node gives a type and a def. Lamp prepends
+# MaterialBindingAPI, Explicit lists it explicitly, and Appended appends GeomModelAPI, so the nodes' applies and removes
+# edit each kind of list op. Legacy lists GeomModelAPI with add, USD's older form, which a remove refuses.
+# Blank authors no metadata, so a node setting one field leaves the rest unauthored. Grid's children are the prims a wildcard
+# makes instanceable.
+
+def Xform "World"
+{
+    def Xform "Chair" (
+        kind = "component"
+    )
+    {
+    }
+
+    def Xform "Hidden" (
+        active = false
+    )
+    {
+    }
+
+    over "Shape"
+    {
+    }
+
+    def Sphere "Lamp" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+    }
+
+    def Xform "Explicit" (
+        apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+    }
+
+    def Xform "Appended" (
+        append apiSchemas = ["GeomModelAPI"]
+    )
+    {
+    }
+
+    def Xform "Legacy" (
+        add apiSchemas = ["GeomModelAPI"]
+    )
+    {
+    }
+
+    def Scope "Blank"
+    {
+    }
+
+    def Scope "Grid"
+    {
+        def Xform "A"
+        {
+        }
+
+        def Xform "B"
+        {
+        }
+    }
+}

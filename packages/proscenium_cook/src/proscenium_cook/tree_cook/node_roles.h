@@ -17,17 +17,17 @@
 namespace proscenium {
 
 class NodeContext;
-class ValueInputs;
+class ValueContext;
 class AuthoringContext;
 class TaskContext;
 
-// A value node's outputs, by output attribute name.
-using ValueOutputs = std::unordered_map<PXR_NS::TfToken, PXR_NS::VtValue, PXR_NS::TfToken::HashFunctor>;
+// A node's outputs, by output attribute name, as its generated Write<Type>Outputs gives them.
+using NodeOutputs = std::unordered_map<PXR_NS::TfToken, PXR_NS::VtValue, PXR_NS::TfToken::HashFunctor>;
 
 // Prim, Match Prims, Value, and Convert: inputs in, outputs returned. It gets no stage and no layer, so it's pure
 // because of its signature.
 struct ValueRole {
-  ValueOutputs (*compute)(const ValueInputs& inputs) = nullptr;
+  NodeOutputs (*compute)(const ValueContext& context) = nullptr;
 };
 
 // One step of a zone's chain: it reads the zone's stage and authors into its scratch layer.
@@ -36,7 +36,11 @@ struct AuthoringRole {
   // Its outputs other than its Editable Layer, such as Create Prim's Prim, computed from its inputs and properties
   // alone, with the value nodes, before any task runs; null for a type with none. It gets no stage, so a value it
   // gives another zone never waits on its own zone's task (docs/plans/cook-module.md "Edges between tasks").
-  ValueOutputs (*outputs)(const ValueInputs& inputs) = nullptr;
+  NodeOutputs (*outputs)(const ValueContext& context) = nullptr;
+  // Its checks of its own inputs and properties that need API its author function can't call inside its zone's
+  // SdfChangeBlock, such as USD's schema registry, run with the value outputs, before any task runs; null for a type
+  // with none. What it reports is held until the node's chain reaches it, as its outputs' is.
+  void (*check)(const ValueContext& context) = nullptr;
 };
 
 // The file a node saves a layer to or reads one from, and the attribute that names it. No other zone saves to a zone's
@@ -48,7 +52,7 @@ struct NodeFile {
 
 // A zone's begin or end, paired by its definition's zone and zonePartner: hooks the task machinery calls, each null for
 // a type that needs none. Most of a zone's behavior is the machinery's own: its chain (zone_chains.h), its task, and
-// its layer (tree_cook.cpp).
+// its layer (zone_cook.cpp).
 struct ZoneRole {
   // A begin's: the file Write saves its zone's layer to. A problem with it is the begin's error, which stops its zone.
   NodeFile (*file)(const NodeContext& context) = nullptr;
@@ -59,7 +63,7 @@ struct ZoneRole {
   // scratch layer moves into the zone's layer. An error it reports stops the zone.
   void (*finish)(AuthoringContext& context) = nullptr;
   // An end's: its outputs, given its zone's finished layer.
-  ValueOutputs (*outputs)(const PXR_NS::SdfLayerHandle& layer) = nullptr;
+  NodeOutputs (*outputs)(const PXR_NS::SdfLayerHandle& layer) = nullptr;
 };
 
 // Layer from File, Stage Output, and Viewer: a task of its own, outside any chain.
@@ -70,6 +74,7 @@ struct TaskRole {
   NodeFile (*file)(const NodeContext& context) = nullptr;
 };
 
+// A registration's behavior, its alternatives in NodeRole's order (node_definitions.h).
 using NodeBehavior = std::variant<ValueRole, AuthoringRole, ZoneRole, TaskRole>;
 
 }  // namespace proscenium

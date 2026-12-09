@@ -1,0 +1,105 @@
+#usda 1.0
+# Links into an input its node doesn't use, over templates/attributes.usda (docs/phase3/node-tree.md "Set Attribute"):
+# Set Attribute uses Value in Value mode only. In BlockZone, BlockPebble blocks Pebble's radius with Muted, a muted
+# Value, linked into its Value, and BlockBall blocks Ball's with Text, a string, linked into a float Value. Each link is
+# left out with a warning, so neither gets nothing from Muted nor an incompatible link from Text, and the chain reaches
+# its end. In ValueZone, SetPebble, in Value mode, uses Value, so Muted's link brings nothing and stops its chain.
+
+def NodeTree "Tree"
+{
+    int tree:format = 1
+
+    def LayerFromFile "Source"
+    {
+        int node:version = 1
+        string props:path = "//templates/attributes.usda"
+        opaque outputs:layer
+    }
+
+    def Value "Muted"
+    {
+        int node:version = 1
+        bool node:mute = 1
+        double props:value = 2
+        token props:type = "double"
+        double outputs:value
+    }
+
+    def Value "Text"
+    {
+        int node:version = 1
+        string props:value = "two"
+        token props:type = "string"
+        string outputs:value
+    }
+
+    def NewLayerZoneBegin "BlockZone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/BlockZoneEnd>
+    }
+
+    def SetAttribute "BlockPebble"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/BlockZone.outputs:layer>
+        string inputs:prims = "/World/Pebble"
+        double inputs:value.connect = </Tree/Muted.outputs:value>
+        token props:mode = "block"
+        string props:name = "radius"
+        token props:type = "double"
+        opaque outputs:editableLayer
+    }
+
+    def SetAttribute "BlockBall"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/BlockPebble.outputs:editableLayer>
+        string inputs:prims = "/World/Ball"
+        float inputs:value.connect = </Tree/Text.outputs:value>
+        token props:mode = "block"
+        string props:name = "radius"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "BlockZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/BlockBall.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "ValueZone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/ValueZoneEnd>
+    }
+
+    def SetAttribute "SetPebble"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ValueZone.outputs:layer>
+        string inputs:prims = "/World/Pebble"
+        double inputs:value.connect = </Tree/Muted.outputs:value>
+        string props:name = "radius"
+        token props:type = "double"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "ValueZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/SetPebble.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "Out"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/BlockZoneEnd.outputs:layer>
+    }
+}

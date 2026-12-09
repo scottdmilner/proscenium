@@ -6,8 +6,11 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from pxr import Sdf
+
 from . import tree_cook
-from .cook_results import CookResult, DiagnosticCode, NodeDiagnostic, NodeReport, Severity
+from .cook_results import CookResult, NodeDiagnostic, NodeReport, Severity
+from .diagnostic_codes import DiagnosticCode
 
 if TYPE_CHECKING:
     from pxr import Usd
@@ -26,14 +29,66 @@ def _definitions() -> tree_cook.NodeDefinitions:
     return tree_cook.NodeDefinitions(str(NODE_DEFINITIONS_PATH))
 
 
-def link_problem(output_type: str, output_attribute: str, input_type: str, input_attribute: str) -> str | None:
+def link_problem(
+    output_type: str,
+    output_attribute: str,
+    input_type: str,
+    input_attribute: str,
+    *,
+    output_value_type: str = "",
+    input_value_type: str = "",
+) -> str | None:
     """Why the cook rejects a link from one node type's output to another's input, or None when it takes it.
 
-    Attributes are named in full, such as outputs:layer. This is the check the cook gives incompatible-link for, so a
-    front end can mark the link invalid as it's made. Raises ValueError for a type or attribute the definitions don't
-    have.
+    Attributes are named in full, such as outputs:layer. A dynamically typed value takes the socket type its node's
+    Type names, such as float3, as output_value_type or input_value_type; "" means its definition's. This is the check
+    the cook gives incompatible-link for, so a front end can mark the link invalid as it's made. Raises ValueError for
+    a type or attribute the definitions don't have, or a value type no socket carries.
     """
-    return _definitions().link_problem(output_type, output_attribute, input_type, input_attribute) or None
+    problem = _definitions().link_problem(
+        output_type, output_attribute, input_type, input_attribute, output_value_type, input_value_type
+    )
+    return problem or None
+
+
+def socket_value_types() -> tuple[str, ...]:
+    """The cook's value socket types, by their role-less names, such as float3: every type a value socket carries."""
+    return tuple(tree_cook.socket_value_types())
+
+
+def tree_value_type(type_name: str) -> str | None:
+    """The value type a tree stores a value of type_name with; None when no value socket carries type_name.
+
+    Two rules turn type_name into the stored type:
+    - A role is dropped, since a socket carries only the stored type: color3f is stored as float3.
+    - An asset is stored as a string, so the tree keeps its path as the user typed it.
+
+    For example, a Value node whose Type is color3f stores its value as a float3, and an unauthored one reads as the
+    float3 default, (0, 0, 0).
+    """
+    return tree_cook.tree_value_type(type_name) or None
+
+
+def set_attribute_type(report: NodeReport) -> str | None:
+    """The type to fill in a Set Attribute's Type with after a cook, from the node's report; None to leave Type be.
+
+    It's the one type, with its role, that every attribute the node matched has on the zone's stage, by its
+    attributeTypes report data, when Type's menu offers it, so not an array's. Matched attributes of two types, or
+    only new ones, which have none yet, give None (docs/phase3/node-tree.md "Set Attribute"). Type is ignored in Block
+    mode, so a front end fills it in only in Value mode.
+    """
+    types = report.report_data.get("attributeTypes", {})
+    if len(types) != 1:
+        return None
+    (found,) = types
+    return found if found in _type_menu() else None
+
+
+@cache
+def _type_menu() -> frozenset[str]:
+    """The tokens Set Attribute's Type offers."""
+    layer = Sdf.Layer.FindOrOpen(str(NODE_DEFINITIONS_PATH))
+    return frozenset(layer.GetAttributeAtPath("/SetAttribute.props:type").allowedTokens)
 
 
 class TreeCook:

@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "node_contexts.h"
 #include "nodes/composed_stage.h"
-#include "nodes/node_types.h"
 #include "nodes/stage_output_attributes.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
@@ -32,7 +32,7 @@ void ReportMissingMetrics(const TaskContext& context, const SdfLayerHandle& root
   }
   if (missing.empty()) return;
   context.ReportWarning(
-      DiagnosticCode::kMissingStageMetrics,
+      StageOutputDiagnostics::kMissingStageMetrics,
       "the stage's root layer \"" + rootLayer->GetIdentifier() + "\" authors no " + TfStringJoin(missing, ", and no "));
 }
 
@@ -46,7 +46,7 @@ void RunStageOutput(TaskContext& context) {  // NOLINT(misc-const-correctness)
     // A link that brings nothing has its warning already, naming the node it comes from.
     const TfToken layerName(StageOutputInputs::kLayer);
     if (!context.IsLinked(layerName)) {
-      context.ReportWarning(DiagnosticCode::kUnlinkedInput, "no layer is linked, so there's no stage",
+      context.ReportWarning(StageOutputDiagnostics::kUnlinkedInput, "no layer is linked, so there's no stage",
                             context.AttributePath(layerName));
     }
     return;

@@ -1,15 +1,17 @@
 #include "node_contexts.h"
 
-#include <pxr/base/tf/errorMark.h>
+#include <pxr/base/tf/pathUtils.h>
 #include <pxr/base/tf/stringUtils.h>
 #include <pxr/usd/sdf/attributeSpec.h>
-#include <pxr/usd/sdf/primSpec.h>
+
+#include "value_types.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
 
 VtValue TreeInputReader::Read(const TfToken& attributeName) const {
+  // A link that brings a value: the first one's, traced back through muted nodes.
   const std::vector<OutputRef> sources = graph_.Sources(node_, attributeName);
   if (!sources.empty()) return valueOf_(sources.front());
   const TreeNode& node = tree_.nodes[node_];
@@ -17,13 +19,23 @@ VtValue TreeInputReader::Read(const TfToken& attributeName) const {
   // no pass-through, stays empty: a link overrides the authored value and the default.
   const bool linked = node.links.find(attributeName) != node.links.end();
   if (linked) return {};
+  // An unlinked input or a property the node authors: its own value.
   if (const SdfAttributeSpecHandle attribute = node.spec->GetAttributes().get(attributeName);
       attribute && attribute->HasDefaultValue()) {
     return attribute->GetDefaultValue();
   }
+  // Unauthored, it reads as its definition's default. An attribute no definition has reads as nothing.
   const AttributeDefinition* attributeDefinition =
       node.definition ? node.definition->FindAttribute(attributeName) : nullptr;
-  return attributeDefinition ? attributeDefinition->defaultValue : VtValue();
+  if (attributeDefinition == nullptr) return {};
+  // A fixed type's default is its definition's.
+  if (attributeDefinition->typeProperty.IsEmpty()) return attributeDefinition->defaultValue;
+  // A dynamic type whose type property names no socket type, an error of its own, reads as nothing.
+  const SdfValueTypeName socketType = node.SocketType(*attributeDefinition);
+  if (!socketType) return {};
+  // A dynamic type takes the default value of the type the tree authors it with, such as (0, 0, 0) for a float3. The
+  // loader holds the definition's default to that same value (node_definitions.cpp CheckDynamicTypes).
+  return TreeValueType(socketType).GetDefaultValue();
 }
 
 std::vector<VtValue> TreeInputReader::ReadAll(const TfToken& attributeName) const {
@@ -56,44 +68,6 @@ std::optional<std::string> NodeContext::ExpandPath(const std::string& path, cons
         AttributePath(attributeName));
   }
   return path;
-}
-
-bool AuthoringContext::HasPrimSpec(const SdfPath& path) const { return static_cast<bool>(layer_->GetPrimAtPath(path)); }
-
-std::optional<SdfSpecifier> AuthoringContext::PrimSpecifier(const SdfPath& path) const {
-  const SdfPrimSpecHandle prim = layer_->GetPrimAtPath(path);
-  if (!prim) return std::nullopt;
-  return prim->GetSpecifier();
-}
-
-const EditAuthor* AuthoringContext::PrimSpecAuthor(const SdfPath& path) const {
-  const auto found = edits_.primSpecs.find(path);
-  return found == edits_.primSpecs.end() ? nullptr : &found->second;
-}
-
-void AuthoringContext::CreatePrimSpec(const SdfPath& path, SdfSpecifier specifier, const TfToken& typeName) {
-  // Each missing ancestor, root first, becomes an over, as SdfCreatePrimInLayer makes it, and is this node's.
-  SdfPathVector missing;
-  for (SdfPath ancestor = path.GetParentPath(); ancestor.IsPrimPath() && !HasPrimSpec(ancestor);
-       ancestor = ancestor.GetParentPath()) {
-    missing.push_back(ancestor);
-  }
-  const SdfPrimSpecHandle prim = SdfCreatePrimInLayer(layer_, path);
-  // Each ancestor it made is recorded, even when it fails partway, so every spec the layer holds has its entry.
-  for (const SdfPath& ancestor : missing) {
-    if (HasPrimSpec(ancestor)) edits_.primSpecs[ancestor] = {NodeId(), EditKind::kMissingAncestor};
-  }
-  if (!prim) return;  // its Tf error is the node's
-  prim->SetSpecifier(specifier);
-  if (!typeName.IsEmpty()) prim->SetTypeName(typeName.GetString());
-  edits_.primSpecs[path] = {NodeId()};
-}
-
-void AuthoringContext::SetLayerField(const TfToken& field, const VtValue& value) {
-  // A field Sdf refuses posts a Tf error, which stays posted as the node's own, and isn't recorded.
-  const TfErrorMark mark;
-  layer_->SetField(SdfPath::AbsoluteRootPath(), field, value);
-  if (mark.IsClean()) edits_.layerFields[field] = {NodeId()};
 }
 
 }  // namespace proscenium

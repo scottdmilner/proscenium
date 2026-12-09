@@ -1,7 +1,8 @@
-"""tools/node_attributes.py, the cook's attribute headers (docs/plans/cook-module.md "Node types in C++").
+"""tools/node_attributes.py, the cook's generated node-type interface (docs/plans/cook-module.md "Node types in C++").
 
-Each socket kind and value-type family becomes its C++ field, in the input struct or the output struct, the headers
-compile with the cook's flags, and check catches a stale header.
+Each socket kind and value-type family becomes its C++ field, in the input struct or the output struct; each role
+and hook its function; each diagnostic code its constant, in C++ and Python; the registry lists every type; the headers
+compile with the cook's flags, and check catches a stale file.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from pxr import Sdf
 
 import native_build
 import node_attributes
@@ -46,6 +48,7 @@ EXPECTED_INPUTS = {
         "timeCodeValue": "PXR_NS::SdfTimeCode",
         "stringValue": "std::string",
         "mode": "PXR_NS::TfToken",
+        "valueType": "PXR_NS::TfToken",
         "assetValue": "PXR_NS::SdfAssetPath",
         "half2Value": "PXR_NS::GfVec2h",
         "float3Value": "PXR_NS::GfVec3f",
@@ -121,7 +124,7 @@ def test_writer_commits_each_output_as_a_linked_input_reads_it(definitions: Path
     header = node_attributes.render(definitions, tmp_path)[tmp_path / "test_values_attributes.h"]
     assert "if (!outputs.value.IsEmpty()) {" in header
     line = 'values[PXR_NS::TfToken("outputs:float3Value")] = PXR_NS::VtValue(outputs.float3Value);'
-    assert f"  ValueOutputs values;\n  {line}" in header
+    assert f"  NodeOutputs values;\n  {line}" in header
 
 
 def test_reader_fills_each_field(definitions: Path, tmp_path: Path) -> None:
@@ -133,29 +136,122 @@ def test_reader_fills_each_field(definitions: Path, tmp_path: Path) -> None:
     assert 'inputs.float3Value = reader.Value<PXR_NS::GfVec3f>("props:float3Value");' in header
 
 
-def test_check_finds_missing_stale_and_orphaned_headers(definitions: Path, tmp_path: Path) -> None:
+def _paths(tmp_path: Path) -> node_attributes.GeneratedPaths:
     headers = tmp_path / "nodes"
-    headers.mkdir()
-    assert sorted(node_attributes.stale_headers(definitions, headers)) == [
+    headers.mkdir(exist_ok=True)
+    return node_attributes.GeneratedPaths(
+        headers, tmp_path / "cook_diagnostic_codes.h", tmp_path / "diagnostic_codes.py"
+    )
+
+
+def test_each_role_and_hook_becomes_its_function(definitions: Path, tmp_path: Path) -> None:
+    rendered = node_attributes.render(definitions, tmp_path)
+    sockets = rendered[tmp_path / "test_sockets_attributes.h"]  # an authoring node, with value outputs and a check hook
+    assert "void AuthorTestSockets(AuthoringContext& context);" in sockets
+    assert "NodeOutputs ComputeTestSocketsOutputs(const ValueContext& context);" in sockets
+    assert "void CheckTestSockets(const ValueContext& context);" in sockets
+    values = rendered[tmp_path / "test_values_attributes.h"]  # a value node
+    assert "NodeOutputs ComputeTestValuesOutputs(const ValueContext& context);" in values
+    no_inputs = rendered[tmp_path / "test_no_inputs_attributes.h"]  # a task with a file hook
+    assert "void RunTestNoInputs(TaskContext& context);" in no_inputs
+    assert "NodeFile TestNoInputsFile(const NodeContext& context);" in no_inputs
+
+
+def test_registry_lists_each_type_by_its_functions(definitions: Path, tmp_path: Path) -> None:
+    paths = _paths(tmp_path)
+    node_list = node_attributes.render_all(definitions, paths)[paths.headers / node_attributes.NODE_LIST]
+    assert '{"TestNoInputs", TaskRole{RunTestNoInputs, TestNoInputsFile}},' in node_list
+    assert (
+        '{"TestSockets", AuthoringRole{AuthorTestSockets, ComputeTestSocketsOutputs, CheckTestSockets}},' in node_list
+    )
+    assert '{"TestValues", ValueRole{ComputeTestValuesOutputs}},' in node_list
+    assert "TestSocketsDiagnostics::kTestSocketProblem," in node_list
+
+
+def test_each_code_becomes_its_constant(definitions: Path, tmp_path: Path) -> None:
+    paths = _paths(tmp_path)
+    rendered = node_attributes.render_all(definitions, paths)
+    # A node type's own code is its Diagnostics', and the cook's own DiagnosticCode's.
+    sockets = rendered[paths.headers / "test_sockets_attributes.h"]
+    assert 'static constexpr DiagnosticCode kTestSocketProblem = Define("test-socket-problem");' in sockets
+    assert (
+        'inline constexpr DiagnosticCode DiagnosticCode::kTestTreeProblem{"test-tree-problem"};'
+        in rendered[paths.cook_codes]
+    )
+    # Python's enum holds both, each with what it means, and a node type's names the type.
+    python = rendered[paths.python_codes]
+    assert 'TEST_TREE_PROBLEM = "test-tree-problem"  # a problem with the test tree' in python
+    assert 'TEST_SOCKET_PROBLEM = "test-socket-problem"  # TestSockets: a problem with a test socket' in python
+
+
+def _set_codes(definitions: Path, codes_by_type: dict[str, dict[str, str]]) -> None:
+    """Replace the named types' diagnostics in the copied definitions file."""
+    layer = Sdf.Layer.FindOrOpen(str(definitions))
+    for type_name, codes in codes_by_type.items():
+        layer.GetPrimAtPath(f"/{type_name}").customData["diagnostics"] = codes
+    layer.Save()
+
+
+def test_code_starting_with_a_digit_is_refused(definitions: Path, tmp_path: Path) -> None:
+    # 2d-only's Python member would be 2D_ONLY, which isn't a name.
+    _set_codes(definitions, {"TestValues": {"2d-only": "a problem only in two dimensions"}})
+    with pytest.raises(SystemExit, match="starting with a letter"):
+        node_attributes.render(definitions, tmp_path)
+
+
+def test_node_code_repeating_a_cook_code_is_refused_by_any_render(definitions: Path, tmp_path: Path) -> None:
+    _set_codes(definitions, {"TestValues": {"test-tree-problem": "a problem with a test value"}})
+    with pytest.raises(SystemExit, match="TestValues: test-tree-problem are the cook's own codes"):
+        node_attributes.render(definitions, tmp_path)
+
+
+def test_long_code_comment_wraps_to_the_line_length(definitions: Path, tmp_path: Path) -> None:
+    # One code two types give long, different meanings: its comment joins both, which no one line holds.
+    meaning = "a problem with a test value, described at enough length to fill most of a line by itself"
+    _set_codes(
+        definitions, {"TestValues": {"shared-problem": meaning}, "TestNoInputs": {"shared-problem": meaning[::-1]}}
+    )
+    paths = _paths(tmp_path)
+    python = node_attributes.render_all(definitions, paths)[paths.python_codes]
+    assert max(len(line) for line in python.splitlines()) <= 120
+    assert 'SHARED_PROBLEM = "shared-problem"' in python
+
+
+def test_definition_without_a_role_is_refused(tmp_path: Path) -> None:
+    malformed = copy_scene(Scene.COOK_DEFINITIONS, tmp_path / "definitions") / "malformed_node_definitions.usda"
+    with pytest.raises(SystemExit, match="customData role must be one of"):
+        node_attributes.render(malformed, tmp_path)
+
+
+def test_check_finds_missing_stale_and_orphaned_files(definitions: Path, tmp_path: Path) -> None:
+    paths = _paths(tmp_path)
+    headers = paths.headers
+    assert sorted(node_attributes.stale_files(definitions, paths)) == [
+        "cook_diagnostic_codes.h is missing",
+        "diagnostic_codes.py is missing",
+        "node_list.cpp is missing",
         "test_no_inputs_attributes.h is missing",
         "test_sockets_attributes.h is missing",
         "test_values_attributes.h is missing",
     ]
-    node_attributes.write_headers(definitions, headers)
-    assert node_attributes.stale_headers(definitions, headers) == []
+    node_attributes.write_files(definitions, paths)
+    assert node_attributes.stale_files(definitions, paths) == []
     (headers / "test_sockets_attributes.h").write_text("// edited by hand\n")
+    paths.python_codes.write_text("# edited by hand\n")
     (headers / "removed_type_attributes.h").write_text("// its definition is gone\n")
     (headers / "test_sockets.cpp").write_text("// a node's own source, which check and render leave alone\n")
-    assert sorted(node_attributes.stale_headers(definitions, headers)) == [
+    assert sorted(node_attributes.stale_files(definitions, paths)) == [
+        "diagnostic_codes.py is out of date",
         "removed_type_attributes.h has no definition",
         "test_sockets_attributes.h is out of date",
     ]
-    node_attributes.write_headers(definitions, headers)
-    assert sorted(p.name for p in headers.iterdir()) == sorted([*EXPECTED_INPUTS, "test_sockets.cpp"])
+    node_attributes.write_files(definitions, paths)
+    expected = [*EXPECTED_INPUTS, node_attributes.NODE_LIST, "test_sockets.cpp"]
+    assert sorted(p.name for p in headers.iterdir()) == sorted(expected)
 
 
-def test_shipped_headers_are_current() -> None:
-    assert node_attributes.stale_headers(node_attributes.DEFINITIONS, node_attributes.HEADERS) == []
+def test_shipped_files_are_current() -> None:
+    assert node_attributes.stale_files(node_attributes.DEFINITIONS, node_attributes.SHIPPED) == []
 
 
 def _cook_compile_command() -> tuple[list[str], Path]:
@@ -176,7 +272,8 @@ def test_headers_compile_with_the_cooks_flags(definitions: Path, tmp_path: Path)
         pytest.skip(f"{arguments[0]}, the cook's build's compiler, isn't on this machine (CI builds Linux's apart)")
     headers = tmp_path / "nodes"
     headers.mkdir()
-    node_attributes.write_headers(definitions, headers)
+    for path, text in node_attributes.render(definitions, headers).items():
+        path.write_text(text)
     source = tmp_path / "includes_every_header.cpp"
     source.write_text("".join(f'#include "{p.as_posix()}"\n' for p in sorted(headers.iterdir())))
     msvc = Path(arguments[0]).stem.lower() == "cl"

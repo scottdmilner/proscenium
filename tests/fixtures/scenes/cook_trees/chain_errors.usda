@@ -3,7 +3,8 @@
 # unlinked, and LooseNext follows it. Broken's Stray is on a chain that never reaches BrokenEnd. Fork's Split branches
 # to Left and Right, and Left goes on to LeftNext and ForkEnd. Quiet's Hushed is muted, and Newer is muted with an
 # error; Kept authors. Echoes' Echo takes muted Hushed's Prim. Fail's Bad has an invalid Name, and the chain goes on to
-# FailEnd through MuteA and MuteB, both muted. Starved's Hungry takes NoPath's Prim, which names nothing.
+# FailEnd through MuteA and MuteB, both muted. Starved's Hungry takes NoPath's Prim, which names nothing, and so does
+# Famished's Ravenous, whose Name is also invalid.
 
 def NodeTree "Tree"
 {
@@ -221,6 +222,29 @@ def NodeTree "Tree"
     {
         int node:version = 1
         opaque inputs:layer.connect = </Tree/Hungry.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Famished"
+    {
+        int node:version = 1
+        opaque outputs:layer
+        rel zone:end = </Tree/FamishedEnd>
+    }
+
+    def CreatePrim "Ravenous"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Famished.outputs:layer>
+        string inputs:parent.connect = </Tree/NoPath.outputs:prim>
+        string inputs:name = "1st"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "FamishedEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Ravenous.outputs:editableLayer>
         opaque outputs:layer
     }
 

@@ -11,14 +11,21 @@ These rules cover the cook's C++. [README.md](README.md) lists what each file ho
 ## Node types
 
 A node type is a registered function in its role's signature (`node_roles.h`), never a class with state ([the plan](../../../../../docs/plans/cook-module.md#node-types-in-c)). Adding one takes, in the same change:
-- its definition, a `class` prim in `../node_definitions.usda`;
-- its attribute header beside it in `nodes/`, from `uv run python tools/node_attributes.py render`, never edited by hand;
-- one `.cpp` file in `nodes/` with its function and its helpers in an anonymous namespace, and its function's declaration in `nodes/node_types.h`. A zone's begin and end share one file, since each is half of one zone;
-- its diagnostic codes, in `cook_diagnostics.h` and in Python's `DiagnosticCode`, which importing the package checks against each other;
-- its line in `nodes/node_registry.cpp`, and its source in `CMakeLists.txt`;
-- its entry in `nodes/README.md`.
+- its definition, a `class` prim in `../node_definitions.usda`, whose `customData` names its `role`, any `hooks` its role takes, and its own `diagnostics` codes, as the file's documentation says;
+- one `.cpp` file in `nodes/` defining the functions its role and hooks name, such as `AuthorCreatePrim`, with its helpers in an anonymous namespace. A zone's begin and end share one file, since each is half of one zone;
+- its entry in `nodes/README.md`;
+- the generated files, from `uv run python tools/node_attributes.py render`, never edited by hand: its header beside its `.cpp`, which declares those functions and its codes, the registry's list (`nodes/node_list.cpp`), and Python's `DiagnosticCode`. CMake builds every `.cpp` in `nodes/`.
+
+A code the cook reports for no node type in particular, such as a shared check's or a zone's, is the cook's own: it's in the definitions file's `customLayerData`, and generated as `DiagnosticCode::k<Code>`.
 
 Behavior stays in C++, never in the definitions file. A node reads its inputs and properties, commits its outputs, and names any of them only through its generated structs, so renaming or retyping one breaks the compile of the node that uses it.
+
+## Values the module shares with USD
+
+The module is built with hidden visibility, so a USD type defined only in headers, such as `SdfValueBlock` or an enum like `SdfSpecifier` or `SdfVariability`, gets the module's own `type_info`, and Sdf doesn't recognize a `VtValue` of it that the module made. **Checked** on macOS, twice: Sdf refused a value block the module made, and a spec's variability set with `SetField` read back as varying.
+- Never build a `VtValue` of such a type in the module. Use the typed API, such as `SdfPrimSpec::SetSpecifier`, which makes the value inside `usd_ms`. Where there's none, take the value from `usd_ms`, as `ValueBlock()` (`value_types.h`) takes a block from Sdf's text parser, and change it in place with `VtValue::UncheckedMutate`, as the authoring context edits a prim's `apiSchemas` (`authoring_context.cpp`). **Checked** on macOS: Sdf refused an `SdfTokenListOp` the module made, and took one `usd_ms` made that the module mutated.
+- A value of a type `usd_ms` exports, such as `TfToken`, `std::string`, `SdfAssetPath`, or a Gf type, is safe to build here. A class template Sdf instantiates may not be: Sdf refused an `SdfListOp<TfToken>`, as above (one case).
+- Reading a value USD made has the same limit: `IsHolding<VtDictionary>` is false for a dictionary in Sdf's `customData`. Compare its `TfType`, which `usd_ms` registers by name, with `TfType::Find<T>()`, as the loader reads `usedWhen` (`node_definitions.cpp`). **Checked** on macOS: the TfTypes matched where `IsHolding` failed, and `IsHolding<VtTokenArray>` held.
 
 ## The planner's rules
 

@@ -8,7 +8,7 @@ _registered = False
 
 
 def register() -> None:
-    """Register the synchronizer's record types and handlers, then the temporary UI."""
+    """Register the synchronizer's record types and handlers, then the extension's UI."""
     global _registered
     proscenium_sync.register()
     interface_registration.register()

@@ -3,7 +3,8 @@
 The node types are built when the extension registers, from the definitions file the cook reads
 (proscenium_cook.NODE_DEFINITIONS_PATH), so they follow it without code of their own (docs/phase3/node-tree.md "Node
 definitions"). Each node's inputs and outputs are sockets, identified by their attribute's name without its namespace,
-and its properties are node properties named `prop_<name>`. A zone's begin names its end with `zone_end`, the end
+and its properties are node properties named `prop_<name>`. A value's socket is Blender's own, and a dynamically typed
+value's follows its node's Type (cook_value_sockets). A zone's begin names its end with `zone_end`, the end
 node's name. Behavior stays in the cook; these types only hold what the tree layer authors (cook_tree_layer).
 
 A Stage Output also holds front-end state that the tree layer doesn't write, so the cook never sees it: `scene`, the
@@ -31,6 +32,8 @@ from pxr import Sdf
 
 import proscenium_cook
 
+from . import cook_value_sockets
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
@@ -53,23 +56,6 @@ _KIND_COLORS = {
 }
 _UNSUPPORTED_COLOR = (1.0, 0.0, 0.0, 1.0)
 
-# Blender's own socket for a value input or output of each USD value type the editor can hold.
-_VALUE_SOCKETS = {
-    "bool": "NodeSocketBool",
-    "int": "NodeSocketInt",
-    "float": "NodeSocketFloat",
-    "double": "NodeSocketFloat",
-    "string": "NodeSocketString",
-    "token": "NodeSocketString",
-    "float3": "NodeSocketVector",
-    "double3": "NodeSocketVector",
-    "vector3f": "NodeSocketVector",
-    "vector3d": "NodeSocketVector",
-    "point3f": "NodeSocketVector",
-    "point3d": "NodeSocketVector",
-}
-_VECTOR_TYPES = frozenset(name for name, socket in _VALUE_SOCKETS.items() if socket == "NodeSocketVector")
-
 
 @dataclass(frozen=True, slots=True)
 class CookAttribute:
@@ -83,7 +69,9 @@ class CookAttribute:
     socket_kind: str | None  # Layer, EditableLayer, File, Prim, Prims, or None for a value
     allowed_tokens: tuple[str, ...]
     is_multi_input: bool
+    is_file_path: bool  # a string property naming a file, edited with a file browser and `//`
     doc: str
+    type_property: str | None  # a dynamically typed value's type property, such as props:type
 
     @property
     def type_name(self) -> str:
@@ -111,6 +99,10 @@ class CookNodeDefinition:
     zone_role: str | None  # "begin", "end", or None outside a zone
     zone_partner: str | None  # the other half's type name
     attributes: tuple[CookAttribute, ...]
+
+    def attribute(self, attribute_name: str) -> CookAttribute | None:
+        """The attribute named in full, such as props:type; None for none."""
+        return next((a for a in self.attributes if a.attribute_name == attribute_name), None)
 
 
 class CookNode:
@@ -176,8 +168,9 @@ class CookNode:
         for attribute in self.cook_definition.attributes:
             if attribute.namespace != "props":
                 continue
-            if hasattr(node, attribute.property_name):
-                layout.prop(node, attribute.property_name)
+            property_name = value_property_name(node, attribute)
+            if property_name is not None:
+                layout.prop(node, property_name, text=attribute.label)
             else:
                 layout.label(text=f"{attribute.label}: {attribute.type_name} isn't editable here", icon="ERROR")
 
@@ -310,25 +303,36 @@ _trees_to_mark: set[int] = set()
 _enum_items: list[list[tuple[str, str, str]]] = []
 
 
-def socket_idname(attribute: CookAttribute) -> str:
-    """The Blender socket type that holds one input or output."""
+def socket_idname(attribute: CookAttribute, type_name: str | None = None) -> str:
+    """The Blender socket type that holds one input or output, a dynamic value's of type_name, or its definition's."""
     if attribute.socket_kind is not None:
         return f"Proscenium{attribute.socket_kind}Socket"
-    return _VALUE_SOCKETS.get(attribute.type_name, PROSCENIUM_S_unsupported.bl_idname)
+    idname = cook_value_sockets.socket_idname(type_name or attribute.type_name)
+    return idname or PROSCENIUM_S_unsupported.bl_idname
+
+
+def value_type(node: Any, attribute: CookAttribute) -> str:
+    """The USD value type an input, output, or property of node has: a dynamic value's, the one its Type names."""
+    if attribute.type_property is None:
+        return attribute.type_name
+    return str(getattr(node, f"prop_{attribute.type_property.split(':', 1)[1]}"))
+
+
+def value_property_name(node: Any, attribute: CookAttribute) -> str | None:
+    """The node property holding a props: attribute's value, a dynamic one's for its Type; None for none."""
+    if attribute.type_property is None:
+        return attribute.property_name if hasattr(node, attribute.property_name) else None
+    return cook_value_sockets.holder_name(attribute, socket_idname(attribute, value_type(node, attribute)))
 
 
 def is_editable_value(attribute: CookAttribute) -> bool:
     """Whether the editor holds a value for the attribute, which the tree layer authors when it isn't the default."""
     if attribute.namespace == "outputs" or attribute.type_name == "opaque":
         return False
-    if attribute.namespace == "props":
-        return attribute.type_name in _VALUE_SOCKETS
-    return attribute.socket_kind is not None or attribute.type_name in _VALUE_SOCKETS
-
-
-def is_vector(attribute: CookAttribute) -> bool:
-    """Whether the attribute's value is a three-component vector."""
-    return attribute.type_name in _VECTOR_TYPES
+    if attribute.type_property is not None:
+        return True  # for each type the editor has a socket for
+    is_value = cook_value_sockets.socket_idname(attribute.type_name) is not None
+    return is_value if attribute.namespace == "props" else attribute.socket_kind is not None or is_value
 
 
 def incompatible_links(tree: Any) -> list[tuple[Any, str]]:
@@ -341,12 +345,15 @@ def incompatible_links(tree: Any) -> list[tuple[Any, str]]:
         for from_node, output in link_origins(link):
             if not isinstance(from_node, CookNode):
                 continue  # not a node of the cook's, which the cook reports as an unresolved connection
+            output_name, input_name = f"outputs:{output.identifier}", f"inputs:{link.to_socket.identifier}"
             try:
                 problem = proscenium_cook.link_problem(
                     from_node.cook_definition.type_name,
-                    f"outputs:{output.identifier}",
+                    output_name,
                     to_node.cook_definition.type_name,
-                    f"inputs:{link.to_socket.identifier}",
+                    input_name,
+                    output_value_type=_dynamic_type(from_node, output_name),
+                    input_value_type=_dynamic_type(to_node, input_name),
                 )
             except ValueError:
                 continue  # a socket its definition no longer has, which the cook reports
@@ -465,7 +472,9 @@ def _read_attribute(attribute: Sdf.AttributeSpec) -> CookAttribute:
         socket_kind=custom.get("socket"),
         allowed_tokens=tuple(attribute.allowedTokens) if attribute.HasInfo("allowedTokens") else (),
         is_multi_input=bool(custom.get("multiInput", False)),
+        is_file_path=bool(custom.get("filePath", False)),
         doc=attribute.documentation,
+        type_property=custom.get("dynamicType"),
     )
 
 
@@ -477,11 +486,17 @@ def _node_type(definition: CookNodeDefinition) -> Any:
         )
     if definition.type_name == STAGE_OUTPUT_TYPE:
         annotations |= _binding_properties()
+    type_properties = {attribute.type_property for attribute in definition.attributes if attribute.type_property}
     for attribute in definition.attributes:
-        if attribute.namespace == "props":
-            node_property = _node_property(attribute)
-            if node_property is not None:
-                annotations[attribute.property_name] = node_property
+        if attribute.namespace != "props":
+            continue
+        if attribute.type_property is not None:
+            annotations |= cook_value_sockets.holder_properties(attribute)
+            continue
+        update = _follow_type(attribute.attribute_name) if attribute.attribute_name in type_properties else None
+        node_property = _node_property(attribute, update)
+        if node_property is not None:
+            annotations[attribute.property_name] = node_property
     return type(
         f"PROSCENIUM_N_{definition.type_name}",
         (CookNode, bpy.types.Node),
@@ -508,26 +523,56 @@ def _binding_properties() -> dict[str, Any]:
     }
 
 
-def _node_property(attribute: CookAttribute) -> Any:
-    """The bpy property that holds a props: attribute's value, or None for a type the editor can't hold."""
+def _follow_type(type_property: str) -> Any:
+    """The update callback of a type property, which gives each value that follows it a socket of its new type.
+
+    It marks the tree's links again whatever the sockets do: a type of the same Blender socket, such as double after
+    float, replaces none, so no update of the tree marks them, yet it can change which links the cook rejects.
+    """
+
+    def follow(node: Any, context: Any) -> None:
+        del context
+        definition: CookNodeDefinition = node.cook_definition
+        for attribute in definition.attributes:
+            if attribute.type_property != type_property or attribute.namespace == "props":
+                continue
+            type_name = value_type(node, attribute)
+            default = cook_value_sockets.type_default(type_name)
+            cook_value_sockets.replace_socket(node, attribute, socket_idname(attribute, type_name), default)
+        schedule_link_marking(node.id_data)
+
+    return follow
+
+
+def _dynamic_type(node: Any, attribute_name: str) -> str:
+    """The value type a dynamic attribute of node has, for link_problem; "" for a fixed type, its definition's."""
+    attribute = node.cook_definition.attribute(attribute_name)
+    return "" if attribute is None or attribute.type_property is None else value_type(node, attribute)
+
+
+def _node_property(attribute: CookAttribute, update: Any = None) -> Any:
+    """The bpy property that holds a props: attribute's value, or None for a type the editor can't hold.
+
+    update, a type property's, is called when its value changes.
+    """
     common: dict[str, Any] = {"name": attribute.label, "description": attribute.doc}
     type_name = attribute.type_name
     default = attribute.default
     if type_name == "token" and attribute.allowed_tokens:
         items = [(token, token, "") for token in attribute.allowed_tokens]
         _enum_items.append(items)  # Blender needs an enum's items kept referenced
+        if update is not None:
+            common["update"] = update
         return bpy.props.EnumProperty(items=items, default=str(default), **common)
     if type_name in ("string", "token"):
-        # A string property with no socket kind is a Path property (docs/phase3/node-tree.md "The tree as plain data").
-        is_path = type_name == "string" and attribute.socket_kind is None
-        return _string_property(file_path=is_path, default=str(default or ""), **common)
+        return _string_property(file_path=attribute.is_file_path, default=str(default or ""), **common)
     if type_name == "bool":
         return bpy.props.BoolProperty(default=bool(default), **common)
     if type_name == "int":
         return bpy.props.IntProperty(default=int(default or 0), **common)
     if type_name in ("float", "double"):
         return bpy.props.FloatProperty(default=float(default or 0.0), **common)
-    if type_name in _VECTOR_TYPES:
+    if cook_value_sockets.socket_idname(type_name) == "NodeSocketVector":
         vector = tuple(default) if default is not None else (0.0, 0.0, 0.0)
         return bpy.props.FloatVectorProperty(default=vector, size=3, **common)
     return None
@@ -564,7 +609,7 @@ def _mark_scheduled_trees() -> None:
 def _set_socket_default(socket: Any, attribute: CookAttribute) -> None:
     if attribute.default is None or not hasattr(socket, "default_value"):
         return
-    socket.default_value = tuple(attribute.default) if is_vector(attribute) else attribute.default
+    socket.default_value = cook_value_sockets.plain(attribute.default)
 
 
 def _draw_add_menu(menu: Any, context: Any) -> None:

@@ -1,6 +1,6 @@
 """A stand-in for a Blender UI layout that records what a panel's draw function gives it, to check headless.
 
-A panel draws into a UILayout only in a window. Draw functions written to take a layout (the temporary UI's
+A panel draws into a UILayout only in a window. Draw functions written to take a layout (those of the extension's UI,
 draw_source_selection and draw_bindings) draw into this instead, and a test reads back what they drew, in order.
 """
 

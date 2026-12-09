@@ -1,4 +1,4 @@
-"""The temporary UI's source inspector: a binding's live stage in the scene graph widget, synced with the selection.
+"""The extension's UI source inspector: a binding's live stage in the scene graph widget, synced with the selection.
 
 On F-NESTED-SELECTION, whose crates are native instances, so a row inside one has the instance root as its floor.
 The widget's own tests cover the tree; these cover what the inspector hosts and syncs. The view's callbacks and the

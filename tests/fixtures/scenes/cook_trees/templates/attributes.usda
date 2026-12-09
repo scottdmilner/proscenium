@@ -1,0 +1,59 @@
+#usda 1.0
+# Prims for Set Attribute to edit (docs/phase3/node-tree.md "Set Attribute"): Ball's and Pebble's radius and Grid's
+# subdivisionScheme are their schemas' built-in attributes, unauthored here. Marble's radius and Plane's
+# subdivisionScheme are authored with a type and a variability their schemas don't give them, a float and varying,
+# which USD ignores for a schema's attribute. Spinning's and Swinging's radius are animated with time samples and
+# have no default.
+# Props authors custom ones, with a role (tint), an array (sizes), a relationship (target), and a type USD doesn't
+# know (mystery), and the defaults its tests replace.
+
+def Xform "World"
+{
+    def Sphere "Ball"
+    {
+    }
+
+    def Sphere "Pebble"
+    {
+    }
+
+    def Sphere "Marble"
+    {
+        float radius = 3
+    }
+
+    def Sphere "Spinning"
+    {
+        double radius.timeSamples = {
+            1: 1,
+            2: 2,
+        }
+    }
+
+    def Sphere "Swinging"
+    {
+        double radius.timeSamples = {
+            1: 1,
+            2: 2,
+        }
+    }
+
+    def Mesh "Grid"
+    {
+    }
+
+    def Mesh "Plane"
+    {
+        token subdivisionScheme = "loop"
+    }
+
+    def "Props"
+    {
+        custom color3f tint = (1, 0, 0)
+        custom float size = 1
+        custom double mass = 1
+        custom float[] sizes = [1, 2]
+        rel target
+        custom mystery x = 1
+    }
+}

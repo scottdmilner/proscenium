@@ -42,11 +42,11 @@ def _only(result: proscenium_cook.CookResult, node_id: str) -> proscenium_cook.N
 
 
 def _prim_specs(result: proscenium_cook.CookResult, begin: str) -> dict[str, str]:
-    return dict(result.node_reports[begin].report_data["primSpecs"])
+    return dict(result.node_reports[begin].report_data["editedSpecs"])
 
 
-def _layer_fields(result: proscenium_cook.CookResult, begin: str) -> dict[str, str]:
-    return dict(result.node_reports[begin].report_data["layerFields"])
+def _layer_metadata(result: proscenium_cook.CookResult, begin: str) -> dict[str, str]:
+    return dict(result.node_reports[begin].report_data["editedFields"]["/"])
 
 
 def _template_fields(tmp_path: Path) -> list[str]:
@@ -121,8 +121,8 @@ def test_edit_table_gives_each_spec_to_the_node_that_wrote_it(tmp_path: Path) ->
     }
     assert _prim_specs(result, "Annex") == {"/World": "Extra", "/World/Chair": "Extra", "/World/Chair/Extra": "Extra"}
     # The end's defaultPrim is the end's; Annex's layer holds no metadata.
-    assert _layer_fields(result, "Zone") == {"defaultPrim": "ZoneEnd"}
-    assert "layerFields" not in result.node_reports["Annex"].report_data
+    assert _layer_metadata(result, "Zone") == {"defaultPrim": "ZoneEnd"}
+    assert "/" not in result.node_reports["Annex"].report_data["editedFields"]
 
 
 def test_same_tree_cooks_to_the_same_layer(tmp_path: Path) -> None:
@@ -142,8 +142,8 @@ def test_template_content_is_the_begins_in_the_edit_table(tmp_path: Path) -> Non
     assert _prim_specs(result, "Replaced") == {**dict.fromkeys(paths, "Replaced"), "/Stage": "Stage"}
     fields = _template_fields(tmp_path)
     assert "defaultPrim" in fields
-    assert _layer_fields(result, "Kept") == dict.fromkeys(fields, "Kept")
-    assert _layer_fields(result, "Replaced") == {**dict.fromkeys(fields, "Replaced"), "defaultPrim": "ReplacedEnd"}
+    assert _layer_metadata(result, "Kept") == dict.fromkeys(fields, "Kept")
+    assert _layer_metadata(result, "Replaced") == {**dict.fromkeys(fields, "Replaced"), "defaultPrim": "ReplacedEnd"}
 
 
 def test_default_prim_keeps_the_templates_or_replaces_it(tmp_path: Path) -> None:
@@ -161,7 +161,7 @@ def test_default_prim_below_the_root_is_authored_as_its_path(tmp_path: Path) -> 
     assert root.GetDefaultPrimAsPath() == Sdf.Path("/Root/Child")  # ty: ignore[missing-attribute]
     assert stage.GetDefaultPrim().GetPath() == Sdf.Path("/Root/Child")
     assert _codes(result, "NestedEnd") == []
-    assert _layer_fields(result, "Nested") == {"defaultPrim": "NestedEnd"}
+    assert _layer_metadata(result, "Nested") == {"defaultPrim": "NestedEnd"}
 
 
 def test_default_prim_that_isnt_a_prim_of_the_layer_stops_the_zone(tmp_path: Path) -> None:
@@ -375,3 +375,12 @@ def test_chain_node_whose_link_brings_nothing_stops_its_chain(tmp_path: Path) ->
     assert '"NoPath"' in warning.message
     assert warning.source_path == "/Tree/Hungry.inputs:parent"
     assert '"Hungry"' in _only(result, "StarvedEnd").message
+
+
+def test_chain_node_whose_link_brings_nothing_reports_only_its_links_warning(tmp_path: Path) -> None:
+    # Ravenous doesn't run, so its invalid Name, found with its Prim output before any task, isn't reported.
+    result = _cook(tmp_path, "chain_errors.usda")
+    warning = _only(result, "Ravenous")
+    assert (warning.severity, warning.code) == (WARNING, DiagnosticCode.NO_UPSTREAM_VALUE)
+    assert warning.source_path == "/Tree/Ravenous.inputs:parent"
+    assert '"Ravenous"' in _only(result, "FamishedEnd").message

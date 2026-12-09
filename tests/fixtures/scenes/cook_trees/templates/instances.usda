@@ -1,0 +1,20 @@
+#usda 1.0
+# An instanceable prim, for the edits an instance ignores (docs/phase3/node-tree.md "Set Attribute", "Create Prim"):
+# Instance references the class Prototype, so the stage composes Prototype's Child under it as an instance proxy.
+
+def Xform "World"
+{
+    class Xform "Prototype"
+    {
+        def Sphere "Child"
+        {
+        }
+    }
+
+    def Xform "Instance" (
+        instanceable = true
+        prepend references = </World/Prototype>
+    )
+    {
+    }
+}

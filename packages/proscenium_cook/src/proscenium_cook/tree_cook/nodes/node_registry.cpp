@@ -2,23 +2,14 @@
 
 #include <cstring>
 
-#include "nodes/node_types.h"
+#include "nodes/layer_from_file_attributes.h"
+#include "nodes/prim_attributes.h"
 
 namespace proscenium {
 
-const std::vector<NodeRegistration>& NodeRegistry() {
-  // One line per node type, each defined in its own .cpp file beside this one and declared in node_types.h.
-  static const std::vector<NodeRegistration> registry{
-      {"CreatePrim", AuthoringRole{AuthorCreatePrim, CreatePrimPath}},
-      {"LayerFromFile", TaskRole{RunLayerFromFile, LayerFromFileFile}},
-      {"NewLayerZoneBegin", ZoneRole{NewLayerZoneFile, NewLayerZoneTemplate, nullptr, nullptr}},
-      {"NewLayerZoneEnd", ZoneRole{nullptr, nullptr, NewLayerZoneFinish, NewLayerZoneOutputs}},
-      {"Prim", ValueRole{ComputePrim}},
-      {"StageOutput", TaskRole{RunStageOutput, nullptr}},
-      {kViewerType, TaskRole{RunViewer, nullptr}},
-  };
-  return registry;
-}
+// A code two node types share is a constant of each, which compare equal by name.
+static_assert(LayerFromFileDiagnostics::kMissingPath == PrimDiagnostics::kMissingPath);
+static_assert(PrimDiagnostics::kMissingPath != DiagnosticCode::kInvalidPrimPath);
 
 const NodeRegistration* FindNodeRegistration(const char* typeName) {
   for (const NodeRegistration& registration : NodeRegistry()) {

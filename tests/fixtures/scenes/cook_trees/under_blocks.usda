@@ -1,0 +1,15 @@
+#usda 1.0
+# A weaker layer under set_attributes.usda's zone layer: a default and time samples for the radius BlockRadius blocks,
+# which the block hides, so Pebble reads its schema's fallback (docs/phase3/node-tree.md "Set Attribute").
+
+over "World"
+{
+    over "Pebble"
+    {
+        double radius = 5
+        double radius.timeSamples = {
+            1: 5,
+            2: 6,
+        }
+    }
+}

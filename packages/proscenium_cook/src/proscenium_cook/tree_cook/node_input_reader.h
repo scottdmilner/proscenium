@@ -26,7 +26,7 @@ class AuthoredField {
   explicit AuthoredField(T value) : value_(std::move(value)) {}
 
   [[nodiscard]] bool IsAuthored() const { return value_.has_value(); }
-  [[nodiscard]] const T& Get() const { return *value_; }  // only when authored
+  [[nodiscard]] T Get() const { return value_.value_or(T{}); }  // T's default when unauthored
 
  private:
   std::optional<T> value_;
@@ -67,7 +67,8 @@ class NodeInputReader {
     return AuthoredField<T>(Value<T>(attributeName));
   }
 
-  // A value whose type follows another property, which the node checks itself.
+  // A dynamically typed value, whose type follows its type property: the shared checks have held an authored one to
+  // that type, a tree's (value_types.h), and a link brings its source's socket type, which may widen to it.
   [[nodiscard]] PXR_NS::VtValue Dynamic(const char* attributeName) const {
     return Read(PXR_NS::TfToken(attributeName));
   }

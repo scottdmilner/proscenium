@@ -1,0 +1,199 @@
+#usda 1.0
+# Set Attribute's errors, each in a zone of its own over templates/attributes.usda, since each stops its chain
+# (docs/phase3/node-tree.md "Set Attribute"). BadName's Name has a space; Relationship's names Props's relationship,
+# Array's its float[], Mistyped's Ball's double radius as a float, and Mystery's an attribute of a type USD doesn't
+# know. The shared checks refuse BadMode's Mode, outside its menu, and BadPrims's Prims, which doesn't parse.
+
+def NodeTree "Tree"
+{
+    int tree:format = 1
+
+    def LayerFromFile "Source"
+    {
+        int node:version = 1
+        string props:path = "//templates/attributes.usda"
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "BadNameZone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/BadNameZoneEnd>
+    }
+
+    def SetAttribute "BadName"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/BadNameZone.outputs:layer>
+        string inputs:prims = "/World/Props"
+        float inputs:value = 1
+        string props:name = "not valid"
+        token props:type = "float"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "BadNameZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/BadName.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "RelationshipZone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/RelationshipZoneEnd>
+    }
+
+    def SetAttribute "Relationship"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/RelationshipZone.outputs:layer>
+        string inputs:prims = "/World/Props"
+        float inputs:value = 1
+        string props:name = "target"
+        token props:type = "float"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "RelationshipZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Relationship.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "ArrayZone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/ArrayZoneEnd>
+    }
+
+    def SetAttribute "Array"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ArrayZone.outputs:layer>
+        string inputs:prims = "/World/Props"
+        float inputs:value = 1
+        string props:name = "sizes"
+        token props:type = "float"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "ArrayZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Array.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "MistypedZone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/MistypedZoneEnd>
+    }
+
+    def SetAttribute "Mistyped"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/MistypedZone.outputs:layer>
+        string inputs:prims = "/World/Ball"
+        float inputs:value = 1
+        string props:name = "radius"
+        token props:type = "float"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "MistypedZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Mistyped.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "MysteryZone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/MysteryZoneEnd>
+    }
+
+    def SetAttribute "Mystery"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/MysteryZone.outputs:layer>
+        string inputs:prims = "/World/Props"
+        float inputs:value = 1
+        string props:name = "x"
+        token props:type = "float"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "MysteryZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Mystery.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "BadModeZone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/BadModeZoneEnd>
+    }
+
+    def SetAttribute "BadMode"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/BadModeZone.outputs:layer>
+        string inputs:prims = "/World/Props"
+        token props:mode = "set"
+        string props:name = "size"
+        token props:type = "float"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "BadModeZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/BadMode.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "BadPrimsZone"
+    {
+        int node:version = 1
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/BadPrimsZoneEnd>
+    }
+
+    def SetAttribute "BadPrims"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/BadPrimsZone.outputs:layer>
+        string inputs:prims = "/World/["
+        float inputs:value = 1
+        string props:name = "size"
+        token props:type = "float"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "BadPrimsZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/BadPrims.outputs:editableLayer>
+        opaque outputs:layer
+    }
+}

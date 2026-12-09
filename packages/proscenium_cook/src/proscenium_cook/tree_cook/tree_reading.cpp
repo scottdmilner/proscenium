@@ -5,9 +5,12 @@
 #include <pxr/base/vt/value.h>
 #include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/pathExpression.h>
+#include <pxr/usd/sdf/pathExpressionEval.h>
 #include <pxr/usd/sdf/relationshipSpec.h>
 #include <pxr/usd/sdf/schema.h>
 #include <pxr/usd/sdf/types.h>
+#include <pxr/usd/usd/collectionPredicateLibrary.h>
+#include <pxr/usd/usd/object.h>
 
 #include <algorithm>
 #include <string_view>
@@ -15,6 +18,7 @@
 #include <utility>
 
 #include "node_ids.h"
+#include "value_types.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -161,13 +165,31 @@ void CheckValue(const TreeNode& node, const SdfAttributeSpecHandle& attribute,
   }
   if (attributeDefinition.kind == SocketKind::kPrims && value.IsHolding<std::string>()) {
     const TfErrorMark mark;
-    const SdfPathExpression expression(value.UncheckedGet<std::string>());
+    const auto& text = value.UncheckedGet<std::string>();
+    const SdfPathExpression expression(text);
+    std::string problem;
     if (!mark.IsClean()) {
-      const std::string problem = mark.begin()->GetCommentary();
+      problem = "doesn't parse as a path expression: " + mark.begin()->GetCommentary();
       mark.Clear();
+    } else if (expression.ContainsExpressionReferences()) {
+      // A reference names another expression, such as a collection's (%/World:lights) or the weaker one (%_), and a
+      // zone has none to resolve it against.
+      problem = "is \"" + text + "\", which refers to another expression; a Prims holds only path patterns";
+    } else if (!expression.IsAbsolute()) {
+      // A zone has no prim to anchor a relative pattern at.
+      problem = "is \"" + text + "\", which isn't absolute: each of its patterns starts with / or //";
+    } else {
+      // Its predicates link to the functions a stage matches them with, as UsdObjectCollectionExpressionEvaluator
+      // links them; one USD doesn't know, such as {bogus}, fails only there.
+      (void)SdfMakePathExpressionEval(expression, UsdGetCollectionPredicateLibrary());
+      if (!mark.IsClean()) {
+        problem = "is \"" + text + "\", whose predicates don't link: " + mark.begin()->GetCommentary();
+        mark.Clear();
+      }
+    }
+    if (!problem.empty()) {
       diagnostics.AddNode(node.id, Severity::kError, DiagnosticCode::kInvalidPrimsExpression,
-                          attribute->GetName() + " doesn't parse as a path expression: " + problem,
-                          attribute->GetPath());
+                          attribute->GetName() + " " + problem, attribute->GetPath());
     }
   }
   if (attributeDefinition.kind == SocketKind::kPrim && value.IsHolding<std::string>() &&
@@ -178,6 +200,14 @@ void CheckValue(const TreeNode& node, const SdfAttributeSpecHandle& attribute,
                           attribute->GetName() + " is \"" + text + "\", " + std::string(problem), attribute->GetPath());
     }
   }
+}
+
+// The type the node authors an attribute as: its definition's, or for a dynamic type, the tree's type for the socket
+// type its type property names; empty for one that names none, which has its own error.
+SdfValueTypeName AuthoredType(const TreeNode& node, const AttributeDefinition& attributeDefinition) {
+  if (attributeDefinition.typeProperty.IsEmpty()) return attributeDefinition.valueType;
+  const SdfValueTypeName socketType = node.SocketType(attributeDefinition);
+  return socketType ? TreeValueType(socketType) : SdfValueTypeName();
 }
 
 // The shared checks on a node of a known type: its version, and each property against its definition.
@@ -200,15 +230,27 @@ void CheckAgainstDefinition(const TreeNode& node, CookDiagnostics& diagnostics) 
     if (attributeDefinition == nullptr) {
       diagnostics.AddNode(node.id, Severity::kError, DiagnosticCode::kUnknownAttribute,
                           node.typeName.GetString() + " has no attribute " + name, attribute->GetPath());
-    } else if (attribute->GetTypeName() != attributeDefinition->valueType) {
+    } else if (const SdfValueTypeName expected = AuthoredType(node, *attributeDefinition);
+               expected && attribute->GetTypeName() != expected) {
       diagnostics.AddNode(node.id, Severity::kError, DiagnosticCode::kWrongAttributeType,
                           name + " is a " + attribute->GetTypeName().GetAsToken().GetString() + ", not a " +
-                              attributeDefinition->valueType.GetAsToken().GetString(),
+                              expected.GetAsToken().GetString(),
                           attribute->GetPath());
     } else {
       CheckValue(node, attribute, *attributeDefinition, diagnostics);
     }
   }
+}
+
+// When an input is used, as its usedWhen says: each menu property and its tokens, such as "props:mode is value", or
+// "props:mode is value or paint, and props:space is local".
+std::string UsedWhenText(const AttributeDefinition& input) {
+  std::vector<std::string> conditions;
+  for (const auto& [name, tokens] : input.usedWhen) {
+    const std::vector<std::string> spelled(tokens.begin(), tokens.end());
+    conditions.push_back(name.GetString() + " is " + TfStringJoin(spelled, " or "));
+  }
+  return TfStringJoin(conditions, ", and ");
 }
 
 // Each node's links, from its inputs' connections, and the problems with them.
@@ -228,6 +270,15 @@ void ReadLinks(std::vector<TreeNode>& nodes, CookDiagnostics& diagnostics) {
       }
       const AttributeDefinition* input =
           node.definition ? node.definition->FindAttribute(attribute->GetNameToken()) : nullptr;
+      // A link into an input the node doesn't use does nothing, so it's left out, as Blender takes a link into an
+      // unavailable socket as invalid: nothing it brings, or fails to bring, reaches the node.
+      if (input != nullptr && !node.Uses(*input)) {
+        diagnostics.AddNode(
+            node.id, Severity::kWarning, DiagnosticCode::kUnusedInput,
+            attribute->GetName() + " is used only when " + UsedWhenText(*input) + ", so its link does nothing",
+            inputPath);
+        continue;
+      }
       std::vector<NodeLink> links;
       for (const SdfPath& target : targets) {
         const auto found = target.IsPropertyPath() ? indexByPrim.find(target.GetPrimPath()) : indexByPrim.end();
@@ -246,7 +297,8 @@ void ReadLinks(std::vector<TreeNode>& nodes, CookDiagnostics& diagnostics) {
           continue;
         }
         if (input != nullptr && output != nullptr) {
-          const std::string problem = LinkProblem(*output, *input);
+          const std::string problem =
+              LinkProblem(*output, source->SocketType(*output), *input, node.SocketType(*input));
           if (!problem.empty()) {
             diagnostics.AddNode(node.id, Severity::kError, DiagnosticCode::kIncompatibleLink,
                                 attribute->GetName() + ": " + problem, inputPath);
@@ -266,6 +318,39 @@ void ReadLinks(std::vector<TreeNode>& nodes, CookDiagnostics& diagnostics) {
 }
 
 }  // namespace
+
+SdfValueTypeName TreeNode::SocketType(const AttributeDefinition& attribute) const {
+  TfToken typeToken;
+  if (!attribute.typeProperty.IsEmpty()) {
+    // An authored token; another type has its own error, so it names no socket type.
+    const SdfAttributeSpecHandle authored = spec->GetAttributes().get(attribute.typeProperty);
+    if (authored && authored->HasDefaultValue()) {
+      const VtValue token = authored->GetDefaultValue();
+      if (!token.IsHolding<TfToken>()) return {};
+      typeToken = token.UncheckedGet<TfToken>();
+    }
+  }
+  return definition->SocketType(attribute, typeToken);
+}
+
+bool TreeNode::Uses(const AttributeDefinition& input) const {
+  for (const auto& [name, tokens] : input.usedWhen) {
+    const AttributeDefinition* menu = definition->FindAttribute(name);
+    if (menu == nullptr) continue;  // the loader refuses it
+    VtValue held = menu->defaultValue;
+    if (const SdfAttributeSpecHandle authored = spec->GetAttributes().get(name);
+        authored && authored->HasDefaultValue()) {
+      held = authored->GetDefaultValue();
+    }
+    if (!held.IsHolding<TfToken>()) continue;  // another type has its own error
+    const auto& token = held.UncheckedGet<TfToken>();
+    const auto inMenu = [&](const VtTokenArray& list) {
+      return std::find(list.begin(), list.end(), token) != list.end();
+    };
+    if (inMenu(menu->allowedTokens) && !inMenu(tokens)) return false;
+  }
+  return true;
+}
 
 TreeNodes ReadTree(const SdfLayerHandle& layer, const NodeDefinitions& definitions, CookDiagnostics& diagnostics) {
   TreeNodes tree;

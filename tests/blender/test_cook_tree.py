@@ -1,4 +1,4 @@
-"""The temporary UI's cook tree: node types from the definitions, the tree's layer, and its cook (cook-module plan).
+"""The extension's UI cook tree: node types from the definitions, the tree's layer, and its cook (cook-module plan).
 
 Each test builds a tree through bpy as a user would, then reads the layer it writes or the stages its cook returns.
 Expected values come from how the test built its tree and from the note's tree format (docs/phase3/node-tree.md "The
@@ -84,9 +84,10 @@ def test_each_definition_is_a_node_type_with_its_sockets(extension: ModuleType) 
         assert [f"outputs:{socket.identifier}" for socket in node.outputs] == [
             n for n in names if n.startswith("outputs:")
         ]
-        for name in names:
-            if name.startswith("props:"):
-                assert hasattr(node, f"prop_{name.removeprefix('props:')}"), (prim.name, name)
+        # Each property has its node property; a dynamic one's is the one for its node's Type (test_cook_value_sockets).
+        for attribute in node.cook_definition.attributes:
+            if attribute.namespace == "props":
+                assert cook_node_types.value_property_name(node, attribute) is not None, (prim.name, attribute)
 
 
 def test_tree_layer_follows_the_tree_format(extension: ModuleType) -> None:
@@ -135,7 +136,7 @@ def test_zone_tree_cooks_to_its_stages(extension: ModuleType) -> None:
         assert chair.IsDefined()
         assert chair.GetTypeName() == "Xform"
     # The zone's report names the node that wrote the prim spec by its Blender name.
-    assert result.node_reports["Begin"].report_data["primSpecs"] == {"/Chair": "Create Prim.001"}
+    assert result.node_reports["Begin"].report_data["editedSpecs"] == {"/Chair": "Create Prim.001"}
 
 
 def test_a_kept_cook_returns_the_same_stage(extension: ModuleType) -> None:
@@ -208,6 +209,18 @@ def test_layer_from_file_reads_its_path(extension: ModuleType, tmp_path: Path) -
     stage = cook_panel.cook_tree(tree).stage_outputs["Stage Output"]
     assert isinstance(stage, Usd.Stage)
     assert stage.GetPrimAtPath("/Chair/Seat").GetTypeName() == "Cube"  # chair.usda's own prims
+
+
+def test_only_a_property_its_definition_marks_as_a_file_is_edited_as_one(extension: ModuleType) -> None:
+    # Layer from File's Path, which its definition's filePath marks; not Set Attribute's Name, nor another string.
+    del extension
+    file_paths = [
+        (node_type.cook_definition.type_name, prop.identifier)
+        for node_type in cook_node_types.node_types()
+        for prop in node_type.bl_rna.properties
+        if prop.type == "STRING" and prop.subtype == "FILE_PATH"
+    ]
+    assert file_paths == [("LayerFromFile", "prop_path")]
 
 
 def test_relative_path_in_an_unsaved_file_is_reported(extension: ModuleType) -> None:

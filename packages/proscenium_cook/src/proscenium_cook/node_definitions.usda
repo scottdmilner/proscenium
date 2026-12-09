@@ -2,8 +2,9 @@
 (
     """The node definitions: one class prim per node type, named for the type, which is also the type name of that
     node's prims in a tree (docs/phase3/node-tree.md "Node definitions"). The cook loads it through Sdf, never
-    registers it with USD, and checks that each definition has an implementation in tree_cook/nodes/node_registry.cpp,
-    and the reverse; tools/node_attributes.py writes each type's attribute header from it.
+    registers it with USD, and checks that each definition has an implementation in the node registry
+    (tree_cook/nodes/node_registry.h), and the reverse; tools/node_attributes.py generates the registry's list, each
+    type's header, and the diagnostic codes from it.
 
     A class prim holds `int node:version` and `doc`, and an attribute per input (inputs:), output (outputs:), and
     property (props:), with its type and default. A zone's begin and end name each other in the class prim's
@@ -13,28 +14,100 @@
       is its USD value type. Layer and EditableLayer sockets are opaque; File, Prim, and Prims are strings.
     - multiInput: true for a Layer input that takes several links, in connection order.
     - optional: true for a property that is unauthored unless set, which a node reads as an AuthoredField.
-    - dynamicType: true for a value whose type follows another property, which a node reads as a VtValue.
+    - dynamicType: for a value whose type follows another property, that property's name, such as "props:type": a
+      closed token menu of USD value types. Its socket is the stored type the token names, with any role dropped
+      (docs/phase3/node-tree.md "Values and USD types"), and a node reads it as a VtValue. The attribute is defined
+      with the type its property's default names, and the tree authors it with the type its own token names, an
+      asset as a string.
     - mutePassThrough, on an output: the input whose value a muted node passes through it.
     - takesEditableLayer: true for a Layer input that also takes an Editable Layer link, partway down a chain: the
       Viewer's.
+    - filePath: true for a string property that names a file, such as Layer from File's Path, which a front end
+      edits as one: with a file browser, and `//` relative to the .blend.
     - closedMenu: true for a menu USD takes no other value for, such as a specifier: a token outside it is an error,
       where another menu's is a warning.
+    - usedWhen, on an input other than an Editable Layer: a dictionary of token arrays, each keyed by a menu property,
+      such as props:mode, for an input the node uses only when each of those properties holds one of its tokens. A
+      link into it otherwise does nothing, so it's left out, with a warning, and a front end hides the socket.
 
     An authoring node, one outside a zone's begin and end with an Editable Layer input, computes its other outputs from
     its own inputs and properties alone, never from its zone's stage, so they're computed with the value nodes, before
     any task runs (docs/plans/cook-module.md "Edges between tasks"). Its implementation's outputs hook gets no stage,
     and loading checks that it has one exactly when its definition has such outputs.
 
+    A class prim's customData also holds what tools/node_attributes.py generates the type's C++ interface from, so
+    a node type is its definition and one .cpp file in tree_cook/nodes/:
+    - role: "value", "authoring", "zone", or "task", the node's role (tree_cook/node_roles.h), which names its
+      functions: Compute<Type>Outputs for a value node; Author<Type> for an authoring node, and Compute<Type>Outputs
+      for one with value outputs; Run<Type> for a task.
+    - hooks: a zone's, task's, or authoring node's optional functions, among "file" (<Type>File), "startsFrom"
+      (<Type>StartsFrom), "finish" (Finish<Type>), and "outputs" (Compute<Type>Outputs); a task takes only "file",
+      and an authoring node only "check" (Check<Type>), which checks its inputs and properties with no stage, before
+      any task runs, against USD API its author function can't call inside its zone's SdfChangeBlock.
+    - diagnostics: the codes the node type's own diagnostics report, each mapped to what it means, which the
+      generator gives the type as <Type>Diagnostics::k<Code>. A code several types report is listed by each.
+    The layer's customLayerData diagnostics are the cook's own codes, which belong to no node type: the tree's, the
+    shared checks', and the zones', as DiagnosticCode::k<Code>. Python's DiagnosticCode lists every code.
+
     A Path property is a string, as typed: `//` starts a path relative to the base directory, and any other path goes
     to USD's resolver as written (docs/phase3/node-tree.md "The tree as plain data")."""
+    customLayerData = {
+        dictionary diagnostics = {
+            string "missing-tree" = "the tree's layer has no /Tree prim"
+            string "not-a-node-tree" = "/Tree isn't a NodeTree"
+            string "unknown-tree-format" = "tree:format is missing, isn't an int, or is a format this cook doesn't read"
+            string "composition-in-tree" = "a sublayer or composition arc in the tree's layer"
+            string "invalid-node-name" = "a node prim's name doesn't decode to a node ID"
+            string "unknown-viewer" = "the active Viewer the cook is given names no Viewer of the tree"
+            string "unknown-node-type" = "a type the definitions don't hold"
+            string "missing-node-version" = "no node:version authored"
+            string "newer-node-version" = "a node:version newer than the cook's definition"
+            string "unknown-attribute" = "an input, output, property, or relationship the definition doesn't have"
+            string "wrong-attribute-type" = "an attribute authored with another type than its definition's"
+            string "invalid-token" = "a token outside its menu's allowedTokens"
+            string "invalid-prim-path" = "a Prim that isn't an absolute prim path"
+            string "invalid-prims-expression" = "a Prims that doesn't parse as a path expression"
+            string "unresolved-connection" = "a connection to no other node's output"
+            string "incompatible-link" = "a link between incompatible socket kinds or value types"
+            string "too-many-links" = "several links into an input that takes one"
+            string "cycle" = "a node on a cycle of links"
+            string "no-upstream-value" = "a link that brings nothing, from a node that failed, can't run, or is muted"
+            string "usd-error" = "a USD error the node raised while it ran, which it doesn't report as its own"
+            string "unpaired-zone" = "a begin whose zone:end names no end of its zone, or an end no one begin names"
+            string "chain-branch" = "an Editable Layer output linked to more than one input"
+            string "broken-chain" = "an end its begin's chain doesn't reach"
+            string "mismatched-zone" = "an end another begin's chain reaches"
+            string "unreached-zone-end" = "a chain node on a chain that never reaches its end"
+            string "no-chain" = "an authoring node whose Editable Layer doesn't trace back to a begin"
+            string "shared-file" = "two zones that save to one file"
+            string "unused-input" = "a link into an input its node doesn't use under its menu choices, which does nothing"
+            string "replaced-edit" = "an edit a later node of its chain replaces"
+            string "inside-instance" = "an edit inside an instance, whose prototype the stage composes in its place"
+            string "no-matched-prims" = "a Prims that matches no prim on the stage of the node that uses it"
+            string "missing-base-directory" = "a // path with no base directory: the .blend isn't saved"
+            string "working-directory-path" = "a path starting with ./ or ../, which resolves against the working directory"
+        }
+    }
 )
 
 class "LayerFromFile" (
+    customData = {
+        dictionary diagnostics = {
+            string "missing-path" = "an empty Path"
+            string "file-not-found" = "no file at Path"
+            string "unreadable-file" = "a file that doesn't parse as a layer"
+        }
+        string[] hooks = ["file"]
+        string role = "task"
+    }
     doc = "Reads a layer: the process's shared copy of the file at Path, which it never authors into."
 )
 {
     int node:version = 1
     string props:path = "" (
+        customData = {
+            bool filePath = 1
+        }
         doc = "The file to read, `//` relative to the .blend."
     )
     opaque outputs:layer (
@@ -45,6 +118,13 @@ class "LayerFromFile" (
 }
 
 class "StageOutput" (
+    customData = {
+        dictionary diagnostics = {
+            string "unlinked-input" = "nothing linked into its Layer"
+            string "missing-stage-metrics" = "a root layer that authors no upAxis or metersPerUnit"
+        }
+        string role = "task"
+    }
     doc = """Names one of the tree's stages: the stage composed on its input Layer, with every payload loaded, which
     a binding displays."""
 )
@@ -62,6 +142,9 @@ class "StageOutput" (
 }
 
 class "Viewer" (
+    customData = {
+        string role = "task"
+    }
     doc = """Names the stage the editor's UI shows: the stage composed on its input Layer, with every payload loaded,
     which feeds no binding and isn't converted. Linked partway down a chain, its Layer is a copy of the zone's layer as
     the chain has left it there."""
@@ -82,6 +165,8 @@ class "Viewer" (
 
 class "NewLayerZoneBegin" (
     customData = {
+        string[] hooks = ["file", "startsFrom"]
+        string role = "zone"
         string zone = "begin"
         string zonePartner = "NewLayerZoneEnd"
     }
@@ -112,6 +197,12 @@ class "NewLayerZoneBegin" (
 
 class "NewLayerZoneEnd" (
     customData = {
+        dictionary diagnostics = {
+            string "invalid-default-prim" = "a Default Prim that isn't a prim of the zone's layer"
+            string "default-prim-not-def" = "a Default Prim whose spec is an over or a class"
+        }
+        string[] hooks = ["finish", "outputs"]
+        string role = "zone"
         string zone = "end"
         string zonePartner = "NewLayerZoneBegin"
     }
@@ -139,6 +230,12 @@ class "NewLayerZoneEnd" (
 }
 
 class "Prim" (
+    customData = {
+        dictionary diagnostics = {
+            string "missing-path" = "an empty Path"
+        }
+        string role = "value"
+    }
     doc = "A single prim path."
 )
 {
@@ -156,7 +253,68 @@ class "Prim" (
     )
 }
 
+class "MatchPrims" (
+    customData = {
+        dictionary diagnostics = {
+            string "missing-expression" = "an empty Expression"
+        }
+        string role = "value"
+    }
+    doc = "Prims matched by a path expression, on the stage of the node that uses them."
+)
+{
+    int node:version = 1
+    string props:expression = "" (
+        customData = {
+            string socket = "Prims"
+        }
+        doc = "An absolute path expression, such as /World//Lamp*."
+    )
+    string outputs:prims (
+        customData = {
+            string socket = "Prims"
+        }
+    )
+}
+
+class "Value" (
+    customData = {
+        string role = "value"
+    }
+    doc = "A constant of the USD value type its Type names, output through that type's socket."
+)
+{
+    int node:version = 1
+    token props:type = "float" (
+        allowedTokens = ["bool", "uchar", "int", "uint", "int64", "uint64", "half", "float", "double", "timecode", "string", "token", "asset", "half2", "half3", "half4", "float2", "float3", "float4", "double2", "double3", "double4", "int2", "int3", "int4"]
+        customData = {
+            bool closedMenu = 1
+        }
+        doc = "The value's USD value type, with no role: float3 holds a color3f or a point3f."
+    )
+    float props:value = 0 (
+        customData = {
+            string dynamicType = "props:type"
+        }
+        doc = "The constant, of the type Type names: an asset is its path, as typed."
+    )
+    float outputs:value (
+        customData = {
+            string dynamicType = "props:type"
+        }
+    )
+}
+
 class "CreatePrim" (
+    customData = {
+        dictionary diagnostics = {
+            string "invalid-prim-name" = "a Name that isn't a valid identifier"
+            string "existing-prim-spec" = "a prim the layer already has a spec for"
+            string "unknown-prim-type" = "a Type that names no registered schema"
+            string "non-concrete-prim-type" = "a Type that names an abstract or API schema"
+        }
+        string role = "authoring"
+    }
     doc = """Authors one new prim spec, Parent joined with Name, and an `over` for each ancestor its layer lacks. Edit
     Prim edits prims that already exist."""
 )
@@ -196,5 +354,163 @@ class "CreatePrim" (
             string socket = "Prim"
         }
         doc = "The new prim's path, Parent joined with Name."
+    )
+}
+
+class "EditPrim" (
+    customData = {
+        dictionary diagnostics = {
+            string "missing-api-schema" = "an API Schema that is set and empty"
+            string "invalid-api-schema" = "an API Schema that isn't a schema's name, such as one with an instance name after a colon"
+            string "unknown-api-schema" = "an API Schema that names no registered schema"
+            string "not-an-applied-schema" = "an API Schema that names a registered schema other than an applied API schema"
+            string "unexpected-instance-name" = "an Instance Name for a single-apply API schema, a warning for a removal"
+            string "missing-instance-name" = "no Instance Name for a multiple-apply API schema, a warning for a removal"
+            string "invalid-instance-name" = "an Instance Name USD doesn't allow for its multiple-apply API schema, a warning for a removal"
+            string "unused-instance-name" = "an Instance Name with no API Schema, which does nothing"
+            string "legacy-api-schemas" = "a removal from apiSchemas the zone's layer lists with add or reorder, which USD refuses"
+            string "missing-type-name" = "a Type Name that is set and empty, which USD reads as no opinion"
+            string "unknown-prim-type" = "a Type Name that names no registered schema"
+            string "non-concrete-prim-type" = "a Type Name that names an abstract or API schema"
+            string "unknown-kind" = "a Kind that is neither empty nor a registered kind"
+        }
+        string[] hooks = ["check"]
+        string role = "authoring"
+    }
+    doc = """Edits prim-level fields on each matched prim, each unauthored unless set: an API schema applied or removed,
+    active, kind, instanceable, type name, and specifier. A prim the layer has no spec for gets an `over`."""
+)
+{
+    int node:version = 1
+    opaque inputs:editableLayer (
+        customData = {
+            string socket = "EditableLayer"
+        }
+    )
+    string inputs:prims = "" (
+        customData = {
+            string socket = "Prims"
+        }
+        doc = "The prims to edit, matched on the zone's stage."
+    )
+    token props:apiSchema = "" (
+        customData = {
+            bool optional = 1
+        }
+        doc = """An API schema to apply or remove, such as GeomModelAPI or CollectionAPI, from the schemas the process
+        has registered."""
+    )
+    token props:apiSchemaEdit = "apply" (
+        allowedTokens = ["apply", "remove"]
+        customData = {
+            bool closedMenu = 1
+        }
+        doc = """apply prepends API Schema to the prim's apiSchemas; remove deletes it, from this layer's list and from
+        what weaker layers apply."""
+    )
+    string props:instanceName = "" (
+        doc = "A multiple-apply API schema's instance name, such as lights for CollectionAPI:lights."
+    )
+    bool props:active = 1 (
+        customData = {
+            bool optional = 1
+        }
+        doc = "Whether the prim and its descendants are composed and traversed."
+    )
+    token props:kind = "" (
+        customData = {
+            bool optional = 1
+        }
+        doc = """The prim's kind, such as component or assembly, from the registered kinds; empty clears a weaker
+        layer's."""
+    )
+    bool props:instanceable = 0 (
+        customData = {
+            bool optional = 1
+        }
+        doc = "Whether the prim is an instance, sharing a prototype with the prims that compose the same content."
+    )
+    token props:typeName = "" (
+        customData = {
+            bool optional = 1
+        }
+        doc = "The prim's type, a registered prim type, such as Xform, Scope, or Mesh."
+    )
+    token props:specifier = "def" (
+        allowedTokens = ["def", "over", "class"]
+        customData = {
+            bool closedMenu = 1
+            bool optional = 1
+        }
+    )
+    opaque outputs:editableLayer (
+        customData = {
+            string mutePassThrough = "inputs:editableLayer"
+            string socket = "EditableLayer"
+        }
+    )
+}
+
+class "SetAttribute" (
+    customData = {
+        dictionary diagnostics = {
+            string "invalid-attribute-name" = "a Name that isn't a valid attribute name"
+            string "not-an-attribute" = "a Name a matched prim has a relationship for"
+            string "array-attribute" = "in Value mode, a matched prim's attribute that holds an array, which no value socket carries"
+            string "attribute-type-mismatch" = "a matched prim's attribute of a type USD doesn't know, or, in Value mode, of another stored type than Type's"
+            string "attribute-role-mismatch" = "in Value mode, a Type that differs from a matched prim's attribute's only in its role"
+            string "nothing-to-block" = "a Name a matched prim has no attribute for, in Block mode"
+        }
+        string role = "authoring"
+    }
+    doc = """Sets or blocks one attribute's default opinion on each matched prim. An attribute the zone's stage already
+    has keeps its type and variability; a new one is created with Type, as custom."""
+)
+{
+    int node:version = 1
+    opaque inputs:editableLayer (
+        customData = {
+            string socket = "EditableLayer"
+        }
+    )
+    string inputs:prims = "" (
+        customData = {
+            string socket = "Prims"
+        }
+        doc = "The prims to set the attribute on, matched on the zone's stage."
+    )
+    float inputs:value = 0 (
+        customData = {
+            string dynamicType = "props:type"
+            dictionary usedWhen = {
+                token[] "props:mode" = ["value"]
+            }
+        }
+        doc = "The attribute's value, of the stored type Type names, in Value mode: an asset is its path, as typed."
+    )
+    token props:mode = "value" (
+        allowedTokens = ["value", "block"]
+        customData = {
+            bool closedMenu = 1
+        }
+        doc = """value authors Value; block authors a value block, so the attribute falls back to its schema's value,
+        ignoring weaker layers' values and time samples."""
+    )
+    string props:name = "" (
+        doc = "The attribute's name, such as radius or userProperties:note."
+    )
+    token props:type = "float" (
+        allowedTokens = ["bool", "uchar", "int", "uint", "int64", "uint64", "half", "float", "double", "timecode", "string", "token", "asset", "half2", "half3", "half4", "float2", "float3", "float4", "double2", "double3", "double4", "int2", "int3", "int4", "point3h", "point3f", "point3d", "normal3h", "normal3f", "normal3d", "vector3h", "vector3f", "vector3d", "color3h", "color3f", "color3d", "color4h", "color4f", "color4d", "texCoord2h", "texCoord2f", "texCoord2d", "texCoord3h", "texCoord3f", "texCoord3d"]
+        customData = {
+            bool closedMenu = 1
+        }
+        doc = """The attribute's USD value type, with its role, such as double or color3f, in Value mode: a new
+        attribute's type, and the type an existing one must store. A block keeps the attribute's own type."""
+    )
+    opaque outputs:editableLayer (
+        customData = {
+            string mutePassThrough = "inputs:editableLayer"
+            string socket = "EditableLayer"
+        }
     )
 }

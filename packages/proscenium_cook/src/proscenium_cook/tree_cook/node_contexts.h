@@ -1,15 +1,15 @@
 // The contexts a node's function gets, one per role (node_roles.h). A node reaches the tree, its stage, and its layer
 // only through its context: its inputs with the definitions' defaults for unauthored ones, its diagnostics, and its
 // cache (docs/plans/cook-module.md "The package"). Each role's context gains what that role reaches as the plan's
-// steps add it: a chain node's zone's stage arrives with step 9.
+// steps add it. A chain node's and a zone's end's is in authoring_context.h.
 #pragma once
 
 #include <pxr/base/tf/token.h>
+#include <pxr/base/vt/dictionary.h>
 #include <pxr/base/vt/value.h>
 #include <pxr/pxr.h>
 #include <pxr/usd/sdf/layer.h>
 #include <pxr/usd/sdf/path.h>
-#include <pxr/usd/sdf/types.h>
 #include <pxr/usd/usd/stage.h>
 
 #include <any>
@@ -23,7 +23,6 @@
 #include <vector>
 
 #include "cook_diagnostics.h"
-#include "edit_table.h"
 #include "node_graph.h"
 #include "node_input_reader.h"
 #include "node_roles.h"
@@ -100,7 +99,7 @@ class NodeContext {
     return node_.spec->GetPath().AppendProperty(attributeName);
   }
 
-  // Reports a problem on the node; sourcePath is the path in the authored layer it concerns, if it has one.
+  // Reports a problem on the node; sourcePath is the path in the tree's layer it concerns, if it has one.
   void ReportError(DiagnosticCode code, std::string message, PXR_NS::SdfPath sourcePath = {}) const {
     diagnostics_.AddNode(node_.id, Severity::kError, code, std::move(message), std::move(sourcePath));
   }
@@ -114,6 +113,9 @@ class NodeContext {
     return cache_.Get<T>(key);
   }
 
+ protected:
+  [[nodiscard]] CookDiagnostics& Diagnostics() const { return diagnostics_; }
+
  private:
   const TreeNode& node_;
   const NodeInputReader& inputs_;
@@ -122,42 +124,10 @@ class NodeContext {
   const std::string& baseDirectory_;
 };
 
-// A value node's inputs: it gets no stage and no layer.
-class ValueInputs final : public NodeContext {
+// A value node's context, and a chain node's for its value outputs: its inputs, with no stage and no layer.
+class ValueContext final : public NodeContext {
  public:
   using NodeContext::NodeContext;
-};
-
-// One step of a zone's chain, which runs inside its zone's task, or a zone's end finishing it. It authors into the
-// zone's scratch layer only through this context, which records each write in the zone's edit table, so provenance is
-// complete because of the interface (docs/phase3/node-tree.md "Provenance").
-class AuthoringContext final : public NodeContext {
- public:
-  AuthoringContext(const TreeNode& node, const NodeInputReader& inputs, NodeCache& cache, CookDiagnostics& diagnostics,
-                   const std::string& baseDirectory, PXR_NS::SdfLayerHandle layer, EditTable& edits)
-      : NodeContext(node, inputs, cache, diagnostics, baseDirectory), layer_(std::move(layer)), edits_(edits) {}
-
-  // Whether the layer has a prim spec at path, as the chain has left it.
-  [[nodiscard]] bool HasPrimSpec(const PXR_NS::SdfPath& path) const;
-
-  // The specifier of the layer's prim spec at path; nothing for none.
-  [[nodiscard]] std::optional<PXR_NS::SdfSpecifier> PrimSpecifier(const PXR_NS::SdfPath& path) const;
-
-  // Who last wrote the prim spec at path, from the edit table; null for none.
-  [[nodiscard]] const EditAuthor* PrimSpecAuthor(const PXR_NS::SdfPath& path) const;
-
-  // Authors a prim spec at path, with its specifier and type name, recorded as this node's, and an over for each
-  // ancestor the layer lacks, recorded as this node's for a missing ancestor. A spec already at path takes the
-  // specifier and type name in place, keeping its position among its siblings and its other fields.
-  void CreatePrimSpec(const PXR_NS::SdfPath& path, PXR_NS::SdfSpecifier specifier, const PXR_NS::TfToken& typeName);
-
-  // Authors one of the layer's metadata fields, such as defaultPrim, recorded as this node's. A field the layer doesn't
-  // take is a Tf error, the node's own.
-  void SetLayerField(const PXR_NS::TfToken& field, const PXR_NS::VtValue& value);
-
- private:
-  PXR_NS::SdfLayerHandle layer_;
-  EditTable& edits_;
 };
 
 // The Stage Outputs' stages a cook returns, each keyed by node ID.
@@ -168,7 +138,7 @@ using StagesByNode = std::map<std::string, PXR_NS::UsdStageRefPtr>;
 class TaskContext final : public NodeContext {
  public:
   TaskContext(const TreeNode& node, const NodeInputReader& inputs, NodeCache& cache, CookDiagnostics& diagnostics,
-              const std::string& baseDirectory, ValueOutputs& outputs, StagesByNode& stageOutputs,
+              const std::string& baseDirectory, NodeOutputs& outputs, StagesByNode& stageOutputs,
               PXR_NS::UsdStageRefPtr& viewerStage)
       : NodeContext(node, inputs, cache, diagnostics, baseDirectory),
         outputs_(outputs),
@@ -176,7 +146,7 @@ class TaskContext final : public NodeContext {
         viewerStage_(viewerStage) {}
 
   // Commits the node's outputs, as its generated Write<Type>Outputs gives them.
-  void SetOutputs(ValueOutputs outputs) const { outputs_ = std::move(outputs); }
+  void SetOutputs(NodeOutputs outputs) const { outputs_ = std::move(outputs); }
 
   // Returns stage as the cook's stage for this Stage Output.
   void SetStageOutput(PXR_NS::UsdStageRefPtr stage) const { stageOutputs_[NodeId()] = std::move(stage); }
@@ -185,7 +155,7 @@ class TaskContext final : public NodeContext {
   void SetViewerStage(PXR_NS::UsdStageRefPtr stage) const { viewerStage_ = std::move(stage); }
 
  private:
-  ValueOutputs& outputs_;
+  NodeOutputs& outputs_;
   StagesByNode& stageOutputs_;
   PXR_NS::UsdStageRefPtr& viewerStage_;
 };
