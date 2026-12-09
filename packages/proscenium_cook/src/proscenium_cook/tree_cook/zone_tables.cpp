@@ -1,19 +1,19 @@
 #include "zone_tables.h"
 
-#include <pxr/base/tf/type.h>
 #include <pxr/base/vt/array.h>
 #include <pxr/base/vt/types.h>
 #include <pxr/base/vt/value.h>
-#include <pxr/usd/sdf/attributeSpec.h>
-#include <pxr/usd/sdf/listOp.h>
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/primSpec.h>
 #include <pxr/usd/sdf/schema.h>
+#include <pxr/usd/sdf/types.h>
 
 #include <map>
 #include <set>
 #include <string>
 #include <vector>
+
+#include "list_op_values.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -26,43 +26,48 @@ VtStringArray PathStrings(const std::set<SdfPath>& paths) {
   return strings;
 }
 
-}  // namespace
+// One field of a spec that the edit table records.
+struct RecordedField {
+  TfToken name;
+  bool isList = false;  // a list op, recorded item by item
+};
 
-const std::vector<TfToken>& PrimMetadataKeys() {
-  static const std::vector<TfToken> keys{SdfFieldKeys->Specifier, SdfFieldKeys->TypeName, SdfFieldKeys->Active,
-                                         SdfFieldKeys->Kind, SdfFieldKeys->Instanceable};
-  return keys;
+// The fields the edit table records of a spec of specType, those the authoring context authors: of a prim spec, the
+// metadata Create Prim and Edit Prim author, and of an attribute spec, its default opinion. None for any other spec.
+const std::vector<RecordedField>& RecordedFields(SdfSpecType specType) {
+  static const std::vector<RecordedField> prim{{SdfFieldKeys->Specifier},    {SdfFieldKeys->TypeName},
+                                               {SdfFieldKeys->Active},       {SdfFieldKeys->Kind},
+                                               {SdfFieldKeys->Instanceable}, {TfToken("apiSchemas"), true}};
+  static const std::vector<RecordedField> attribute{{SdfFieldKeys->Default}};
+  static const std::vector<RecordedField> none;
+  if (specType == SdfSpecTypePrim) return prim;
+  if (specType == SdfSpecTypeAttribute) return attribute;
+  return none;
 }
+
+}  // namespace
 
 void RecordTemplate(const SdfLayerHandle& layer, const std::string& beginId, EditTable& editTable) {
   const EditAuthor begin{beginId, EditKind::kTemplate};
   layer->Traverse(SdfPath::AbsoluteRootPath(), [&](const SdfPath& path) {
-    if (path.IsPrimPath()) {
-      editTable[SpecKey(path)] = begin;
-      const SdfPrimSpecHandle prim = layer->GetPrimAtPath(path);
-      for (const TfToken& field : PrimMetadataKeys()) {
-        if (prim->HasInfo(field)) editTable[FieldKey(path, field)] = begin;
+    const SdfSpecType specType = layer->GetSpecType(path);
+    if (specType == SdfSpecTypePrim) editTable[SpecKey(path)] = begin;
+    for (const RecordedField& field : RecordedFields(specType)) {
+      if (!layer->HasField(path, field.name)) continue;
+      if (!field.isList) {
+        editTable[FieldKey(path, field.name)] = begin;
+        continue;
       }
-      // Each item in any of its apiSchemas' lists, a delete's too, and an add's or reorder's, USD's older forms.
-      // Held by its TfType, since a list op Sdf made fails IsHolding in the module (authoring_context.cpp
-      // EditApiSchemas).
-      static const TfToken kApiSchemas("apiSchemas");
-      const VtValue apiSchemas = prim->GetInfo(kApiSchemas);
-      if (apiSchemas.GetType() == TfType::Find<SdfTokenListOp>()) {
-        const auto& listOp = apiSchemas.UncheckedGet<SdfTokenListOp>();
-        for (const TfTokenVector& items :
-             {listOp.GetExplicitItems(), listOp.GetPrependedItems(), listOp.GetAppendedItems(),
-              listOp.GetDeletedItems(), listOp.GetAddedItems(), listOp.GetOrderedItems()}) {
-          for (const TfToken& item : items) editTable[ListItemKey(path, kApiSchemas, item.GetString())] = begin;
-        }
+      // Each item in any of the field's lists, a delete's too.
+      for (const std::string& item : ListOpItems(layer->GetField(path, field.name))) {
+        editTable[ListItemKey(path, field.name, item)] = begin;
       }
-    } else if (const SdfAttributeSpecHandle attribute = layer->GetAttributeAtPath(path);
-               attribute && attribute->HasDefaultValue()) {
-      editTable[FieldKey(path, SdfFieldKeys->Default)] = begin;
     }
   });
-  for (const TfToken& field : layer->GetPseudoRoot()->ListInfoKeys())
+  // Every metadata field the layer itself holds.
+  for (const TfToken& field : layer->GetPseudoRoot()->ListInfoKeys()) {
     editTable[FieldKey(SdfPath::AbsoluteRootPath(), field)] = begin;
+  }
 }
 
 VtDictionary ZoneReportData(const WriteTable& writeTable, const EditTable& editTable, const ReadTable& readTable) {

@@ -1,7 +1,6 @@
 #include "authoring_context.h"
 
 #include <pxr/base/tf/diagnostic.h>
-#include <pxr/base/tf/type.h>
 #include <pxr/usd/sdf/assetPath.h>
 #include <pxr/usd/sdf/attributeSpec.h>
 #include <pxr/usd/sdf/layer.h>
@@ -11,6 +10,7 @@
 
 #include <algorithm>
 
+#include "list_op_values.h"
 #include "value_types.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
@@ -138,19 +138,18 @@ bool AuthoringContext::EditApiSchemas(const SdfPath& path, const TfToken& item, 
   // it, before any spec is made: those items would still apply what it deletes.
   if (const SdfPrimSpecHandle existing = zone_.layer.FindPrimSpec(path); existing && !apply) {
     const VtValue authored = existing->GetInfo(kApiSchemas);
-    if (authored.GetType() == TfType::Find<SdfTokenListOp>()) {
-      const auto& listOp = authored.UncheckedGet<SdfTokenListOp>();
-      if (!listOp.GetAddedItems().empty() || !listOp.GetOrderedItems().empty()) return false;
+    if (const SdfTokenListOp* listOp = HeldTokenListOp(authored)) {
+      if (!listOp->GetAddedItems().empty() || !listOp->GetOrderedItems().empty()) return false;
     }
   }
   const SdfPrimSpecHandle prim = zone_.layer.EnsurePrimSpec(path, NodeId());
   if (!prim) return true;  // its Tf error is the node's
   // A list op is a value Sdf refuses when the module makes it, as it does a value block (AGENTS.md "Values the module
   // shares with USD"), so the edit is made in place in one usd_ms made: the spec's own, or, unauthored, the schema's
-  // empty fallback. It's held by its TfType, since IsHolding compares the module's type information.
+  // empty fallback, recognized by its TfType (list_op_values.h).
   VtValue value = prim->GetInfo(kApiSchemas);
-  if (value.GetType() != TfType::Find<SdfTokenListOp>()) value = SdfSchema::GetInstance().GetFallback(kApiSchemas);
-  if (value.GetType() != TfType::Find<SdfTokenListOp>()) {
+  if (HeldTokenListOp(value) == nullptr) value = SdfSchema::GetInstance().GetFallback(kApiSchemas);
+  if (HeldTokenListOp(value) == nullptr) {
     TF_CODING_ERROR("apiSchemas has no token list op to edit on <%s>", path.GetText());
     return true;
   }
@@ -160,7 +159,7 @@ bool AuthoringContext::EditApiSchemas(const SdfPath& path, const TfToken& item, 
   const auto has = [&](const TfTokenVector& items) {
     return std::find(items.begin(), items.end(), item) != items.end();
   };
-  const auto& before = value.UncheckedGet<SdfTokenListOp>();
+  const SdfTokenListOp& before = *HeldTokenListOp(value);
   const bool unchanged = [&] {
     if (before.IsExplicit()) return has(before.GetExplicitItems()) == apply;
     const bool listed = has(before.GetPrependedItems()) || has(before.GetAppendedItems());

@@ -15,7 +15,6 @@
 #include <map>
 #include <string>
 #include <tuple>
-#include <vector>
 
 namespace proscenium {
 
@@ -31,10 +30,6 @@ struct EditAuthor {
   std::string nodeId;
   EditKind kind = EditKind::kAuthored;
 };
-
-// The prim metadata fields the edit table records, which Create Prim and Edit Prim author: a prim's apiSchemas are
-// list-op items, recorded item by item.
-const std::vector<PXR_NS::TfToken>& PrimMetadataKeys();
 
 // Where a layer holds an item, which is its entry's key. Keys order by path, then field, then item, so one spec's
 // entries, and one list field's items, are together.

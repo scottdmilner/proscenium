@@ -15,8 +15,8 @@
 namespace proscenium {
 
 // Gives the Template's content, copied into layer, to the begin in the edit table: each prim spec, a spec inside a
-// variant keyed by its path there, such as /A{look=red}Child, each prim metadata field the edit table records and each
-// item of a prim's apiSchemas, each attribute's default opinion, and each layer metadata field.
+// variant keyed by its path there, such as /A{look=red}Child, each field of a prim spec or an attribute spec that the
+// authoring context authors, a list field item by item, and each layer metadata field.
 void RecordTemplate(const PXR_NS::SdfLayerHandle& layer, const std::string& beginId, EditTable& editTable);
 
 // The begin's report data, its zone's tables, each left out when empty:
