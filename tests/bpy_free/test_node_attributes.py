@@ -146,9 +146,10 @@ def _paths(tmp_path: Path) -> node_attributes.GeneratedPaths:
 
 def test_each_role_and_hook_becomes_its_function(definitions: Path, tmp_path: Path) -> None:
     rendered = node_attributes.render(definitions, tmp_path)
-    sockets = rendered[tmp_path / "test_sockets_attributes.h"]  # an authoring node, with value outputs
+    sockets = rendered[tmp_path / "test_sockets_attributes.h"]  # an authoring node, with value outputs and a check hook
     assert "void AuthorTestSockets(AuthoringContext& context);" in sockets
     assert "NodeOutputs ComputeTestSocketsOutputs(const ValueContext& context);" in sockets
+    assert "void CheckTestSockets(const ValueContext& context);" in sockets
     values = rendered[tmp_path / "test_values_attributes.h"]  # a value node
     assert "NodeOutputs ComputeTestValuesOutputs(const ValueContext& context);" in values
     no_inputs = rendered[tmp_path / "test_no_inputs_attributes.h"]  # a task with a file hook
@@ -160,7 +161,9 @@ def test_registry_lists_each_type_by_its_functions(definitions: Path, tmp_path: 
     paths = _paths(tmp_path)
     node_list = node_attributes.render_all(definitions, paths)[paths.headers / node_attributes.NODE_LIST]
     assert '{"TestNoInputs", TaskRole{RunTestNoInputs, TestNoInputsFile}},' in node_list
-    assert '{"TestSockets", AuthoringRole{AuthorTestSockets, ComputeTestSocketsOutputs}},' in node_list
+    assert (
+        '{"TestSockets", AuthoringRole{AuthorTestSockets, ComputeTestSocketsOutputs, CheckTestSockets}},' in node_list
+    )
     assert '{"TestValues", ValueRole{ComputeTestValuesOutputs}},' in node_list
     assert "TestSocketsDiagnostics::kTestSocketProblem," in node_list
 

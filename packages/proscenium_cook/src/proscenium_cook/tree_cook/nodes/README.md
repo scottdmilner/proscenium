@@ -4,7 +4,7 @@ The node types' implementations: one `.cpp` per node type, holding the functions
 
 Each `<type>_attributes.h` holds the node type's inputs and properties, and its outputs, each a typed struct naming its attributes, with the reader that fills one and the writer that commits the other; the declarations of the functions its role and hooks name, which its `.cpp` defines; and its own diagnostic codes, as `<Type>Diagnostics::k<Code>`. `tools/node_attributes.py render` writes them, and `node_list.cpp`, from `node_definitions.usda`, and its `check`, a pre-commit hook, fails when one is out of date. Don't edit them by hand.
 
-An authoring node's author function, and a zone node's Template and finish hooks, run inside their zone's `SdfChangeBlock`, so they call only Sdf and the APIs below it, never a stage, Pcp, Hydra, or USD's schema registry ([Change blocks](../README.md#change-blocks)). Work that needs those goes in a node's outputs hook, which runs before any task, or in a task of its own.
+An authoring node's author function, and a zone node's Template and finish hooks, run inside their zone's `SdfChangeBlock`, so they call only Sdf and the APIs below it, never a stage, Pcp, Hydra, or USD's schema registry ([Change blocks](../README.md#change-blocks)). Work that needs those goes in a node's outputs or check hook, which runs before any task, or in a task of its own.
 
 | File | Holds |
 |---|---|

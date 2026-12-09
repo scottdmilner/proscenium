@@ -19,13 +19,13 @@ namespace proscenium {
 
 const std::vector<NodeRegistration>& NodeRegistry() {
   static const std::vector<NodeRegistration> registry{
-      {"CreatePrim", AuthoringRole{AuthorCreatePrim, ComputeCreatePrimOutputs}},
+      {"CreatePrim", AuthoringRole{AuthorCreatePrim, ComputeCreatePrimOutputs, nullptr}},
       {"LayerFromFile", TaskRole{RunLayerFromFile, LayerFromFileFile}},
       {"MatchPrims", ValueRole{ComputeMatchPrimsOutputs}},
       {"NewLayerZoneBegin", ZoneRole{NewLayerZoneBeginFile, NewLayerZoneBeginStartsFrom, nullptr, nullptr}},
       {"NewLayerZoneEnd", ZoneRole{nullptr, nullptr, FinishNewLayerZoneEnd, ComputeNewLayerZoneEndOutputs}},
       {"Prim", ValueRole{ComputePrimOutputs}},
-      {"SetAttribute", AuthoringRole{AuthorSetAttribute, nullptr}},
+      {"SetAttribute", AuthoringRole{AuthorSetAttribute, nullptr, nullptr}},
       {"StageOutput", TaskRole{RunStageOutput, nullptr}},
       {"Value", ValueRole{ComputeValueOutputs}},
       {"Viewer", TaskRole{RunViewer, nullptr}},

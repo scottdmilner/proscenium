@@ -40,8 +40,10 @@
     - role: "value", "authoring", "zone", or "task", the node's role (tree_cook/node_roles.h), which names its
       functions: Compute<Type>Outputs for a value node; Author<Type> for an authoring node, and Compute<Type>Outputs
       for one with value outputs; Run<Type> for a task.
-    - hooks: a zone's or task's optional functions, among "file" (<Type>File), "startsFrom" (<Type>StartsFrom),
-      "finish" (Finish<Type>), and "outputs" (Compute<Type>Outputs); a task takes only "file".
+    - hooks: a zone's, task's, or authoring node's optional functions, among "file" (<Type>File), "startsFrom"
+      (<Type>StartsFrom), "finish" (Finish<Type>), and "outputs" (Compute<Type>Outputs); a task takes only "file",
+      and an authoring node only "check" (Check<Type>), which checks its inputs and properties with no stage, before
+      any task runs, against USD API its author function can't call inside its zone's SdfChangeBlock.
     - diagnostics: the codes the node type's own diagnostics report, each mapped to what it means, which the
       generator gives the type as <Type>Diagnostics::k<Code>. A code several types report is listed by each.
     The layer's customLayerData diagnostics are the cook's own codes, which belong to no node type: the tree's, the

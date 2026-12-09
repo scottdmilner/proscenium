@@ -114,8 +114,8 @@ class CookPass {
     DropUnviewed();
   }
 
-  // The value nodes, and the value outputs of each chain node on a chain, each computed once, in the node graph's
-  // order, so each value is ready before any task uses it. A chain node's are computed from its inputs alone
+  // The value nodes, and the value outputs and checks of each chain node on a chain, each computed once, in the node
+  // graph's order, so each value is ready before any task uses it. A chain node's are computed from its inputs alone
   // (node_roles.h), so one zone's Create Prim gives its Prim to a node in another zone, whichever task runs first. What
   // it reports is held until its zone's chain reaches it, with its links, since a Layer link's task hasn't run yet: a
   // node the chain stops before reports nothing, as it doesn't run. A chain node on no chain gives nothing out: it
@@ -129,10 +129,14 @@ class CookPass {
           outputs_[index] = role->compute(ValueContext(node, inputs, CacheOf(index), diagnostics_, baseDirectory_));
         });
       } else if (const auto* authoring = std::get_if<AuthoringRole>(&node.registration->behavior);
-                 authoring != nullptr && authoring->outputs != nullptr && onChain_[index]) {
+                 authoring != nullptr && (authoring->outputs != nullptr || authoring->check != nullptr) &&
+                 onChain_[index]) {
+        // Its check hook, which checks its inputs against USD API its author function can't call, is held with them.
         const TreeInputReader inputs(tree_, graph_, index, valueOf_);
+        const ValueContext context(node, inputs, CacheOf(index), held_, baseDirectory_);
         const TfErrorMark mark;
-        outputs_[index] = authoring->outputs(ValueContext(node, inputs, CacheOf(index), held_, baseDirectory_));
+        if (authoring->outputs != nullptr) outputs_[index] = authoring->outputs(context);
+        if (authoring->check != nullptr) authoring->check(context);
         ReportTfErrors(mark, node, held_);
       }
     }

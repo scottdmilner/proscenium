@@ -37,6 +37,10 @@ struct AuthoringRole {
   // alone, with the value nodes, before any task runs; null for a type with none. It gets no stage, so a value it
   // gives another zone never waits on its own zone's task (docs/plans/cook-module.md "Edges between tasks").
   NodeOutputs (*outputs)(const ValueContext& context) = nullptr;
+  // Its checks of its own inputs and properties that need API its author function can't call inside its zone's
+  // SdfChangeBlock, such as USD's schema registry, run with the value outputs, before any task runs; null for a type
+  // with none. What it reports is held until the node's chain reaches it, as its outputs' is.
+  void (*check)(const ValueContext& context) = nullptr;
 };
 
 // The file a node saves a layer to or reads one from, and the attribute that names it. No other zone saves to a zone's

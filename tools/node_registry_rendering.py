@@ -24,7 +24,7 @@ NODE_LIST = "node_list.cpp"  # beside the headers
 OUTPUT_NAMESPACE = "outputs:"
 ROLES = ("value", "authoring", "zone", "task")
 LINE_LENGTH = 120  # ruff's and clang-format's
-HOOKS = {"zone": ("file", "startsFrom", "finish", "outputs"), "task": ("file",)}
+HOOKS = {"authoring": ("check",), "zone": ("file", "startsFrom", "finish", "outputs"), "task": ("file",)}
 # The generated files' templates, one per kind of file. A block tag's line leaves no blank line of its own, and an
 # undefined name is an error rather than empty text.
 TEMPLATES = jinja2.Environment(
@@ -51,7 +51,7 @@ def header_name(type_name: str) -> str:
 class NodeFunction:
     """One of a node type's functions, in its role's signature, which the type's .cpp defines."""
 
-    hook: str  # its place in the role's registration: compute, author, outputs, run, file, startsFrom, or finish
+    hook: str  # its place in the role's registration: compute, author, outputs, check, run, file, startsFrom, or finish
     name: str  # such as AuthorCreatePrim
     declaration: str
 
@@ -78,8 +78,10 @@ def node_functions(prim: Sdf.PrimSpec) -> list[NodeFunction]:
         return [NodeFunction("compute", outputs.name, outputs.declaration)]
     if role == "authoring":
         author = NodeFunction("author", f"Author{type_name}", f"void Author{type_name}(AuthoringContext& context);")
-        # An authoring node computes its value outputs, if it has any, with no stage (node_roles.h).
-        return [author, outputs] if _has_value_outputs(prim) else [author]
+        # An authoring node computes its value outputs, if it has any, with no stage (node_roles.h), and its check hook
+        # gets no stage either.
+        check = NodeFunction("check", f"Check{type_name}", f"void Check{type_name}(const ValueContext& context);")
+        return [author, *([outputs] if _has_value_outputs(prim) else []), *([check] if "check" in hooks else [])]
     file = NodeFunction("file", f"{type_name}File", f"NodeFile {type_name}File(const NodeContext& context);")
     if role == "task":
         run = NodeFunction("run", f"Run{type_name}", f"void Run{type_name}(TaskContext& context);")
@@ -112,7 +114,7 @@ def registration(prim: Sdf.PrimSpec) -> str:
     role = node_role(prim)
     slots = {
         "value": ("ValueRole", ["compute"]),
-        "authoring": ("AuthoringRole", ["author", "outputs"]),
+        "authoring": ("AuthoringRole", ["author", "outputs", "check"]),
         "zone": ("ZoneRole", list(HOOKS["zone"])),
         "task": ("TaskRole", ["run", "file"]),
     }[role]
