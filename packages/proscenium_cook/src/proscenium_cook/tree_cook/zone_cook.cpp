@@ -85,7 +85,7 @@ void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary
   const SdfLayerRefPtr scratch = SdfLayer::CreateAnonymous();
   ZoneStage stage(scratch);  // opens the zone's change block
   ZoneScratchLayer scratchLayer(scratch, stage, zoneFiles_[zoneIndex], diagnostics_);
-  ZoneWork work{stage, scratchLayer, nodeReportData};
+  ZoneWork work{stage, scratchLayer, nodeReportData, layers_};
 
   // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the
   // begin.

@@ -6,7 +6,9 @@
 #include <pxr/usd/ar/resolver.h>
 #include <pxr/usd/sdf/schema.h>
 
+#include <algorithm>
 #include <utility>
+#include <vector>
 
 #include "zone_tables.h"
 
@@ -30,6 +32,11 @@ std::optional<SdfSpecifier> ZoneScratchLayer::PrimSpecifier(const SdfPath& path)
 VtValue ZoneScratchLayer::PrimField(const SdfPath& path, const TfToken& field) const {
   const SdfPrimSpecHandle prim = layer_->GetPrimAtPath(path);
   return prim ? prim->GetInfo(field) : VtValue();
+}
+
+bool ZoneScratchLayer::HasSublayer(const std::string& identifier) const {
+  const std::vector<std::string> sublayers = layer_->GetSubLayerPaths();
+  return std::find(sublayers.begin(), sublayers.end(), identifier) != sublayers.end();
 }
 
 const EditAuthor* ZoneScratchLayer::AuthorOf(const EditKey& key) const {

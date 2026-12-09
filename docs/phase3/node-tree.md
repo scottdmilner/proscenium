@@ -583,7 +583,7 @@ Adds layers to the Editable Layer's sublayers.
 - **Inputs:** Editable Layer; Layers (Layer, multi-input).
 - **Outputs:** Editable Layer.
 - **Authors:** each layer's path, appended to `subLayers` in the multi-input's order, strongest first, after the layers earlier Sublayer nodes appended.
-- **Reports:** a layer listed twice.
+- **Reports:** a layer listed twice, as a warning naming the node or Template that listed it first: Sdf lists a layer once, so it keeps its first place.
 
 The Editable Layer's own opinions stay stronger than every sublayer's ([Order of Authoring and Strength of Opinions](#order-of-authoring-and-strength-of-opinions)).
 

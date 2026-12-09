@@ -88,6 +88,7 @@ CONTEXT_WRITES = {
     "SetDefaultOpinion",
     "BlockDefaultOpinion",
     "SetLayerMetadata",
+    "AppendSublayer",
 }
 
 
@@ -135,6 +136,7 @@ def test_in_block_entry_points_are_found() -> None:
         "AuthorSetAttribute",
         "NewLayerZoneBeginStartsFrom",
         "FinishNewLayerZoneEnd",
+        "AuthorSublayer",
     } <= hooks
     definitions = _definitions()
     for name in [*hooks, *CONTEXT_WRITES, "CookZone", "CopyLayer"]:

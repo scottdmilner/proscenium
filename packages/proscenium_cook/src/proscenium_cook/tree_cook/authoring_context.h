@@ -8,6 +8,7 @@
 #include <pxr/base/vt/dictionary.h>
 #include <pxr/base/vt/value.h>
 #include <pxr/pxr.h>
+#include <pxr/usd/sdf/layer.h>
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/pathExpression.h>
 #include <pxr/usd/sdf/types.h>
@@ -27,6 +28,7 @@
 #include "tree_reading.h"
 #include "zone_scratch_layer.h"
 #include "zone_stage.h"
+#include "zone_state.h"
 
 namespace proscenium {
 
@@ -58,6 +60,8 @@ struct ZoneWork {
   // Each chain node's and the end's own report data, by node ID, which the cook's result gets once the zone's task
   // ends, however it ends, so a node that ran reports it even when a later node stops the chain.
   std::map<std::string, PXR_NS::VtDictionary>& reportData;
+  // Each layer this cook's zones give out, mapped back to its zone, so a node linked to one can say whose it is.
+  const LayerRegistry& layers;
 };
 
 // One step of a zone's chain, which runs inside its zone's task, or a zone's end finishing it. It reads the zone's
@@ -150,6 +154,12 @@ class AuthoringContext final : public NodeContext {
   // value, so the attribute ignores weaker layers' values and time samples, and the spec's own are cleared. Authors
   // nothing, returning why, when the zone's stage has no attribute there to block, or one SetDefaultOpinion refuses.
   [[nodiscard]] OpinionResult BlockDefaultOpinion(const PXR_NS::SdfPath& attributePath);
+
+  // Appends sublayer's identifier to the layer's subLayers, weakest so far, recorded as this node's, item by item. A
+  // zone's layer is appended by its anonymous identifier, which the write table records as that zone's, for Write to
+  // save as its file, and a file's layer by its identifier, which Write makes relative. A layer the subLayers lists
+  // already isn't appended again, since Sdf refuses a duplicate: returns who listed it, which may be this node.
+  [[nodiscard]] std::optional<EditAuthor> AppendSublayer(const PXR_NS::SdfLayerHandle& sublayer);
 
   // Authors one of the layer's metadata fields, such as defaultPrim, recorded as this node's. A field the layer doesn't
   // take is a Tf error, the node's own. An earlier node of the chain whose field this replaces warns that it's

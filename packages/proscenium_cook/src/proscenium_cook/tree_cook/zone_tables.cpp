@@ -79,9 +79,15 @@ void RecordTemplate(const SdfLayerHandle& layer, const std::string& beginId, Edi
       }
     }
   });
-  // Every metadata field the layer itself holds.
+  // Every metadata field the layer itself holds, its subLayers item by item, as a Sublayer node appends them.
+  const SdfPath& root = SdfPath::AbsoluteRootPath();
   for (const TfToken& field : layer->GetPseudoRoot()->ListInfoKeys()) {
-    editTable[FieldKey(SdfPath::AbsoluteRootPath(), field)] = begin;
+    if (field != SdfFieldKeys->SubLayers) {
+      editTable[FieldKey(root, field)] = begin;
+      continue;
+    }
+    const std::vector<std::string> sublayers = layer->GetSubLayerPaths();
+    for (const std::string& sublayer : sublayers) editTable[ListItemKey(root, field, sublayer)] = begin;
   }
 }
 

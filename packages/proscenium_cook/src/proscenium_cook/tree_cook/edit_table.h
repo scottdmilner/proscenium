@@ -3,8 +3,8 @@
 // composition error maps to the node that authored the arc through it. It's built while the zone's chain authors, kept
 // beside the zone's layer as its write table is, and never stored in the layer. It's one table, each entry keyed by
 // where the layer holds the item: a spec's path, the field, and, for a list field, the item. It holds prim specs, prim
-// metadata, the items of a prim's apiSchemas, attributes' default opinions, and layer metadata fields so far; other
-// fields and list fields' items join it with the nodes that author them.
+// metadata, the items of a prim's apiSchemas, attributes' default opinions, layer metadata fields, and the items of the
+// layer's subLayers so far; other fields and list fields' items join it with the nodes that author them.
 #pragma once
 
 #include <pxr/base/tf/token.h>

@@ -255,6 +255,29 @@ void AuthoringContext::AuthorDefaultOpinion(const SdfPath& attributePath, const 
   kept.exists = kept.isAttribute = true;
 }
 
+std::optional<EditAuthor> AuthoringContext::AppendSublayer(const SdfLayerHandle& sublayer) {
+  const std::string& identifier = sublayer->GetIdentifier();
+  const EditKey key = ListItemKey(SdfPath::AbsoluteRootPath(), SdfFieldKeys->SubLayers, identifier);
+  // Every item the layer lists has its entry, from the begin's copy of the Template or the node that appended it.
+  if (zone_.layer.HasSublayer(identifier)) {
+    const EditAuthor* author = zone_.layer.AuthorOf(key);
+    return author != nullptr ? *author : EditAuthor{};
+  }
+  // Sdf's own edit, which keeps subLayerOffsets in step. A layer Sdf refuses posts a Tf error, the node's own.
+  const bool appended = AuthorEdit(key, "the sublayer @" + identifier + "@", [&](const SdfPrimSpecHandle& root) {
+    root->GetLayer()->InsertSubLayerPath(identifier);
+  });
+  if (!appended) return std::nullopt;
+  // A zone's layer is anonymous, so Write saves its file in its place. An anonymous layer no zone holds has no file.
+  const std::optional<ZoneLayer> zone = zone_.layers.Find(sublayer);
+  if (zone && zone->kind == ZoneLayerKind::kZoneLayer) {
+    zone_.layer.RecordWrittenPath(identifier, {PathOrigin::kZone, zone->zone.beginId});
+  } else if (!sublayer->IsAnonymous()) {
+    zone_.layer.RecordWrittenPath(identifier, {PathOrigin::kFile, {}});
+  }
+  return std::nullopt;
+}
+
 void AuthoringContext::SetLayerMetadata(const TfToken& field, const VtValue& value) {
   // A field Sdf refuses posts a Tf error, which stays posted as the node's own, and isn't recorded.
   AuthorEdit(FieldKey(SdfPath::AbsoluteRootPath(), field), "the layer's " + field.GetString(),

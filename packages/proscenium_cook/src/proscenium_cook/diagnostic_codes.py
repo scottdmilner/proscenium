@@ -59,6 +59,8 @@ class DiagnosticCode(StrEnum):
     # than Type's
     ATTRIBUTE_TYPE_MISMATCH = "attribute-type-mismatch"
     DEFAULT_PRIM_NOT_DEF = "default-prim-not-def"  # NewLayerZoneEnd: a Default Prim whose spec is an over or a class
+    # Sublayer: a layer the zone's layer sublayers already, which Sdf doesn't list twice
+    DUPLICATE_SUBLAYER = "duplicate-sublayer"
     EXISTING_PRIM_SPEC = "existing-prim-spec"  # CreatePrim: a prim the layer already has a spec for
     FILE_NOT_FOUND = "file-not-found"  # LayerFromFile: no file at Path
     # EditPrim: an API Schema that isn't a schema's name, such as one with an instance name after a colon

@@ -514,3 +514,37 @@ class "SetAttribute" (
         }
     )
 }
+
+class "Sublayer" (
+    customData = {
+        dictionary diagnostics = {
+            string "duplicate-sublayer" = "a layer the zone's layer sublayers already, which Sdf doesn't list twice"
+        }
+        string role = "authoring"
+    }
+    doc = """Appends each of Layers to the zone's layer's sublayers, in their links' order, strongest first, after
+    those it has: the Template's and earlier Sublayer nodes'. The zone's own opinions stay stronger than every
+    sublayer's."""
+)
+{
+    int node:version = 1
+    opaque inputs:editableLayer (
+        customData = {
+            string socket = "EditableLayer"
+        }
+    )
+    opaque inputs:layers (
+        customData = {
+            bool multiInput = 1
+            string socket = "Layer"
+        }
+        doc = """The layers to sublayer, strongest first: a zone's by its anonymous identifier, which Write saves as
+        its file, and a Layer from File's by its file."""
+    )
+    opaque outputs:editableLayer (
+        customData = {
+            string mutePassThrough = "inputs:editableLayer"
+            string socket = "EditableLayer"
+        }
+    )
+}
