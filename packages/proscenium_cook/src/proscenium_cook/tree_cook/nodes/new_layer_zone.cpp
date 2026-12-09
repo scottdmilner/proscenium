@@ -75,7 +75,7 @@ void FinishNewLayerZoneEnd(AuthoringContext& context) {
   // A root prim by its name, as every USD reads it, and a deeper prim by its path, which USD reads from 0.25.
   const TfToken name =
       inputs.defaultPrim.IsRootPrimPath() ? inputs.defaultPrim.GetNameToken() : inputs.defaultPrim.GetAsToken();
-  context.SetLayerField(SdfFieldKeys->DefaultPrim, VtValue(name));
+  context.SetLayerMetadata(SdfFieldKeys->DefaultPrim, VtValue(name));
 }
 
 NodeOutputs ComputeNewLayerZoneEndOutputs(const SdfLayerHandle& layer) {

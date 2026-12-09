@@ -80,7 +80,15 @@ def _registered_hooks() -> set[str]:
 
 
 # The authoring context's writes, which run inside the block whichever node calls them.
-CONTEXT_WRITES = {"CreatePrimSpec", "SetDefaultOpinion", "BlockDefaultOpinion", "SetLayerField"}
+CONTEXT_WRITES = {
+    "CreatePrimSpec",
+    "SetPrimMetadata",
+    "ApplyApiSchema",
+    "RemoveApiSchema",
+    "SetDefaultOpinion",
+    "BlockDefaultOpinion",
+    "SetLayerMetadata",
+}
 
 
 def _block_closing_reads() -> set[str]:
@@ -121,7 +129,13 @@ def _downstream_reached(entry_points: set[str]) -> dict[str, set[str]]:
 
 def test_in_block_entry_points_are_found() -> None:
     hooks = _registered_hooks()
-    assert {"AuthorCreatePrim", "AuthorSetAttribute", "NewLayerZoneBeginStartsFrom", "FinishNewLayerZoneEnd"} <= hooks
+    assert {
+        "AuthorCreatePrim",
+        "AuthorEditPrim",
+        "AuthorSetAttribute",
+        "NewLayerZoneBeginStartsFrom",
+        "FinishNewLayerZoneEnd",
+    } <= hooks
     definitions = _definitions()
     for name in [*hooks, *CONTEXT_WRITES, "CookZone", "CopyLayer"]:
         assert name in definitions, name

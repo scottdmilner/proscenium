@@ -147,6 +147,17 @@ enum class OpinionResult : std::uint8_t {
   kNothingToBlock,  // no attribute is at the path to block
 };
 
+// The prim metadata one call authors on a prim spec, each left unauthored when it holds nothing
+// (docs/phase3/node-tree.md "Nodes"): unauthored differs from the field's fallback, since it lets a weaker layer's
+// opinion through.
+struct PrimMetadataEdits {
+  std::optional<PXR_NS::SdfSpecifier> specifier;
+  std::optional<PXR_NS::TfToken> typeName;
+  std::optional<bool> active;
+  std::optional<PXR_NS::TfToken> kind;
+  std::optional<bool> instanceable;
+};
+
 // What a zone's task authors into and reads, which its chain's nodes and its end reach through their context: its
 // scratch layer and its stage, its tables, and the file its begin saves it to.
 struct ZoneWork {
@@ -210,6 +221,25 @@ class AuthoringContext final : public NodeContext {
   // specifier and type name in place, keeping its position among its siblings and its other fields.
   void CreatePrimSpec(const PXR_NS::SdfPath& path, PXR_NS::SdfSpecifier specifier, const PXR_NS::TfToken& typeName);
 
+  // Authors each field edits holds on the prim spec at path, each recorded as this node's, in the order
+  // PrimMetadataEdits lists them. A prim the layer has no spec for gets an over, as does each ancestor the layer lacks.
+  // An earlier node of the chain whose field this replaces warns that it's replaced.
+  void SetPrimMetadata(const PXR_NS::SdfPath& path, const PrimMetadataEdits& edits);
+
+  // Applies an API schema to the prim spec at path, item its name with any instance name, such as CollectionAPI:lights,
+  // as USD's UsdPrim::AddAppliedSchema edits apiSchemas (docs/phase3/node-tree.md "List edits"): at the end of the
+  // explicit items, when the layer's list op is explicit, else at the end of the prepended items, unless it's prepended
+  // or appended already. A delete of it stays, since composition applies deletes first, so the pair moves it among the
+  // prepended items. Recorded as this node's, with an over for a prim the layer has no spec for, as SetPrimMetadata
+  // makes one; an edit that changes nothing authors and records nothing.
+  void ApplyApiSchema(const PXR_NS::SdfPath& path, const PXR_NS::TfToken& item);
+
+  // Removes an API schema from the prim spec at path, as USD's UsdPrim::RemoveAppliedSchema does: from the explicit
+  // items, when the layer's list op is explicit, else from the prepended and appended items, adding a delete of it.
+  // Recorded as ApplyApiSchema records. Refuses a list op with add or reorder items, USD's older forms, as
+  // RemoveAppliedSchema does, since they'd still apply it: returns false, having authored nothing.
+  [[nodiscard]] bool RemoveApiSchema(const PXR_NS::SdfPath& path, const PXR_NS::TfToken& item);
+
   // Authors value as the default opinion (the value at the default time) of the attribute at attributePath, recorded
   // as this node's. Authors nothing, returning why, for a relationship there, an attribute of a type USD doesn't know,
   // or a value that doesn't convert.
@@ -233,7 +263,7 @@ class AuthoringContext final : public NodeContext {
 
   // Authors one of the layer's metadata fields, such as defaultPrim, recorded as this node's. A field the layer doesn't
   // take is a Tf error, the node's own.
-  void SetLayerField(const PXR_NS::TfToken& field, const PXR_NS::VtValue& value);
+  void SetLayerMetadata(const PXR_NS::TfToken& field, const PXR_NS::VtValue& value);
 
  private:
   // The prim spec at path, made as an over when the layer lacks it, with an over for each ancestor it lacks, each
@@ -243,6 +273,18 @@ class AuthoringContext final : public NodeContext {
   // Authors value, already of the attribute's type, as its default opinion, as SetDefaultOpinion describes.
   void AuthorDefaultOpinion(const PXR_NS::SdfPath& attributePath, const PropertyFacts& fields,
                             const PXR_NS::VtValue& value);
+
+  // The prim spec at path, as EnsurePrimSpec makes it, recorded as this node's when the layer had none.
+  PXR_NS::SdfPrimSpecHandle EditedPrimSpec(const PXR_NS::SdfPath& path);
+
+  // Edits the item in the apiSchemas of the prim spec at path, applying or removing it, as ApplyApiSchema and
+  // RemoveApiSchema describe; false for a removal it refuses.
+  bool EditApiSchemas(const PXR_NS::SdfPath& path, const PXR_NS::TfToken& item, bool apply);
+
+  // Records this node as author's entry's last writer, warning the node it replaces, if an earlier node of the chain
+  // wrote it: what replaces names the entry, such as "the kind of /World/Chair". A Template's entry is where the zone
+  // starts, replaced without a warning.
+  void Replace(EditAuthor& author, const std::string& what);
 
   // The path as the layer holds it: a relative path anchored to the zone's file, recorded in the write table.
   std::string AnchoredAssetPath(const std::string& typed);

@@ -156,7 +156,7 @@ A Context Hint link looks different from a link that composes, since it's only r
 - **A hollow socket shape** that stays hollow when linked. `NodeSocket.display_shape` offers `CIRCLE_DOT`, `SQUARE_DOT`, and `DIAMOND_DOT` beside the solid shapes (**Checked**, by listing the enum). **Not checked:** how a `_DOT` shape looks once linked. The socket shape is the cheaper option, since Blender draws it.
 
 **Verification.** After the tree cooks, each zone's edits are also looked up in every Stage Output's stage that composes the zone, the full composition a binding displays, which includes layers stronger than the zone. When a stronger opinion there hides an edit, such as a Set Attribute value a stronger layer overrides, the node that made the edit warns, naming the Stage Output. The lookup only produces warnings: types, paths, and what a zone authors always come from the zone's own stage, so a zone's result never depends on where it ends up in the final composition. A zone no Stage Output's stage composes gets no verification warnings.
-- **It looks up only the zone's own edits,** from the edit table ([Provenance](#provenance)), never the whole stage: for each property entry, whether the first spec in the output stage's `GetPropertyStack` is in the zone's layer, and for a prim field, the first spec in the prim stack holding the field. **Checked:** a value authored inside a variant had its strongest spec in the zone, at `/S{v=a}B.userProperties:x`; a value a stronger layer overrode had its strongest spec in that layer; a zone's `kind` had its strongest spec holding `kind` in the zone.
+- **It looks up only the zone's own edits,** from the edit table ([Provenance](#provenance)), never the whole stage: for each property entry, whether the first spec in the output stage's `GetPropertyStack` is in the zone's layer, and for prim metadata, the first spec in the prim stack holding the field. **Checked:** a value authored inside a variant had its strongest spec in the zone, at `/S{v=a}B.userProperties:x`; a value a stronger layer overrode had its strongest spec in that layer; a zone's `kind` had its strongest spec holding `kind` in the zone.
 
 ### Editing a layer in a composition the tree reads
 
@@ -262,7 +262,7 @@ The cook records, from its first version, which node authored each edit and wher
 | Item | Key | Example |
 |---|---|---|
 | An attribute's default opinion | attribute path | `/World/Chair.visibility` → Set Attribute |
-| A prim field | prim path and field | `/World/Chair` `kind` → Edit Prim |
+| Prim metadata | prim path and field | `/World/Chair` `kind` → Edit Prim |
 | A list-op item | prim path, field, and item | `/Set` references `@…/chair.usda@` → Reference |
 | Layer metadata | field and item | a `subLayers` entry → Sublayer; a `relocates` entry → Relocate |
 | A prim spec | prim path | Create Prim; Template content → the zone's begin node; implicit `over` ancestors → the node that needed them, until a Create Prim takes one |
@@ -506,7 +506,7 @@ Authors one new prim spec. Edit Prim edits prims that already exist.
 - **Inputs:** Editable Layer; Parent (Prim, default `/`); Name (String).
 - **Properties:** Specifier (`def`, `over`, `class`); Type, with a search over the schema types the process has registered (`Xform`, `Scope`, `Mesh`, `Sphere`, …), empty for a typeless prim.
 - **Outputs:** Editable Layer; Prim, the new prim's path.
-- **Authors:** the spec, and `over` specs for any ancestors its layer lacks. An `over` an earlier Create Prim made only for a missing ancestor becomes this node's spec, with its specifier and type, in its place among its siblings, so a chain may create a child before its parent.
+- **Authors:** the spec, and `over` specs for any ancestors its layer lacks. An `over` an earlier Create Prim made only for a missing ancestor becomes this node's spec, with its specifier and type, in its place among its siblings, so a chain may create a child before its parent. With no Type, the spec is typeless, so a type an Edit Prim gave the `over` is dropped, warning that node; the `over`'s other metadata and its properties stay.
 - **Reports:** a name that isn't a valid identifier; a prim this layer already has a spec for, from its Template or an earlier node, an `over` a Create Prim authored as its own spec included; a Type that names no registered schema, or an abstract or API schema, as a warning. An `over` on a prim a sublayer defines is ordinary and reports nothing. A Parent that is an instance, or is inside one, is a warning, and the prim isn't created, since the stage composes the instance's prototype in its place (`inside-instance`). A Create Prim its chain stops before reports nothing, as it doesn't run.
 
 ### Edit Prim
@@ -514,12 +514,12 @@ Authors one new prim spec. Edit Prim edits prims that already exist.
 Edits prim-level fields on each matched prim.
 - **Inputs:** Editable Layer; Prims.
 - **Properties,** each unauthored unless set:
-  - API schemas: Apply prepends a schema to `apiSchemas`, and Remove authors a `delete`. A multiple-apply schema takes an instance name.
+  - An API schema: API Schema, from the registered API schemas, and whether to apply or remove it. A multiple-apply schema takes an Instance Name. One node edits one schema, so several take a chain of nodes. Apply adds the schema as `UsdPrim::AddAppliedSchema` does: at the end of this layer's prepended items, unless they or its appended items hold it, or of its explicit items when its list op is explicit. Remove takes it out as `RemoveAppliedSchema` does: from this layer's prepended and appended items, adding a `delete`, or from its explicit items. Like `RemoveAppliedSchema`, it refuses a list op with `add` or `reorder` items, USD's older forms, since they'd still apply it (**Checked:** USD 0.26.3 raised an error removing any schema from such a list op). Each node's edit applies in chain order ([List Edits](#list-edits)). **Checked:** on one prim with a prepended list op and one with an explicit one, the cook's applies and removes gave the list ops USD's own calls did (USD 0.26.3).
   - `active`, `kind`, and `instanceable`.
   - Type name and specifier, such as an `over` that gives a typeless prim a type.
 - **Outputs:** Editable Layer.
 - **Authors:** each set field. Prims without a spec in this layer get an `over`. **Checked:** applying `CollectionAPI` with the instance name `lights` listed `CollectionAPI:lights` in the prim's applied schemas.
-- **Reports:** an API schema that isn't registered; a single-apply schema given an instance name, or a multiple-apply schema without one.
+- **Reports:** an empty API Schema, or one that isn't a schema's name, such as `CollectionAPI:lights` with its instance name; a removal from a list op with `add` or `reorder` items; a single-apply schema given an instance name, and a multiple-apply schema without one or with one USD doesn't allow, such as one of its properties' names, each a warning for a removal, which removes the item as given, since a weaker layer may have applied it (**Checked:** `UsdSchemaRegistry.IsAllowedAPISchemaInstanceName` refused `CollectionAPI:includes` and allowed `CollectionAPI:a:b`); an empty Type Name, which USD reads as no opinion, so it can't make a prim typeless (**Checked:** an authored empty type name over a weaker layer's `Sphere` left the prim a Sphere, while an empty kind cleared a weaker layer's kind, so an empty Kind is authored, and reports nothing; USD 0.26.3). As warnings, each still authored: an API schema that isn't registered, or isn't an applied API schema; a type name that isn't a registered concrete type, as Create Prim's Type; and a kind that isn't registered. An Instance Name with no API Schema warns that it does nothing.
 
 ### Set Attribute
 

@@ -45,8 +45,8 @@ def _prim_specs(result: proscenium_cook.CookResult, begin: str) -> dict[str, str
     return dict(result.node_reports[begin].report_data["primSpecs"])
 
 
-def _layer_fields(result: proscenium_cook.CookResult, begin: str) -> dict[str, str]:
-    return dict(result.node_reports[begin].report_data["layerFields"])
+def _layer_metadata(result: proscenium_cook.CookResult, begin: str) -> dict[str, str]:
+    return dict(result.node_reports[begin].report_data["layerMetadata"])
 
 
 def _template_fields(tmp_path: Path) -> list[str]:
@@ -121,8 +121,8 @@ def test_edit_table_gives_each_spec_to_the_node_that_wrote_it(tmp_path: Path) ->
     }
     assert _prim_specs(result, "Annex") == {"/World": "Extra", "/World/Chair": "Extra", "/World/Chair/Extra": "Extra"}
     # The end's defaultPrim is the end's; Annex's layer holds no metadata.
-    assert _layer_fields(result, "Zone") == {"defaultPrim": "ZoneEnd"}
-    assert "layerFields" not in result.node_reports["Annex"].report_data
+    assert _layer_metadata(result, "Zone") == {"defaultPrim": "ZoneEnd"}
+    assert "layerMetadata" not in result.node_reports["Annex"].report_data
 
 
 def test_same_tree_cooks_to_the_same_layer(tmp_path: Path) -> None:
@@ -142,8 +142,8 @@ def test_template_content_is_the_begins_in_the_edit_table(tmp_path: Path) -> Non
     assert _prim_specs(result, "Replaced") == {**dict.fromkeys(paths, "Replaced"), "/Stage": "Stage"}
     fields = _template_fields(tmp_path)
     assert "defaultPrim" in fields
-    assert _layer_fields(result, "Kept") == dict.fromkeys(fields, "Kept")
-    assert _layer_fields(result, "Replaced") == {**dict.fromkeys(fields, "Replaced"), "defaultPrim": "ReplacedEnd"}
+    assert _layer_metadata(result, "Kept") == dict.fromkeys(fields, "Kept")
+    assert _layer_metadata(result, "Replaced") == {**dict.fromkeys(fields, "Replaced"), "defaultPrim": "ReplacedEnd"}
 
 
 def test_default_prim_keeps_the_templates_or_replaces_it(tmp_path: Path) -> None:
@@ -161,7 +161,7 @@ def test_default_prim_below_the_root_is_authored_as_its_path(tmp_path: Path) -> 
     assert root.GetDefaultPrimAsPath() == Sdf.Path("/Root/Child")  # ty: ignore[missing-attribute]
     assert stage.GetDefaultPrim().GetPath() == Sdf.Path("/Root/Child")
     assert _codes(result, "NestedEnd") == []
-    assert _layer_fields(result, "Nested") == {"defaultPrim": "NestedEnd"}
+    assert _layer_metadata(result, "Nested") == {"defaultPrim": "NestedEnd"}
 
 
 def test_default_prim_that_isnt_a_prim_of_the_layer_stops_the_zone(tmp_path: Path) -> None:

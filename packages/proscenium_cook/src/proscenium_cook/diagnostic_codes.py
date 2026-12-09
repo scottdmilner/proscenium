@@ -61,16 +61,37 @@ class DiagnosticCode(StrEnum):
     DEFAULT_PRIM_NOT_DEF = "default-prim-not-def"  # NewLayerZoneEnd: a Default Prim whose spec is an over or a class
     EXISTING_PRIM_SPEC = "existing-prim-spec"  # CreatePrim: a prim the layer already has a spec for
     FILE_NOT_FOUND = "file-not-found"  # LayerFromFile: no file at Path
+    # EditPrim: an API Schema that isn't a schema's name, such as one with an instance name after a colon
+    INVALID_API_SCHEMA = "invalid-api-schema"
     INVALID_ATTRIBUTE_NAME = "invalid-attribute-name"  # SetAttribute: a Name that isn't a valid attribute name
     # NewLayerZoneEnd: a Default Prim that isn't a prim of the zone's layer
     INVALID_DEFAULT_PRIM = "invalid-default-prim"
+    # EditPrim: an Instance Name USD doesn't allow for its multiple-apply API schema, a warning for a removal
+    INVALID_INSTANCE_NAME = "invalid-instance-name"
     INVALID_PRIM_NAME = "invalid-prim-name"  # CreatePrim: a Name that isn't a valid identifier
+    # EditPrim: a removal from apiSchemas the zone's layer lists with add or reorder, which USD refuses
+    LEGACY_API_SCHEMAS = "legacy-api-schemas"
+    MISSING_API_SCHEMA = "missing-api-schema"  # EditPrim: an API Schema that is set and empty
     MISSING_EXPRESSION = "missing-expression"  # MatchPrims: an empty Expression
+    # EditPrim: no Instance Name for a multiple-apply API schema, a warning for a removal
+    MISSING_INSTANCE_NAME = "missing-instance-name"
     MISSING_PATH = "missing-path"  # LayerFromFile, Prim: an empty Path
     MISSING_STAGE_METRICS = "missing-stage-metrics"  # StageOutput: a root layer that authors no upAxis or metersPerUnit
-    NON_CONCRETE_PRIM_TYPE = "non-concrete-prim-type"  # CreatePrim: a Type that names an abstract or API schema
+    # EditPrim: a Type Name that is set and empty, which USD reads as no opinion
+    MISSING_TYPE_NAME = "missing-type-name"
+    # CreatePrim: a Type that names an abstract or API schema; EditPrim: a Type Name that names an abstract or API
+    # schema
+    NON_CONCRETE_PRIM_TYPE = "non-concrete-prim-type"
+    # EditPrim: an API Schema that names a registered schema other than an applied API schema
+    NOT_AN_APPLIED_SCHEMA = "not-an-applied-schema"
     NOT_AN_ATTRIBUTE = "not-an-attribute"  # SetAttribute: a Name a matched prim has a relationship for
     NOTHING_TO_BLOCK = "nothing-to-block"  # SetAttribute: a Name a matched prim has no attribute for, in Block mode
-    UNKNOWN_PRIM_TYPE = "unknown-prim-type"  # CreatePrim: a Type that names no registered schema
+    # EditPrim: an Instance Name for a single-apply API schema, a warning for a removal
+    UNEXPECTED_INSTANCE_NAME = "unexpected-instance-name"
+    UNKNOWN_API_SCHEMA = "unknown-api-schema"  # EditPrim: an API Schema that names no registered schema
+    UNKNOWN_KIND = "unknown-kind"  # EditPrim: a Kind that is neither empty nor a registered kind
+    # CreatePrim: a Type that names no registered schema; EditPrim: a Type Name that names no registered schema
+    UNKNOWN_PRIM_TYPE = "unknown-prim-type"
     UNLINKED_INPUT = "unlinked-input"  # StageOutput: nothing linked into its Layer
     UNREADABLE_FILE = "unreadable-file"  # LayerFromFile: a file that doesn't parse as a layer
+    UNUSED_INSTANCE_NAME = "unused-instance-name"  # EditPrim: an Instance Name with no API Schema, which does nothing

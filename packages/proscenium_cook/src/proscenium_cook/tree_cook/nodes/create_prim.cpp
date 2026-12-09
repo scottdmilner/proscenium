@@ -2,55 +2,25 @@
 // (docs/phase3/node-tree.md "Create Prim"). Its Prim output is the new prim's path, computed from its inputs alone, so
 // it's ready before any task runs, for nodes in this zone and in others.
 #include <pxr/base/tf/token.h>
-#include <pxr/base/tf/type.h>
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/types.h>
-#include <pxr/usd/usd/schemaRegistry.h>
 
-#include <optional>
 #include <string>
-#include <utility>
 
 #include "node_contexts.h"
 #include "nodes/create_prim_attributes.h"
+#include "nodes/prim_metadata.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
 namespace {
 
-// Why a Type that isn't a concrete prim type isn't one, by its schema kind, or nothing for a concrete type.
-std::optional<std::pair<DiagnosticCode, std::string>> TypeProblem(const TfToken& type) {
-  const TfType schema = UsdSchemaRegistry::GetTypeFromSchemaTypeName(type);
-  const std::string quoted = "Type \"" + type.GetString() + "\"";
-  if (schema.IsUnknown())
-    return std::pair{CreatePrimDiagnostics::kUnknownPrimType, quoted + " names no registered schema"};
-  switch (UsdSchemaRegistry::GetSchemaKind(schema)) {
-    case UsdSchemaKind::ConcreteTyped:
-      return std::nullopt;
-    case UsdSchemaKind::AbstractBase:
-    case UsdSchemaKind::AbstractTyped:
-      return std::pair{
-          CreatePrimDiagnostics::kNonConcretePrimType,
-          quoted + " is an abstract schema, which no prim has as its type; a concrete one derives from it"};
-    default:
-      return std::pair{CreatePrimDiagnostics::kNonConcretePrimType,
-                       quoted + " is an API schema, which Edit Prim applies; a prim's type is a concrete schema"};
-  }
-}
-
 // The new prim's path; empty when Parent brings nothing, its link's warning says why, or Name isn't a valid
 // identifier, which ComputeCreatePrimOutputs reports.
 SdfPath NewPrimPath(const CreatePrimInputs& inputs) {
   if (inputs.parent.IsEmpty() || !SdfPath::IsValidIdentifier(inputs.name)) return {};
   return inputs.parent.AppendChild(TfToken(inputs.name));
-}
-
-SdfSpecifier SpecifierOf(const TfToken& specifier) {
-  // The shared checks have refused any other token, since the menu is closed.
-  if (specifier == "over") return SdfSpecifierOver;
-  if (specifier == "class") return SdfSpecifierClass;
-  return SdfSpecifierDef;
 }
 
 }  // namespace
@@ -73,8 +43,10 @@ NodeOutputs ComputeCreatePrimOutputs(const ValueContext& context) {
   // allows. It's checked here, before any task runs, since the schema registry is USD API, which the node's authoring,
   // inside its zone's SdfChangeBlock, doesn't call.
   if (!inputs.type.IsEmpty()) {
-    if (const auto problem = TypeProblem(inputs.type)) {
-      context.ReportWarning(problem->first, problem->second, context.AttributePath(TfToken(CreatePrimInputs::kType)));
+    if (const auto problem = FindPrimTypeProblem(inputs.type, "Type")) {
+      context.ReportWarning(
+          problem->unknown ? CreatePrimDiagnostics::kUnknownPrimType : CreatePrimDiagnostics::kNonConcretePrimType,
+          problem->message, context.AttributePath(TfToken(CreatePrimInputs::kType)));
     }
   }
   CreatePrimOutputs outputs;

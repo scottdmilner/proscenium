@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "nodes/create_prim_attributes.h"
+#include "nodes/edit_prim_attributes.h"
 #include "nodes/layer_from_file_attributes.h"
 #include "nodes/match_prims_attributes.h"
 #include "nodes/new_layer_zone_begin_attributes.h"
@@ -20,6 +21,7 @@ namespace proscenium {
 const std::vector<NodeRegistration>& NodeRegistry() {
   static const std::vector<NodeRegistration> registry{
       {"CreatePrim", AuthoringRole{AuthorCreatePrim, ComputeCreatePrimOutputs, nullptr}},
+      {"EditPrim", AuthoringRole{AuthorEditPrim, nullptr, CheckEditPrim}},
       {"LayerFromFile", TaskRole{RunLayerFromFile, LayerFromFileFile}},
       {"MatchPrims", ValueRole{ComputeMatchPrimsOutputs}},
       {"NewLayerZoneBegin", ZoneRole{NewLayerZoneBeginFile, NewLayerZoneBeginStartsFrom, nullptr, nullptr}},
@@ -37,13 +39,19 @@ const std::vector<DiagnosticCode>& NodeDiagnosticCodes() {
   static const std::vector<DiagnosticCode> codes{
       CreatePrimDiagnostics::kExistingPrimSpec,        CreatePrimDiagnostics::kInvalidPrimName,
       CreatePrimDiagnostics::kNonConcretePrimType,     CreatePrimDiagnostics::kUnknownPrimType,
-      LayerFromFileDiagnostics::kFileNotFound,         LayerFromFileDiagnostics::kMissingPath,
-      LayerFromFileDiagnostics::kUnreadableFile,       MatchPrimsDiagnostics::kMissingExpression,
-      NewLayerZoneEndDiagnostics::kDefaultPrimNotDef,  NewLayerZoneEndDiagnostics::kInvalidDefaultPrim,
-      SetAttributeDiagnostics::kArrayAttribute,        SetAttributeDiagnostics::kAttributeRoleMismatch,
-      SetAttributeDiagnostics::kAttributeTypeMismatch, SetAttributeDiagnostics::kInvalidAttributeName,
-      SetAttributeDiagnostics::kNotAnAttribute,        SetAttributeDiagnostics::kNothingToBlock,
-      StageOutputDiagnostics::kMissingStageMetrics,    StageOutputDiagnostics::kUnlinkedInput,
+      EditPrimDiagnostics::kInvalidApiSchema,          EditPrimDiagnostics::kInvalidInstanceName,
+      EditPrimDiagnostics::kLegacyApiSchemas,          EditPrimDiagnostics::kMissingApiSchema,
+      EditPrimDiagnostics::kMissingInstanceName,       EditPrimDiagnostics::kMissingTypeName,
+      EditPrimDiagnostics::kNotAnAppliedSchema,        EditPrimDiagnostics::kUnexpectedInstanceName,
+      EditPrimDiagnostics::kUnknownApiSchema,          EditPrimDiagnostics::kUnknownKind,
+      EditPrimDiagnostics::kUnusedInstanceName,        LayerFromFileDiagnostics::kFileNotFound,
+      LayerFromFileDiagnostics::kMissingPath,          LayerFromFileDiagnostics::kUnreadableFile,
+      MatchPrimsDiagnostics::kMissingExpression,       NewLayerZoneEndDiagnostics::kDefaultPrimNotDef,
+      NewLayerZoneEndDiagnostics::kInvalidDefaultPrim, SetAttributeDiagnostics::kArrayAttribute,
+      SetAttributeDiagnostics::kAttributeRoleMismatch, SetAttributeDiagnostics::kAttributeTypeMismatch,
+      SetAttributeDiagnostics::kInvalidAttributeName,  SetAttributeDiagnostics::kNotAnAttribute,
+      SetAttributeDiagnostics::kNothingToBlock,        StageOutputDiagnostics::kMissingStageMetrics,
+      StageOutputDiagnostics::kUnlinkedInput,
   };
   return codes;
 }

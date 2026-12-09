@@ -357,6 +357,100 @@ class "CreatePrim" (
     )
 }
 
+class "EditPrim" (
+    customData = {
+        dictionary diagnostics = {
+            string "missing-api-schema" = "an API Schema that is set and empty"
+            string "invalid-api-schema" = "an API Schema that isn't a schema's name, such as one with an instance name after a colon"
+            string "unknown-api-schema" = "an API Schema that names no registered schema"
+            string "not-an-applied-schema" = "an API Schema that names a registered schema other than an applied API schema"
+            string "unexpected-instance-name" = "an Instance Name for a single-apply API schema, a warning for a removal"
+            string "missing-instance-name" = "no Instance Name for a multiple-apply API schema, a warning for a removal"
+            string "invalid-instance-name" = "an Instance Name USD doesn't allow for its multiple-apply API schema, a warning for a removal"
+            string "unused-instance-name" = "an Instance Name with no API Schema, which does nothing"
+            string "legacy-api-schemas" = "a removal from apiSchemas the zone's layer lists with add or reorder, which USD refuses"
+            string "missing-type-name" = "a Type Name that is set and empty, which USD reads as no opinion"
+            string "unknown-prim-type" = "a Type Name that names no registered schema"
+            string "non-concrete-prim-type" = "a Type Name that names an abstract or API schema"
+            string "unknown-kind" = "a Kind that is neither empty nor a registered kind"
+        }
+        string[] hooks = ["check"]
+        string role = "authoring"
+    }
+    doc = """Edits prim-level fields on each matched prim, each unauthored unless set: an API schema applied or removed,
+    active, kind, instanceable, type name, and specifier. A prim the layer has no spec for gets an `over`."""
+)
+{
+    int node:version = 1
+    opaque inputs:editableLayer (
+        customData = {
+            string socket = "EditableLayer"
+        }
+    )
+    string inputs:prims = "" (
+        customData = {
+            string socket = "Prims"
+        }
+        doc = "The prims to edit, matched on the zone's stage."
+    )
+    token props:apiSchema = "" (
+        customData = {
+            bool optional = 1
+        }
+        doc = """An API schema to apply or remove, such as GeomModelAPI or CollectionAPI, from the schemas the process
+        has registered."""
+    )
+    token props:apiSchemaEdit = "apply" (
+        allowedTokens = ["apply", "remove"]
+        customData = {
+            bool closedMenu = 1
+        }
+        doc = """apply prepends API Schema to the prim's apiSchemas; remove deletes it, from this layer's list and from
+        what weaker layers apply."""
+    )
+    string props:instanceName = "" (
+        doc = "A multiple-apply API schema's instance name, such as lights for CollectionAPI:lights."
+    )
+    bool props:active = 1 (
+        customData = {
+            bool optional = 1
+        }
+        doc = "Whether the prim and its descendants are composed and traversed."
+    )
+    token props:kind = "" (
+        customData = {
+            bool optional = 1
+        }
+        doc = """The prim's kind, such as component or assembly, from the registered kinds; empty clears a weaker
+        layer's."""
+    )
+    bool props:instanceable = 0 (
+        customData = {
+            bool optional = 1
+        }
+        doc = "Whether the prim is an instance, sharing a prototype with the prims that compose the same content."
+    )
+    token props:typeName = "" (
+        customData = {
+            bool optional = 1
+        }
+        doc = "The prim's type, a registered prim type, such as Xform, Scope, or Mesh."
+    )
+    token props:specifier = "def" (
+        allowedTokens = ["def", "over", "class"]
+        customData = {
+            bool closedMenu = 1
+            bool optional = 1
+        }
+    )
+    opaque outputs:editableLayer (
+        customData = {
+            string mutePassThrough = "inputs:editableLayer"
+            string socket = "EditableLayer"
+        }
+    )
+}
+
 class "SetAttribute" (
     customData = {
         dictionary diagnostics = {

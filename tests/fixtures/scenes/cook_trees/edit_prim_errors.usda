@@ -1,0 +1,372 @@
+#usda 1.0
+# Edit Prim's errors, each in a zone of its own over templates/edit_prims.usda, since each stops its chain, and its
+# warnings, in one zone, since none does (docs/phase3/node-tree.md "Edit Prim"). MissingSchema sets an empty API
+# Schema, and AfterError, which the chain stops before, an empty Type Name, so it reports nothing. ExtraInstance gives
+# the single-apply GeomModelAPI an instance name, NoInstance gives the multiple-apply CollectionAPI none, and
+# BadInstance gives it one of its own property names. MissingType sets an empty Type Name. The shared checks refuse
+# BadSpecifier's Specifier and BadEdit's API Schema Edit, each outside its closed menu. SplitSchema puts an instance
+# name in API Schema, and RemoveLegacy removes a schema from Legacy, whose apiSchemas use add, which USD refuses. Of the
+# warnings, each still
+# authored: UnknownSchema applies an unregistered schema with an instance name, TypedSchema a typed schema, UnknownType
+# and AbstractType and ApiType set a type name that's unregistered, abstract, and an API schema, and UnknownKind an
+# unregistered kind. ClearKind sets Blank's kind empty, which clears a weaker layer's, and doesn't warn. StrayInstance
+# sets an Instance Name with no API Schema, and RemoveExtra removes GeomModelAPI with one, which only warns for a
+# removal, so the item is removed as given. WarningsOut
+# shows what the zone authors.
+
+def NodeTree "Tree"
+{
+    int tree:format = 1
+
+    def LayerFromFile "Source"
+    {
+        int node:version = 1
+        string props:path = "//templates/edit_prims.usda"
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "MissingSchemaZone"
+    {
+        int node:version = 1
+        string inputs:file = "//missingSchema.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/MissingSchemaZoneEnd>
+    }
+
+    def EditPrim "MissingSchema"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/MissingSchemaZone.outputs:layer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = ""
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "AfterError"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/MissingSchema.outputs:editableLayer>
+        string inputs:prims = "/World/Shape"
+        token props:typeName = ""
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "MissingSchemaZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/AfterError.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "ExtraInstanceZone"
+    {
+        int node:version = 1
+        string inputs:file = "//extraInstance.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/ExtraInstanceZoneEnd>
+    }
+
+    def EditPrim "ExtraInstance"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ExtraInstanceZone.outputs:layer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "GeomModelAPI"
+        string props:instanceName = "extra"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "ExtraInstanceZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/ExtraInstance.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "NoInstanceZone"
+    {
+        int node:version = 1
+        string inputs:file = "//noInstance.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/NoInstanceZoneEnd>
+    }
+
+    def EditPrim "NoInstance"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/NoInstanceZone.outputs:layer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "CollectionAPI"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "NoInstanceZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/NoInstance.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "BadInstanceZone"
+    {
+        int node:version = 1
+        string inputs:file = "//badInstance.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/BadInstanceZoneEnd>
+    }
+
+    def EditPrim "BadInstance"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/BadInstanceZone.outputs:layer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "CollectionAPI"
+        string props:instanceName = "includes"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "BadInstanceZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/BadInstance.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "MissingTypeZone"
+    {
+        int node:version = 1
+        string inputs:file = "//missingType.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/MissingTypeZoneEnd>
+    }
+
+    def EditPrim "MissingType"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/MissingTypeZone.outputs:layer>
+        string inputs:prims = "/World/Shape"
+        token props:typeName = ""
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "MissingTypeZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/MissingType.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "BadSpecifierZone"
+    {
+        int node:version = 1
+        string inputs:file = "//badSpecifier.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/BadSpecifierZoneEnd>
+    }
+
+    def EditPrim "BadSpecifier"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/BadSpecifierZone.outputs:layer>
+        string inputs:prims = "/World/Shape"
+        token props:specifier = "bogus"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "BadSpecifierZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/BadSpecifier.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "BadEditZone"
+    {
+        int node:version = 1
+        string inputs:file = "//badEdit.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/BadEditZoneEnd>
+    }
+
+    def EditPrim "BadEdit"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/BadEditZone.outputs:layer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "GeomModelAPI"
+        token props:apiSchemaEdit = "bogus"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "BadEditZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/BadEdit.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "SplitSchemaZone"
+    {
+        int node:version = 1
+        string inputs:file = "//splitSchema.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/SplitSchemaZoneEnd>
+    }
+
+    def EditPrim "SplitSchema"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SplitSchemaZone.outputs:layer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "CollectionAPI:lights"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "SplitSchemaZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/SplitSchema.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "RemoveLegacyZone"
+    {
+        int node:version = 1
+        string inputs:file = "//removeLegacy.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/RemoveLegacyZoneEnd>
+    }
+
+    def EditPrim "RemoveLegacy"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/RemoveLegacyZone.outputs:layer>
+        string inputs:prims = "/World/Legacy"
+        token props:apiSchema = "MaterialBindingAPI"
+        token props:apiSchemaEdit = "remove"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "RemoveLegacyZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/RemoveLegacy.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "WarningsZone"
+    {
+        int node:version = 1
+        string inputs:file = "//warnings.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/WarningsZoneEnd>
+    }
+
+    def EditPrim "UnknownSchema"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/WarningsZone.outputs:layer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "BogusAPI"
+        string props:instanceName = "one"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "TypedSchema"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/UnknownSchema.outputs:editableLayer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "Sphere"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "UnknownType"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/TypedSchema.outputs:editableLayer>
+        string inputs:prims = "/World/Shape"
+        token props:typeName = "Bogus"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "AbstractType"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/UnknownType.outputs:editableLayer>
+        string inputs:prims = "/World/Chair"
+        token props:typeName = "Imageable"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "ApiType"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/AbstractType.outputs:editableLayer>
+        string inputs:prims = "/World/Blank"
+        token props:typeName = "GeomModelAPI"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "UnknownKind"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ApiType.outputs:editableLayer>
+        string inputs:prims = "/World/Chair"
+        token props:kind = "hero"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "ClearKind"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/UnknownKind.outputs:editableLayer>
+        string inputs:prims = "/World/Blank"
+        token props:kind = ""
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "StrayInstance"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ClearKind.outputs:editableLayer>
+        string inputs:prims = "/World/Blank"
+        string props:instanceName = "stray"
+        bool props:instanceable = 1
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "RemoveExtra"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/StrayInstance.outputs:editableLayer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "GeomModelAPI"
+        string props:instanceName = "extra"
+        token props:apiSchemaEdit = "remove"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "WarningsZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/RemoveExtra.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "WarningsOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/WarningsZoneEnd.outputs:layer>
+    }
+}

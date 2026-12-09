@@ -1,0 +1,240 @@
+#usda 1.0
+# Edit Prim's fields, in one chain over templates/edit_prims.usda (docs/phase3/node-tree.md "Edit Prim"). Activate
+# makes the Template's inactive Hidden active, which a literal path matches. Assemble replaces Chair's kind, which warns
+# no one, and Reassemble replaces Assemble's, which warns Assemble. Retype gives the typeless over Shape a type and a
+# def. RetypeMade replaces the type Create Prim Made gave its prim, which warns Made. ApplyModel and ApplyLights apply a
+# single-apply schema and a multiple-apply one with an instance name to Lamp, and RemoveBinding removes the Template's
+# MaterialBindingAPI from it; ApplyExplicit and RemoveExplicit do the same to Explicit, whose list op is explicit.
+# SetRule then sets the expansionRule ApplyLights's CollectionAPI:lights gives Lamp, which keeps the schema's uniform
+# variability. Deactivate sets only Blank's active, leaving its other fields unauthored. Instance makes each of Grid's
+# children instanceable through a wildcard. ApplyAppended applies the GeomModelAPI Appended already appends, which
+# changes nothing, as USD's own apply doesn't. Child creates /World/New/Child, so /World/New is an implicit over, which
+# TypeNew gives a type and a kind; New then creates /World/New with no type, taking the over: it keeps the kind and
+# drops the type, which warns TypeNew. Hushed is muted, with an empty Type Name that would be an error, and passes
+# its Editable Layer through; Idle sets nothing, so it neither reads nor authors, and doesn't warn that its Prims
+# matches nothing.
+
+def NodeTree "Tree"
+{
+    int tree:format = 1
+
+    def LayerFromFile "Source"
+    {
+        int node:version = 1
+        string props:path = "//templates/edit_prims.usda"
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Zone"
+    {
+        int node:version = 1
+        string inputs:file = "//edit.usda"
+        opaque inputs:template.connect = </Tree/Source.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/ZoneEnd>
+    }
+
+    def EditPrim "Activate"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Zone.outputs:layer>
+        string inputs:prims = "/World/Hidden"
+        bool props:active = 1
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "Assemble"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Activate.outputs:editableLayer>
+        string inputs:prims = "/World/Chair"
+        token props:kind = "assembly"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "Retype"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Assemble.outputs:editableLayer>
+        string inputs:prims = "/World/Shape"
+        token props:typeName = "Sphere"
+        token props:specifier = "def"
+        opaque outputs:editableLayer
+    }
+
+    def CreatePrim "Made"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Retype.outputs:editableLayer>
+        string inputs:parent = "/World"
+        string inputs:name = "Made"
+        token props:type = "Xform"
+        opaque outputs:editableLayer
+        string outputs:prim
+    }
+
+    def EditPrim "RetypeMade"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Made.outputs:editableLayer>
+        string inputs:prims.connect = </Tree/Made.outputs:prim>
+        token props:typeName = "Scope"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "ApplyModel"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/RetypeMade.outputs:editableLayer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "GeomModelAPI"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "ApplyLights"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ApplyModel.outputs:editableLayer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "CollectionAPI"
+        string props:instanceName = "lights"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "RemoveBinding"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ApplyLights.outputs:editableLayer>
+        string inputs:prims = "/World/Lamp"
+        token props:apiSchema = "MaterialBindingAPI"
+        token props:apiSchemaEdit = "remove"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "ApplyExplicit"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/RemoveBinding.outputs:editableLayer>
+        string inputs:prims = "/World/Explicit"
+        token props:apiSchema = "GeomModelAPI"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "RemoveExplicit"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ApplyExplicit.outputs:editableLayer>
+        string inputs:prims = "/World/Explicit"
+        token props:apiSchema = "MaterialBindingAPI"
+        token props:apiSchemaEdit = "remove"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "ApplyAppended"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/RemoveExplicit.outputs:editableLayer>
+        string inputs:prims = "/World/Appended"
+        token props:apiSchema = "GeomModelAPI"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "Deactivate"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ApplyAppended.outputs:editableLayer>
+        string inputs:prims = "/World/Blank"
+        bool props:active = 0
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "Instance"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Deactivate.outputs:editableLayer>
+        string inputs:prims = "/World/Grid/*"
+        bool props:instanceable = 1
+        opaque outputs:editableLayer
+    }
+
+    def SetAttribute "SetRule"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Instance.outputs:editableLayer>
+        string inputs:prims = "/World/Lamp"
+        token inputs:value = "expandPrims"
+        string props:name = "collection:lights:expansionRule"
+        token props:type = "token"
+        opaque outputs:editableLayer
+    }
+
+    def CreatePrim "Child"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetRule.outputs:editableLayer>
+        string inputs:parent = "/World/New"
+        string inputs:name = "Child"
+        opaque outputs:editableLayer
+        string outputs:prim
+    }
+
+    def EditPrim "TypeNew"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Child.outputs:editableLayer>
+        string inputs:prims = "/World/New"
+        token props:typeName = "Sphere"
+        token props:kind = "component"
+        opaque outputs:editableLayer
+    }
+
+    def CreatePrim "New"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/TypeNew.outputs:editableLayer>
+        string inputs:parent = "/World"
+        string inputs:name = "New"
+        opaque outputs:editableLayer
+        string outputs:prim
+    }
+
+    def EditPrim "Reassemble"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/New.outputs:editableLayer>
+        string inputs:prims = "/World/Chair"
+        token props:kind = "group"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "Hushed"
+    {
+        int node:version = 1
+        bool node:mute = 1
+        opaque inputs:editableLayer.connect = </Tree/Reassemble.outputs:editableLayer>
+        string inputs:prims = "/World/Blank"
+        token props:typeName = ""
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "Idle"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Hushed.outputs:editableLayer>
+        string inputs:prims = "/World/Nowhere"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "ZoneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Idle.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "Out"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/ZoneEnd.outputs:layer>
+    }
+}

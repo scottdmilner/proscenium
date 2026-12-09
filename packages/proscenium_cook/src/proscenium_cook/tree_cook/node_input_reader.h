@@ -26,7 +26,7 @@ class AuthoredField {
   explicit AuthoredField(T value) : value_(std::move(value)) {}
 
   [[nodiscard]] bool IsAuthored() const { return value_.has_value(); }
-  [[nodiscard]] const T& Get() const { return *value_; }  // only when authored
+  [[nodiscard]] T Get() const { return value_.value_or(T{}); }  // T's default when unauthored
 
  private:
   std::optional<T> value_;

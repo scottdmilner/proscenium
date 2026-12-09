@@ -15,15 +15,16 @@
 namespace proscenium {
 
 // Gives the Template's content, copied into layer, to the begin in the edit table: each prim spec, a spec inside a
-// variant keyed by its path there, such as /A{look=red}Child, each attribute's default opinion, and each layer
-// metadata field.
+// variant keyed by its path there, such as /A{look=red}Child, each prim metadata field the edit table records and each
+// item of a prim's apiSchemas, each attribute's default opinion, and each layer metadata field.
 void RecordTemplate(const PXR_NS::SdfLayerHandle& layer, const std::string& beginId, EditTable& editTable);
 
 // The begin's report data, its zone's tables, each left out when empty: anchoredPaths, the asset paths its layer holds
 // anchored, each mapped to the path as authored, which Write makes relative to the zone's file; primSpecs,
-// defaultOpinions, and layerFields, each prim spec's path, attribute's path, and layer metadata field mapped to the
-// node ID of the node that wrote it; and recordedReads, the paths its chain read from the zone's stage, by kind:
-// prims, subtrees, and properties.
+// defaultOpinions, and layerMetadata, each prim spec's path, attribute's path, and layer metadata field mapped to the
+// node ID of the node that wrote it; primMetadata and apiSchemas, by prim path, each field and each item of the prim's
+// apiSchemas mapped to the node ID of the node that last wrote it; and recordedReads, the paths its chain read from the
+// zone's stage, by kind: prims, subtrees, and properties.
 PXR_NS::VtDictionary ZoneReportData(const WriteTable& writeTable, const EditTable& editTable,
                                     const ReadTable& readTable);
 
