@@ -63,6 +63,7 @@ dev = [
 proscenium-blender = "launch_blender:main"  # build, then run Blender with Proscenium enabled (tools/launch_blender.py)
 proscenium-build = "build_extension:main"  # dist/proscenium-<version>.zip (tools/build/build_extension.py)
 proscenium-matrix = "matrix:main"  # check or render the requirement matrix (tools/matrix.py)
+proscenium-verify = "verify:main"  # pre-commit on tracked and untracked files, then optionally the tests (tools/verify.py)
 
 [build-system]
 requires = ["hatchling"]
