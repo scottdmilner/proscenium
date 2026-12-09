@@ -46,12 +46,15 @@ All commands run through uv. The dev group includes the `bpy` wheel, so `bpy` an
 uv sync                                   # install the dev environment, building the compiled modules if their sources changed
 uv run pre-commit run --all-files         # all lint checks (ruff, ty, import-linter, clang-format, clang-tidy, lock, matrix); same as CI
 uv run pytest -n auto                     # all tests, in parallel; select layers with -m (e.g. -m bpy_free)
+uv run proscenium-verify [--tests]        # all lint checks on tracked and untracked files, then (--tests) all tests; prints only failures
 uv run proscenium-build                   # dist/proscenium-<version>.zip for this platform (--check: read-only)
 uv run proscenium-blender                 # build, then run Blender with Proscenium enabled, apart from the user's Blender setup
 uv run proscenium-matrix check            # requirement matrix (render: regenerate requirements-matrix.md)
 uv run python tools/feasibility/run_all.py  # feasibility probes (wheel, pytest, binary)
 uv run pre-commit install                 # once per clone
 ```
+
+Before handing off a change, run `uv run proscenium-verify`, with `--tests` when code changed. Claude Code's hooks ([.claude/settings.json](.claude/settings.json)) format the Python and C++ each edit changes, so don't format by hand.
 
 Tests that need the Blender binary find it as [tests/README.md](tests/README.md#running) says. Without a binary they are skipped.
 
