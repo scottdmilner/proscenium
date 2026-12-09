@@ -52,7 +52,7 @@ struct NodeFile {
 
 // A zone's begin or end, paired by its definition's zone and zonePartner: hooks the task machinery calls, each null for
 // a type that needs none. Most of a zone's behavior is the machinery's own: its chain (zone_chains.h), its task, and
-// its layer (tree_cook.cpp).
+// its layer (zone_cook.cpp).
 struct ZoneRole {
   // A begin's: the file Write saves its zone's layer to. A problem with it is the begin's error, which stops its zone.
   NodeFile (*file)(const NodeContext& context) = nullptr;

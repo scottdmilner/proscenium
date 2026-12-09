@@ -2,7 +2,7 @@
 
 SdfChangeBlock delays Sdf's notices until it closes, so a UsdStage, Pcp, or Hydra sees stale layers while it's open,
 and may hold expired handles: "It is not safe to use Usd or other downstream API while a changeblock is open"
-(https://openusd.org/release/api/class_sdf_change_block.html). A zone's task cooks inside one (tree_cook.cpp's
+(https://openusd.org/release/api/class_sdf_change_block.html). A zone's task cooks inside one (zone_cook.cpp's
 CookZone), and so does every function it reaches: its begin's Template hook, its chain nodes' author functions, its
 end's finish, the authoring context, and the layer copy. This reads the cook's C++ sources, follows every call from
 those entry points to the functions the sources define, and checks that none of them names a Usd, Pcp, or Hd
