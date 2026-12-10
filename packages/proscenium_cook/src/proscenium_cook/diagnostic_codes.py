@@ -17,6 +17,7 @@ class DiagnosticCode(StrEnum):
     CHAIN_BRANCH = "chain-branch"  # an Editable Layer output linked to more than one input
     COMPOSITION_IN_TREE = "composition-in-tree"  # a sublayer or composition arc in the tree's layer
     CYCLE = "cycle"  # a node on a cycle of links
+    HIDDEN_EDIT = "hidden-edit"  # an edit a stronger opinion hides in a Stage Output's stage
     INCOMPATIBLE_LINK = "incompatible-link"  # a link between incompatible socket kinds or value types
     INSIDE_INSTANCE = "inside-instance"  # an edit inside an instance, whose prototype the stage composes in its place
     INVALID_NODE_NAME = "invalid-node-name"  # a node prim's name doesn't decode to a node ID

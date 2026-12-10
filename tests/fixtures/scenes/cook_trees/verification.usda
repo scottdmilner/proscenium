@@ -1,0 +1,198 @@
+#usda 1.0
+# Verification (docs/phase3/node-tree.md "The zone's stage"). Dept edits prims of its context, departments/set.usda.
+# Shot sublayers departments/strong.usda, then Dept's layer, then set.usda, and ShotOut composes it: strong.usda hides
+# SetRadius's radius, SetIntensity's default under its time samples, Assemble's kind, ApplyBinding's MaterialBindingAPI,
+# and both of SetShades' shades, while SetNote's note and LampKind's kind show. DeptOut composes Dept's layer as its
+# root, where nothing is stronger. LooseShot sublayers strong.usda over Loose's layer the same way, but no Stage Output
+# composes it.
+
+def NodeTree "Tree"
+{
+    int tree:format = 1
+
+    def LayerFromFile "ReadSet"
+    {
+        int node:version = 1
+        string props:path = "//departments/set.usda"
+        opaque outputs:layer
+    }
+
+    def LayerFromFile "ReadStrong"
+    {
+        int node:version = 1
+        string props:path = "//departments/strong.usda"
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Dept"
+    {
+        int node:version = 1
+        string inputs:file = "//dept.usda"
+        opaque inputs:contextHint.connect = </Tree/ReadSet.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/DeptEnd>
+    }
+
+    def SetAttribute "SetRadius"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Dept.outputs:layer>
+        string inputs:prims = "/World/Ball"
+        double inputs:value = 3
+        string props:name = "radius"
+        token props:type = "double"
+        opaque outputs:editableLayer
+    }
+
+    def SetAttribute "SetIntensity"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetRadius.outputs:editableLayer>
+        string inputs:prims = "/World/Lamp"
+        double inputs:value = 1
+        string props:name = "userProperties:intensity"
+        token props:type = "double"
+        opaque outputs:editableLayer
+    }
+
+    def SetAttribute "SetNote"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetIntensity.outputs:editableLayer>
+        string inputs:prims = "/World/Ball"
+        string inputs:value = "dept"
+        string props:name = "userProperties:note"
+        token props:type = "string"
+        opaque outputs:editableLayer
+    }
+
+    def SetAttribute "SetShades"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetNote.outputs:editableLayer>
+        string inputs:prims = "/World/*"
+        string inputs:value = "dept"
+        string props:name = "userProperties:shade"
+        token props:type = "string"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "Assemble"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetShades.outputs:editableLayer>
+        string inputs:prims = "/World/Ball"
+        token props:kind = "component"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "ApplyBinding"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Assemble.outputs:editableLayer>
+        string inputs:prims = "/World/Ball"
+        token props:apiSchema = "MaterialBindingAPI"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "LampKind"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/ApplyBinding.outputs:editableLayer>
+        string inputs:prims = "/World/Lamp"
+        token props:kind = "component"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "DeptEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/LampKind.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "DeptOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/DeptEnd.outputs:layer>
+    }
+
+    def NewLayerZoneBegin "Shot"
+    {
+        int node:version = 1
+        string inputs:file = "//shot.usda"
+        opaque outputs:layer
+        rel zone:end = </Tree/ShotEnd>
+    }
+
+    def Sublayer "Compose"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Shot.outputs:layer>
+        opaque inputs:layers.connect = [</Tree/ReadStrong.outputs:layer>, </Tree/DeptEnd.outputs:layer>, </Tree/ReadSet.outputs:layer>]
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "ShotEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Compose.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "ShotOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/ShotEnd.outputs:layer>
+    }
+
+    def NewLayerZoneBegin "Loose"
+    {
+        int node:version = 1
+        string inputs:file = "//loose.usda"
+        opaque inputs:contextHint.connect = </Tree/ReadSet.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/LooseEnd>
+    }
+
+    def SetAttribute "SetLooseRadius"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Loose.outputs:layer>
+        string inputs:prims = "/World/Ball"
+        double inputs:value = 3
+        string props:name = "radius"
+        token props:type = "double"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "LooseEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/SetLooseRadius.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "LooseShot"
+    {
+        int node:version = 1
+        string inputs:file = "//loose_shot.usda"
+        opaque outputs:layer
+        rel zone:end = </Tree/LooseShotEnd>
+    }
+
+    def Sublayer "ComposeLoose"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/LooseShot.outputs:layer>
+        opaque inputs:layers.connect = [</Tree/ReadStrong.outputs:layer>, </Tree/LooseEnd.outputs:layer>]
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "LooseShotEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/ComposeLoose.outputs:editableLayer>
+        opaque outputs:layer
+    }
+}

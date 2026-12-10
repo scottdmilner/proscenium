@@ -125,7 +125,8 @@ class CookPass {
   }
 
   // After every task: the composition errors of each stage the cook composed, each Stage Output's and the active
-  // Viewer's, on the nodes that authored their arcs (stage_checks.h).
+  // Viewer's, on the nodes that authored their arcs, and verification against each Stage Output's stage
+  // (stage_checks.h).
   void CheckStages() {
     proscenium::CheckStages(result_.stageOutputs, result_.viewerStage, zoneCook_.Layers(), compositionErrors_,
                             diagnostics_);

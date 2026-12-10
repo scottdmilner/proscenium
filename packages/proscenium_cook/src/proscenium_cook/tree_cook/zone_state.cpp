@@ -5,6 +5,7 @@ PXR_NAMESPACE_USING_DIRECTIVE
 namespace proscenium {
 
 void LayerRegistry::AddZone(const ZoneState& zone) {
+  zones_.push_back(&zone);
   byIdentifier_[zone.layer->GetIdentifier()] = &zone;
   for (const auto& [identifier, copy] : zone.viewerCopies) byIdentifier_[identifier] = &zone;
 }

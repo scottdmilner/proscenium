@@ -94,6 +94,7 @@ Python_add_library(_cook MODULE WITH_SOABI
   tree_cook.cpp
   tree_reading.cpp
   value_types.cpp
+  verification.cpp
   zone_chains.cpp
   zone_cook.cpp
   zone_scratch_layer.cpp

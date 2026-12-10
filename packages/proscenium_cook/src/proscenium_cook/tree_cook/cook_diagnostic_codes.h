@@ -30,6 +30,8 @@ class DiagnosticCode {
   static const DiagnosticCode kCompositionInTree;
   // a node on a cycle of links
   static const DiagnosticCode kCycle;
+  // an edit a stronger opinion hides in a Stage Output's stage
+  static const DiagnosticCode kHiddenEdit;
   // a link between incompatible socket kinds or value types
   static const DiagnosticCode kIncompatibleLink;
   // an edit inside an instance, whose prototype the stage composes in its place
@@ -108,6 +110,7 @@ inline constexpr DiagnosticCode DiagnosticCode::kBrokenChain{"broken-chain"};
 inline constexpr DiagnosticCode DiagnosticCode::kChainBranch{"chain-branch"};
 inline constexpr DiagnosticCode DiagnosticCode::kCompositionInTree{"composition-in-tree"};
 inline constexpr DiagnosticCode DiagnosticCode::kCycle{"cycle"};
+inline constexpr DiagnosticCode DiagnosticCode::kHiddenEdit{"hidden-edit"};
 inline constexpr DiagnosticCode DiagnosticCode::kIncompatibleLink{"incompatible-link"};
 inline constexpr DiagnosticCode DiagnosticCode::kInsideInstance{"inside-instance"};
 inline constexpr DiagnosticCode DiagnosticCode::kInvalidNodeName{"invalid-node-name"};
@@ -146,6 +149,7 @@ inline constexpr std::array kCookDiagnosticCodes{
     DiagnosticCode::kChainBranch,
     DiagnosticCode::kCompositionInTree,
     DiagnosticCode::kCycle,
+    DiagnosticCode::kHiddenEdit,
     DiagnosticCode::kIncompatibleLink,
     DiagnosticCode::kInsideInstance,
     DiagnosticCode::kInvalidNodeName,

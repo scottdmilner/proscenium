@@ -11,6 +11,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "edit_table.h"
 #include "layer_copies.h"
@@ -68,8 +69,12 @@ class LayerRegistry {
   // The edit table that describes layer, as Find gives it; null for a layer no zone gives out.
   [[nodiscard]] const EditTable* EditsOf(const PXR_NS::SdfLayerHandle& layer) const;
 
+  // Each zone of this cook, in the order registered.
+  [[nodiscard]] const std::vector<const ZoneState*>& Zones() const { return zones_; }
+
  private:
   std::map<std::string, const ZoneState*> byIdentifier_;
+  std::vector<const ZoneState*> zones_;
 };
 
 }  // namespace proscenium
