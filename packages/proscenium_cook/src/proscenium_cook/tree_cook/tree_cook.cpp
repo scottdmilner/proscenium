@@ -10,10 +10,12 @@
 #include <variant>
 #include <vector>
 
+#include "composition_errors.h"
 #include "node_graph.h"
 #include "node_runner.h"
 #include "nodes/node_registry.h"
 #include "shared_files.h"
+#include "stage_checks.h"
 #include "task_graph.h"
 #include "tree_reading.h"
 #include "zone_chains.h"
@@ -40,7 +42,7 @@ class CookPass {
         activeViewer_(activeViewer),
         onChain_(tree.nodes.size(), false),
         viewed_(tree.nodes.size(), false),
-        zoneCook_(runner_, zones, held_, viewed_, result) {
+        zoneCook_(runner_, zones, held_, viewed_, result, compositionErrors_) {
     for (const Zone& zone : zones_) {
       for (const std::size_t node : zone.chain) onChain_[node] = true;
     }
@@ -122,6 +124,13 @@ class CookPass {
     ReportSharedFiles(tree_, uses, diagnostics_);
   }
 
+  // After every task: the composition errors of each stage the cook composed, each Stage Output's and the active
+  // Viewer's, on the nodes that authored their arcs (stage_checks.h).
+  void CheckStages() {
+    proscenium::CheckStages(result_.stageOutputs, result_.viewerStage, zoneCook_.Layers(), compositionErrors_,
+                            diagnostics_);
+  }
+
   void RunTask(const Task& task) {
     if (task.zone) {
       zoneCook_.CookZone(*task.zone);
@@ -183,10 +192,11 @@ class CookPass {
   CookDiagnostics held_;  // what each chain node's value outputs reported, until its chain reaches it (ComputeValues)
   CookResult& result_;
   NodeRunner runner_;
-  std::optional<std::size_t> activeViewer_;  // the index of the one Viewer that runs
-  bool viewerRuns_ = false;                  // whether the active Viewer runs this cook (FindViewedNodes)
-  std::vector<bool> onChain_;                // by node index: a node on a zone's chain, its end excluded
-  std::vector<bool> viewed_;                 // by node index: a begin or chain node the active Viewer is linked to
+  std::optional<std::size_t> activeViewer_;    // the index of the one Viewer that runs
+  bool viewerRuns_ = false;                    // whether the active Viewer runs this cook (FindViewedNodes)
+  std::vector<bool> onChain_;                  // by node index: a node on a zone's chain, its end excluded
+  std::vector<bool> viewed_;                   // by node index: a begin or chain node the active Viewer is linked to
+  CompositionErrorReports compositionErrors_;  // each reported once, from a zone's stage or one CheckStages reads
   ZoneCook zoneCook_;
 };
 
@@ -236,6 +246,7 @@ CookResult TreeCook::Cook(const std::string& activeViewer) {
   pass.MakeZoneLayers();
   pass.CheckFiles();
   for (const Task& task : tasks) pass.RunTask(task);
+  pass.CheckStages();
   caches_ = std::move(caches);
 
   result.treeDiagnostics = std::move(diagnostics.tree);

@@ -76,6 +76,7 @@ Python_add_library(_cook MODULE WITH_SOABI
   ${node_sources}
   authoring_context.cpp
   context_stacks.cpp
+  composition_errors.cpp
   cook_diagnostics.cpp
   layer_copies.cpp
   list_op_values.cpp
@@ -88,6 +89,7 @@ Python_add_library(_cook MODULE WITH_SOABI
   python_bindings.cpp
   python_error_translation.cpp
   shared_files.cpp
+  stage_checks.cpp
   task_graph.cpp
   tree_cook.cpp
   tree_reading.cpp

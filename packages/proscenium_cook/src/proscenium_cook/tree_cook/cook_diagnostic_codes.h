@@ -48,6 +48,8 @@ class DiagnosticCode {
   static const DiagnosticCode kMissingBaseDirectory;
   // no node:version authored
   static const DiagnosticCode kMissingNodeVersion;
+  // a sublayer a zone's layer lists that doesn't load
+  static const DiagnosticCode kMissingSublayer;
   // the tree's layer has no /Tree prim
   static const DiagnosticCode kMissingTree;
   // a node:version newer than the cook's definition
@@ -115,6 +117,7 @@ inline constexpr DiagnosticCode DiagnosticCode::kInvalidToken{"invalid-token"};
 inline constexpr DiagnosticCode DiagnosticCode::kMismatchedZone{"mismatched-zone"};
 inline constexpr DiagnosticCode DiagnosticCode::kMissingBaseDirectory{"missing-base-directory"};
 inline constexpr DiagnosticCode DiagnosticCode::kMissingNodeVersion{"missing-node-version"};
+inline constexpr DiagnosticCode DiagnosticCode::kMissingSublayer{"missing-sublayer"};
 inline constexpr DiagnosticCode DiagnosticCode::kMissingTree{"missing-tree"};
 inline constexpr DiagnosticCode DiagnosticCode::kNewerNodeVersion{"newer-node-version"};
 inline constexpr DiagnosticCode DiagnosticCode::kNoChain{"no-chain"};
@@ -152,6 +155,7 @@ inline constexpr std::array kCookDiagnosticCodes{
     DiagnosticCode::kMismatchedZone,
     DiagnosticCode::kMissingBaseDirectory,
     DiagnosticCode::kMissingNodeVersion,
+    DiagnosticCode::kMissingSublayer,
     DiagnosticCode::kMissingTree,
     DiagnosticCode::kNewerNodeVersion,
     DiagnosticCode::kNoChain,

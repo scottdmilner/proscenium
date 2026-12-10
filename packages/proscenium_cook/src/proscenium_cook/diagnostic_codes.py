@@ -26,6 +26,7 @@ class DiagnosticCode(StrEnum):
     MISMATCHED_ZONE = "mismatched-zone"  # an end another begin's chain reaches
     MISSING_BASE_DIRECTORY = "missing-base-directory"  # a // path with no base directory: the .blend isn't saved
     MISSING_NODE_VERSION = "missing-node-version"  # no node:version authored
+    MISSING_SUBLAYER = "missing-sublayer"  # a sublayer a zone's layer lists that doesn't load
     MISSING_TREE = "missing-tree"  # the tree's layer has no /Tree prim
     NEWER_NODE_VERSION = "newer-node-version"  # a node:version newer than the cook's definition
     NO_CHAIN = "no-chain"  # an authoring node whose Editable Layer doesn't trace back to a begin

@@ -6,7 +6,6 @@
 #include <utility>
 #include <variant>
 
-#include "edit_table.h"
 #include "node_ids.h"
 #include "node_roles.h"
 #include "nodes/node_registry.h"
@@ -19,7 +18,7 @@ PXR_NAMESPACE_USING_DIRECTIVE
 namespace proscenium {
 
 ZoneCook::ZoneCook(NodeRunner& runner, const std::vector<Zone>& zones, const CookDiagnostics& held,
-                   const std::vector<bool>& viewed, CookResult& result)
+                   const std::vector<bool>& viewed, CookResult& result, CompositionErrorReports& compositionErrors)
     : runner_(runner),
       tree_(runner.Tree()),
       diagnostics_(runner.Diagnostics()),
@@ -28,6 +27,7 @@ ZoneCook::ZoneCook(NodeRunner& runner, const std::vector<Zone>& zones, const Coo
       held_(held),
       viewed_(viewed),
       result_(result),
+      compositionErrors_(compositionErrors),
       zoneFiles_(zones.size()) {}
 
 // Each zone's state, kept in its begin's cache, so it lasts while the begin keeps its ID and type, whether or not a
@@ -78,19 +78,28 @@ void ZoneCook::CookZone(std::size_t zoneIndex) {
   // The report data its chain nodes and end set, which the result gets whichever way the zone's task ends, so a
   // node that ran reports it even when a later node stops the chain.
   std::map<std::string, VtDictionary> nodeReportData;
-  RunZone(zoneIndex, nodeReportData);
-  for (auto& [nodeId, data] : nodeReportData) result_.nodeReports[nodeId].reportData = std::move(data);
-}
-
-void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary>& nodeReportData) {
-  const Zone& zone = zones_[zoneIndex];
-  const TreeNode& begin = tree_.nodes[zone.begin];
-  ZoneState& state = *zoneStates_[zoneIndex];
   const SdfLayerRefPtr scratch = SdfLayer::CreateAnonymous();
   ZoneStage stage(scratch);  // opens the zone's change block
   ZoneScratchLayer scratchLayer(scratch, stage, zoneFiles_[zoneIndex], diagnostics_);
   ZoneWork work{stage, scratchLayer, nodeReportData, layers_};
+  RunZone(zoneIndex, scratch, work);
+  for (auto& [nodeId, data] : nodeReportData) result_.nodeReports[nodeId].reportData = std::move(data);
+
+  // The composition errors of the zone's stage, if a node read it, the scratch layer's mapped through its table as the
+  // chain left it: reading them closes the change block, so the stage composes all the chain authored.
+  compositionErrors_.Report(
+      stage.CompositionErrors(),
+      [&](const SdfLayerHandle& layer) { return layer == scratch ? &scratchLayer.Edits() : layers_.EditsOf(layer); },
+      diagnostics_);
+}
+
+void ZoneCook::RunZone(std::size_t zoneIndex, const SdfLayerHandle& scratch, ZoneWork& work) {
+  const Zone& zone = zones_[zoneIndex];
+  const TreeNode& begin = tree_.nodes[zone.begin];
+  ZoneState& state = *zoneStates_[zoneIndex];
   state.viewerCopies.clear();  // this task makes again each copy a Viewer still needs
+  ZoneStage& stage = work.stage;
+  ZoneScratchLayer& scratchLayer = work.layer;
 
   // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the begin,
   // and gives the zone its context, which its stage composes under the scratch layer, and a Viewer under the zone's

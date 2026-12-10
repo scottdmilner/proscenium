@@ -24,4 +24,9 @@ std::optional<ZoneLayer> LayerRegistry::Find(const SdfLayerHandle& layer) const 
   return ZoneLayer{zone, ZoneLayerKind::kViewerCopy, copy->second.edits, copy->second.context};
 }
 
+const EditTable* LayerRegistry::EditsOf(const SdfLayerHandle& layer) const {
+  const std::optional<ZoneLayer> found = Find(layer);
+  return found ? &found->edits : nullptr;
+}
+
 }  // namespace proscenium

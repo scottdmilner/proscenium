@@ -24,6 +24,8 @@
 #include <utility>
 #include <vector>
 
+#include "composition_errors.h"
+
 namespace proscenium {
 
 // A zone's recorded reads, by kind and path. A prim read is whether a prim exists at its path, a subtree read which
@@ -102,6 +104,10 @@ class ZoneStage {
 
   // What the stage holds at a property's path, recorded as a property read.
   [[nodiscard]] PropertyFacts ReadProperty(const PXR_NS::SdfPath& propertyPath);
+
+  // The composition errors the stage reports, as the chain has left the layer, if a node has read it; none otherwise,
+  // since composing it only for this would cost each zone a composition no one else needs.
+  [[nodiscard]] std::vector<CompositionError> CompositionErrors();
 
   [[nodiscard]] const ReadTable& Reads() const { return reads_; }
 

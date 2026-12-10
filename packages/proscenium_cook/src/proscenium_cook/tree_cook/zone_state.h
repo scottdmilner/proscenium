@@ -65,6 +65,9 @@ class LayerRegistry {
   // The zone layer is, if a zone of this cook gives it out; nothing for any other layer, such as a Layer from File's.
   [[nodiscard]] std::optional<ZoneLayer> Find(const PXR_NS::SdfLayerHandle& layer) const;
 
+  // The edit table that describes layer, as Find gives it; null for a layer no zone gives out.
+  [[nodiscard]] const EditTable* EditsOf(const PXR_NS::SdfLayerHandle& layer) const;
+
  private:
   std::map<std::string, const ZoneState*> byIdentifier_;
 };

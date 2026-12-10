@@ -1,0 +1,13 @@
+#usda 1.0
+# A Template that sublayers a file that doesn't exist, which composition reports as a missing sublayer, beside one
+# that loads.
+(
+    subLayers = [
+        @./nowhere.usda@,
+        @./set.usda@
+    ]
+)
+
+def Xform "Thing"
+{
+}

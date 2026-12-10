@@ -7,12 +7,12 @@
 #include <pxr/usd/sdf/layer.h>
 
 #include <cstddef>
-#include <map>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "authoring_context.h"
+#include "composition_errors.h"
 #include "cook_diagnostics.h"
 #include "layer_copies.h"
 #include "node_runner.h"
@@ -27,9 +27,10 @@ class ZoneCook {
  public:
   // The zones of one cook, whose nodes run through runner. held is what each chain node's value outputs reported before
   // any task ran, which the node reports once its chain reaches it; viewed marks, by node index, each begin or chain
-  // node the active Viewer is linked to; and result takes each node's report data. Each outlives the ZoneCook.
+  // node the active Viewer is linked to; result takes each node's report data; and compositionErrors reports what a
+  // zone's stage shows. Each outlives the ZoneCook.
   ZoneCook(NodeRunner& runner, const std::vector<Zone>& zones, const CookDiagnostics& held,
-           const std::vector<bool>& viewed, CookResult& result);
+           const std::vector<bool>& viewed, CookResult& result, CompositionErrorReports& compositionErrors);
 
   // Makes each zone's layer, if its begin's cache has none, and registers each zone's state, before any task runs.
   void MakeZoneLayers();
@@ -47,7 +48,7 @@ class ZoneCook {
   [[nodiscard]] const LayerRegistry& Layers() const { return layers_; }
 
  private:
-  void RunZone(std::size_t zoneIndex, std::map<std::string, PXR_NS::VtDictionary>& nodeReportData);
+  void RunZone(std::size_t zoneIndex, const PXR_NS::SdfLayerHandle& scratch, ZoneWork& work);
   std::optional<WriteTable> Begin(std::size_t beginIndex, const PXR_NS::SdfLayerHandle& scratch);
   bool Author(std::size_t index, ZoneWork& work);
   std::optional<WriteTable> StartZone(std::size_t beginIndex, const PXR_NS::SdfLayerHandle& scratch);
@@ -63,6 +64,7 @@ class ZoneCook {
   const CookDiagnostics& held_;
   const std::vector<bool>& viewed_;
   CookResult& result_;
+  CompositionErrorReports& compositionErrors_;
   std::vector<ZoneState*> zoneStates_;  // by zone index, each in its begin's cache, from MakeZoneLayers
   std::vector<std::string> zoneFiles_;  // by zone index: the file it saves to, or empty
   LayerRegistry layers_;                // each layer a zone gives out, mapped back to its zone (zone_state.h)

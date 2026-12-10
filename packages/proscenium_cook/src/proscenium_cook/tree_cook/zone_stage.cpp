@@ -132,6 +132,12 @@ ZoneStage::ExpressionPatterns ZoneStage::RecordReads(const SdfPathExpression& ex
   return patterns;
 }
 
+std::vector<CompositionError> ZoneStage::CompositionErrors() {
+  CloseChangeBlock();
+  if (!stage_) return {};
+  return CompositionErrorsOf(stage_);
+}
+
 SdfPath ZoneStage::InstanceUnder(const SdfPath& primPath) {
   CloseChangeBlock();
   reads_.prims.insert(primPath);
