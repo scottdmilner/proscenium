@@ -6,23 +6,19 @@ namespace proscenium {
 
 void LayerRegistry::AddZone(const ZoneState& zone) {
   zones_.push_back(&zone);
-  byIdentifier_[zone.layer->GetIdentifier()] = &zone;
-  for (const auto& [identifier, copy] : zone.viewerCopies) byIdentifier_[identifier] = &zone;
+  byIdentifier_[zone.layer->GetIdentifier()] = {&zone, nullptr};
+  for (const auto& [nodeId, copy] : zone.viewerCopies) AddViewerCopy(zone, copy);
 }
 
 std::optional<ZoneLayer> LayerRegistry::Find(const SdfLayerHandle& layer) const {
   if (!layer) return std::nullopt;
-  const std::string& identifier = layer->GetIdentifier();
-  const auto found = byIdentifier_.find(identifier);
+  const auto found = byIdentifier_.find(layer->GetIdentifier());
   if (found == byIdentifier_.end()) return std::nullopt;
-  const ZoneState& zone = *found->second;
-  if (identifier == zone.layer->GetIdentifier()) {
-    return ZoneLayer{zone, ZoneLayerKind::kZoneLayer, zone.edits, zone.context};
+  const ZoneState& zone = *found->second.zone;
+  if (const ViewerCopy* copy = found->second.copy) {
+    return ZoneLayer{zone, ZoneLayerKind::kViewerCopy, copy->edits, copy->context};
   }
-  // A copy the zone's latest task didn't make again is gone from its state, and no longer the zone's.
-  const auto copy = zone.viewerCopies.find(identifier);
-  if (copy == zone.viewerCopies.end()) return std::nullopt;
-  return ZoneLayer{zone, ZoneLayerKind::kViewerCopy, copy->second.edits, copy->second.context};
+  return ZoneLayer{zone, ZoneLayerKind::kZoneLayer, zone.edits, zone.context};
 }
 
 const EditTable* LayerRegistry::EditsOf(const SdfLayerHandle& layer) const {

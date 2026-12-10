@@ -43,8 +43,12 @@ class NodeCache {
     return std::any_cast<T&>(entry);
   }
 
-  // Drops the entry at key, if any, and what it holds.
-  void Erase(const std::string& key) { entries_.erase(key); }
+  // The entry at key, if it holds a T; null otherwise, without making one.
+  template <class T>
+  T* Find(const std::string& key) {
+    const auto found = entries_.find(key);
+    return found != entries_.end() ? std::any_cast<T>(&found->second) : nullptr;
+  }
 
  private:
   std::unordered_map<std::string, std::any> entries_;

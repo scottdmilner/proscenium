@@ -35,7 +35,7 @@ ZoneCook::ZoneCook(NodeRunner& runner, const std::vector<Zone>& zones, const Coo
 void ZoneCook::MakeZoneLayers() {
   for (const Zone& zone : zones_) {
     const TreeNode& begin = tree_.nodes[zone.begin];
-    auto& state = runner_.CacheOf(zone.begin).Get<ZoneState>("zone");
+    auto& state = runner_.CacheOf(zone.begin).Get<ZoneState>(kZoneStateKey);
     if (!state.layer) state.layer = SdfLayer::CreateAnonymous(PrimNameFromNodeId(begin.id));
     state.beginId = begin.id;
     zoneStates_.push_back(&state);
@@ -43,21 +43,23 @@ void ZoneCook::MakeZoneLayers() {
   }
 }
 
-// The active Viewer's copy of the scratch layer as the chain has left it at the node, which commits it as its
-// Editable Layer output's value (docs/phase3/node-tree.md "Viewer"). The copy is kept in the node's cache, so the
-// Viewer's stage keeps composing it across cooks; it's at most one TransferContent per cook of the zone.
+// The active Viewer's copy of the scratch layer as the chain has left it at the node, which commits it as its Editable
+// Layer output's value (docs/phase3/node-tree.md "Viewer"). The copy is kept in the zone's state, by the node's ID, so
+// the Viewer's stage keeps composing it across cooks; it's at most one TransferContent per cook of the zone.
 void ZoneCook::CopyForViewers(std::size_t index, ZoneState& zone, const SdfLayerHandle& scratch, const ZoneWork& work,
                               const SdfLayerHandle& context) {
   if (!viewed_[index]) return;
   const TreeNode& node = tree_.nodes[index];
-  auto& copy = runner_.CacheOf(index).Get<SdfLayerRefPtr>("viewerCopy");
-  if (!copy) copy = SdfLayer::CreateAnonymous(PrimNameFromNodeId(node.id) + "_viewed");
-  copy->TransferContent(scratch);
+  ViewerCopy& copy = zone.viewerCopies[node.id];
+  if (!copy.layer) copy.layer = SdfLayer::CreateAnonymous(PrimNameFromNodeId(node.id) + "_viewed");
+  copy.layer->TransferContent(scratch);
+  copy.nodeType = node.typeName;
   // Its edit table as the chain has left it here, which maps the copy's composition errors to nodes.
-  zone.viewerCopies[copy->GetIdentifier()] = ViewerCopy{work.layer.Edits(), context};
-  layers_.AddViewerCopy(zone, copy->GetIdentifier());
+  copy.edits = work.layer.Edits();
+  copy.context = context;
+  layers_.AddViewerCopy(zone, copy);
   runner_.OutputsOf(index)[node.definition->EditableLayer(AttributeRole::kOutput)->attributeName] =
-      VtValue(SdfLayerHandle(copy));
+      VtValue(SdfLayerHandle(copy.layer));
 }
 
 // Cooks a zone's chain into a scratch layer, from its begin, and moves the result into the zone's layer with
@@ -97,7 +99,6 @@ void ZoneCook::RunZone(std::size_t zoneIndex, const SdfLayerHandle& scratch, Zon
   const Zone& zone = zones_[zoneIndex];
   const TreeNode& begin = tree_.nodes[zone.begin];
   ZoneState& state = *zoneStates_[zoneIndex];
-  state.viewerCopies.clear();  // this task makes again each copy a Viewer still needs
   ZoneStage& stage = work.stage;
   ZoneScratchLayer& scratchLayer = work.layer;
 

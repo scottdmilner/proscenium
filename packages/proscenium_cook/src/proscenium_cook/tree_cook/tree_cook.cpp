@@ -6,6 +6,7 @@
 #include <map>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -20,6 +21,7 @@
 #include "tree_reading.h"
 #include "zone_chains.h"
 #include "zone_cook.h"
+#include "zone_state.h"
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -29,10 +31,11 @@ namespace {
 // One cook as it runs, the scheduler: the value nodes, then the checks before any task, then each task.
 class CookPass {
  public:
-  // activeViewer is the index of the one Viewer that runs; nothing for none.
+  // activeViewer is the index of the one Viewer that runs; nothing for none. orphanedCopies are the Viewer copies kept
+  // in the zone state of a begin gone from the tree, by the node each was made at.
   CookPass(const TreeNodes& tree, const NodeGraph& graph, const std::vector<Zone>& zones,
            const std::string& baseDirectory, NodeCaches& caches, CookDiagnostics& diagnostics, CookResult& result,
-           std::optional<std::size_t> activeViewer)
+           std::optional<std::size_t> activeViewer, std::map<std::string, ViewerCopy> orphanedCopies)
       : tree_(tree),
         zones_(zones),
         baseDirectory_(baseDirectory),
@@ -48,6 +51,7 @@ class CookPass {
     }
     FindViewedNodes();
     DropUnviewed();
+    KeepViewedCopies(std::move(orphanedCopies));
   }
 
   // The value nodes, and the value outputs and checks of each chain node on a chain, each computed once, in the node
@@ -176,13 +180,54 @@ class CookPass {
 
   // Drops what only a Viewer that won't be shown holds, so switching Viewers keeps one Viewer's stage alive, not every
   // Viewer's that was ever active: the cache, with its composed stage, of each Viewer but the active one when it runs,
-  // and the copy kept by each node the active Viewer isn't linked to. Switching back composes the stage again.
+  // and the copy made at each node the active Viewer isn't linked to (KeepViewedCopies). Switching back composes the
+  // stage again.
   void DropUnviewed() {
     for (std::size_t index = 0; index < tree_.nodes.size(); ++index) {
       const TreeNode& node = tree_.nodes[index];
       if (node.typeName == kViewerType && !(viewerRuns_ && index == activeViewer_))
         runner_.CacheOf(index) = NodeCache();
-      if (!viewed_[index]) runner_.CacheOf(index).Erase("viewerCopy");
+    }
+  }
+
+  // Keeps each Viewer copy whose node the active Viewer is still linked to, and that still has the type it was made at,
+  // in the state of the zone the node is in now, whether or not that zone's task runs this cook, so the copy's layer
+  // keeps its identifier while the node stays viewed, however the tree's zones change; a node in no zone leaves its
+  // copy where it was. Every other copy is dropped, with its layer.
+  void KeepViewedCopies(std::map<std::string, ViewerCopy> orphaned) {
+    std::map<std::string, std::size_t> indexOf;  // by node ID
+    for (std::size_t index = 0; index < tree_.nodes.size(); ++index) indexOf[tree_.nodes[index].id] = index;
+    std::vector<std::optional<std::size_t>> beginOf(tree_.nodes.size());  // by node index: its zone's begin
+    for (const Zone& zone : zones_) {
+      beginOf[zone.begin] = zone.begin;
+      for (const std::size_t node : zone.chain) beginOf[node] = zone.begin;
+    }
+
+    // 1. Take every copy out of the zone states that hold one, each with the begin whose state held it.
+    struct HeldCopy {
+      std::optional<std::size_t> holder;  // nothing for an orphaned copy
+      std::string nodeId;
+      ViewerCopy copy;
+    };
+    std::vector<HeldCopy> held;
+    held.reserve(orphaned.size());
+    for (auto& [nodeId, copy] : orphaned) held.push_back({std::nullopt, nodeId, std::move(copy)});
+    for (std::size_t index = 0; index < tree_.nodes.size(); ++index) {
+      auto* state = runner_.CacheOf(index).Find<ZoneState>(kZoneStateKey);
+      if (state == nullptr) continue;
+      for (auto& [nodeId, copy] : state->viewerCopies) held.push_back({index, nodeId, std::move(copy)});
+      state->viewerCopies.clear();
+    }
+
+    // 2. Put back each one still viewed, in its node's zone's state.
+    for (HeldCopy& entry : held) {
+      const auto found = indexOf.find(entry.nodeId);
+      if (found == indexOf.end()) continue;
+      const std::size_t node = found->second;
+      if (!viewed_[node] || tree_.nodes[node].typeName != entry.copy.nodeType) continue;
+      const std::optional<std::size_t> holder = beginOf[node] ? beginOf[node] : entry.holder;
+      if (!holder) continue;
+      runner_.CacheOf(*holder).Get<ZoneState>(kZoneStateKey).viewerCopies[entry.nodeId] = std::move(entry.copy);
     }
   }
 
@@ -232,17 +277,23 @@ CookResult TreeCook::Cook(const std::string& activeViewer) {
   const std::vector<Zone> zones = FindZones(tree, diagnostics);
   const std::vector<Task> tasks = OrderTasks(tree, graph, zones, diagnostics);
 
-  // Every node of the tree keeps its cache, whether or not it runs this cook; a node gone from the tree drops its.
+  // Every node of the tree keeps its cache, whether or not it runs this cook; a node gone from the tree drops its, but
+  // for the Viewer copies its zone's state kept, which a node still viewed keeps (CookPass::KeepViewedCopies).
   NodeCaches caches;
   for (const TreeNode& node : tree.nodes) {
     const std::pair<std::string, TfToken> key{node.id, node.typeName};
     caches[key] = std::move(caches_[key]);
   }
+  std::map<std::string, ViewerCopy> orphanedCopies;
+  for (auto& [key, cache] : caches_) {
+    if (caches.count(key) != 0) continue;
+    if (auto* state = cache.Find<ZoneState>(kZoneStateKey)) orphanedCopies.merge(state->viewerCopies);
+  }
 
   // The scheduler: the value nodes first, then every task, serially, upstream first, so each reads its upstream
   // tasks' committed results. A muted node doesn't run: its consumers read through it (NodeGraph::Sources).
   CookResult result;
-  CookPass pass(tree, graph, zones, baseDirectory_, caches, diagnostics, result, viewer);
+  CookPass pass(tree, graph, zones, baseDirectory_, caches, diagnostics, result, viewer, std::move(orphanedCopies));
   pass.ComputeValues();
   pass.MakeZoneLayers();
   pass.CheckFiles();
