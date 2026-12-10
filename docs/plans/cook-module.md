@@ -226,6 +226,10 @@ A step's order follows what its tests need to build a tree: a node can't be test
 
     This step also decides whether a zone's stage is kept between cooks, by measuring a kept stage against a fresh one on the 32-zone fixture. A kept stage needs a kept scratch layer, whose reset to the Template at each cook resyncs `/`, so it may save little over composing anew (not measured). Reuse decides how often a zone's stage is built, and listening for `ObjectsChanged` on a zone's context needs a stage that composes the context between cooks, which a kept zone's stage could be.
 
+    A zone the cook skips still reports what its task reports today, so a skipped zone's nodes match a full cook's:
+    - its begin's report data, `writtenPaths`, `editedSpecs`, and `editedFields`, which the task builds from the tables it commits, and which the zone's state keeps;
+    - the composition errors of the zone's own stage, which the task reads once its chain has run, and which no other stage the cook composes need show, such as an error in the scratch layer, mapped through the edit table in progress.
+
     It comes here, after the first composition node, so reuse is built when the nodes that read other zones exist, and each later step adds its own reads to the differential test.
 14. **Configure Layer.** Layer metadata, each field with its own toggle. The Stage Output's metrics warning from step 4 gets its first case where a zone is the root.
 15. **Reference and Payload.** One step, since they share their sockets and code. External and Internal modes, the four list edits applied in chain order ([List Edits](../phase3/node-tree.md#list-edits)), the warning for an edit a later Explicit discards, and composition errors for unresolved arcs and missing target prims, including errors in a referenced zone's own arcs.
