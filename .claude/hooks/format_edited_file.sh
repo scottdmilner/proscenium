@@ -3,8 +3,9 @@
 # would, so an agent spends no turns on what they fix. It reads the hook's JSON on stdin, never fails the edit, and
 # prints nothing.
 # - Python and C++ both: tools/wrap_comments/ (python -m wrap_comments --changed) rewraps the comment paragraphs that
-#   changed from Git's HEAD, and those with too-long lines, since neither ruff nor clang-format fills a line an edit left
-#   short.
+#   changed from Git's HEAD, all of an untracked file's, and those with too-long lines, since neither ruff nor
+#   clang-format fills a line an edit left short. A generated file's are filled already, as its generator fills them
+#   (tools/node_attributes.py), so this leaves the file as its generator's check expects.
 # - Python: the wrapper runs before ruff format, which would otherwise parenthesize a line to fit its trailing comment;
 #   then ruff's fixes (an unused import is left for the agent's next edit to use) and ruff format.
 # - C++ in the planner, the cook, and the Hydra bridge, in this checkout or one of its worktrees: the wrapper runs before
