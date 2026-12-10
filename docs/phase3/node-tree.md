@@ -192,7 +192,7 @@ A zone's layer starts empty or as a copy of the zone's Template ([Templates](#ne
 A zone no Stage Output composes ([Writing](#writing)) still cooks, so its nodes report errors and inspection shows its layer.
 
 **The tree cooks as a DAG of tasks,** doing only the work a change requires. A New Layer Zone is one task, since its chain runs in order and each node sees the stage as the nodes before it left it. Layer from File is a task of its own, and so are a Substitution Zone's begin and its end, with the zones it holds between them. Value nodes (Prim, Match Prims, Value, Convert) carry no stage and are computed as inputs to the tasks that use them. A zone depends on other tasks three ways, each with its own rule:
-1. **Its own content:** its nodes, and the value inputs into them, such as another zone's Create Prim's Prim output. The tree's change notices mark it ([The Tree as Plain Data](#the-tree-as-plain-data)), and the zone recooks.
+1. **Its own content:** its nodes, and the value inputs into them, such as another zone's Create Prim's Prim output. The zone records the tree's prims it read, and recooks when the tree's change notices reach one ([The Tree as Plain Data](#the-tree-as-plain-data)).
 2. **Its Template's content,** which is copied into the zone: any change to the Template's layer recooks it.
 3. **What it reads:** its context, including the zones substituted into it, and the layers its chain's composition nodes name (Sublayer, Reference, Payload), whether another zone's output or a Substitution Zone's. A zone that references another authors only that zone's identifier, which stays stable since its layer is kept, so the other zone's content matters only through what this one read from it, such as a target prim's existence. It recooks only when a change reaches a recorded read.
 
@@ -733,7 +733,7 @@ def NodeTree "Tree"
 | One new link | the input it enters, only |
 | A node renamed | the old and new prims, resynced, and the input linked to it |
 
-- USD gives what changed, not what depends on it. Sdf reads links forward (**Checked:** a connection list came back in the order authored), but has no index of a node's downstream nodes, and links aren't composition arcs, so Pcp's dependency tracking doesn't apply. The cook makes that index once per tree load and marks the changed nodes' tasks dirty ([Cooking the Layers](#cooking-the-layers)).
+- USD gives what changed, not what depends on it. Sdf reads links forward (**Checked:** a connection list came back in the order authored), but has no index of a node's downstream nodes, and links aren't composition arcs, so Pcp's dependency tracking doesn't apply. So each zone records the tree's prims it read, its own nodes' and every node its links trace back to, as it records its reads of its stage, and the tree's notices are matched against them ([Cooking the Layers](#cooking-the-layers)): a zone holds what it depends on, and no index of downstream nodes is needed.
 - Python's `Sdf.Notice.LayersDidChange` doesn't expose the changed paths; the C++ notice carries a change list per layer, so the cook could work from the tree's layer without a stage (**Not checked**, from USD's API).
 
 ### Measurements
