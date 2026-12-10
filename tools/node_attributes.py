@@ -18,13 +18,16 @@ It writes (docs/plans/cook-module.md "Node types in C++"):
 - An optional property is an AuthoredField, and a dynamically typed input or output a VtValue.
 - A member is named for its attribute, in camel case, with a trailing underscore for a C++ keyword: inputs:template's
   is template_, named by the constant kTemplate.
-The files are checked in, formatted with the cook's .clang-format or ruff, so a diff shows what changed in an
-interface and the build needs no generation step.
+The files are checked in, formatted with the cook's .clang-format or ruff, so a diff shows what changed in an interface
+and the build needs no generation step. Before either formatter, the comment wrapper (tools/wrap_comments/) fills every
+comment paragraph, as Claude Code's format hook does to an untracked file, whose every row its --changed counts as
+changed; so neither that hook nor pre-commit changes a file as written, and check agrees with both.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import re
 import subprocess
 import sys
@@ -47,6 +50,7 @@ from node_registry_rendering import (
     render_python_codes,
     render_template,
 )
+from wrap_comments import cpp_comments, python_comments
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages" / "proscenium_cook" / "src" / "proscenium_cook"
@@ -229,7 +233,7 @@ SHIPPED = GeneratedPaths(HEADERS, COOK_CODES, PYTHON_CODES)
 
 
 def render_header(prim: Sdf.PrimSpec, definitions_name: str) -> str:
-    """A node type's header, before clang-format."""
+    """A node type's header, before the comment wrapper and clang-format."""
     type_name = prim.name
     inputs = [
         field
@@ -261,8 +265,24 @@ def render_header(prim: Sdf.PrimSpec, definitions_name: str) -> str:
     )
 
 
+def _every_row(text: str) -> set[int]:
+    return set(range(1, len(text.splitlines()) + 1))
+
+
+# The limits are the shipped files', wherever a file is written, as a test's under tmp_path is.
+@functools.cache
+def _column_limit() -> int:
+    return cpp_comments.column_limit(COOK_CODES)
+
+
+@functools.cache
+def _line_length() -> int:
+    return python_comments.line_length(PYTHON_CODES)
+
+
 def _clang_format(text: str, assume_path: Path) -> str:
-    """The file as the cook's clang-format style lays it out, as the pre-commit hook would."""
+    """The file as the comment wrapper fills it and the cook's clang-format style lays it out, as the hooks would."""
+    text = cpp_comments.rewrapped_source(text, _every_row(text), _column_limit())
     command = [
         native_build.tool("clang-format"),
         f"--style=file:{CLANG_FORMAT_STYLE}",
@@ -272,7 +292,8 @@ def _clang_format(text: str, assume_path: Path) -> str:
 
 
 def _ruff_format(text: str, assume_path: Path) -> str:
-    """The module as ruff formats it, with the repository's settings, as the pre-commit hook would."""
+    """The module as the comment wrapper fills it and ruff formats it, as the hooks would."""
+    text = python_comments.rewrapped_source(text, _every_row(text), set(), _line_length())
     # The settings are the repository's wherever the module is written, as a test's under tmp_path is.
     config = ROOT / "pyproject.toml"
     command = [

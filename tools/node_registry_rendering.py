@@ -149,7 +149,7 @@ def code_member(code: str) -> str:
 
 
 def render_node_list(prims: list[Sdf.PrimSpec], definitions_name: str) -> str:
-    """The registry's list of every node type's functions, and every node type's codes, before clang-format."""
+    """The registry's list of every node type's functions and codes, before the comment wrapper and clang-format."""
     by_name = sorted(prims, key=lambda prim: prim.name)
     codes: dict[str, str] = {}  # a code several types report is listed once, as the first type's
     for prim in by_name:
@@ -169,7 +169,7 @@ def code_fields(codes: dict[str, str]) -> list[dict[str, str]]:
 
 
 def render_cook_codes(layer: Sdf.Layer, definitions_name: str) -> str:
-    """DiagnosticCode, with the cook's own codes, before clang-format."""
+    """DiagnosticCode, with the cook's own codes, before the comment wrapper and clang-format."""
     codes = code_fields(diagnostic_codes(dict(layer.customLayerData)))
     return render_template("cook_diagnostic_codes.h.j2", definitions_name=definitions_name, codes=codes)
 
@@ -183,7 +183,7 @@ def _python_member(code: str, comment: str) -> dict[str, object]:
 
 
 def render_python_codes(layer: Sdf.Layer, definitions_name: str) -> str:
-    """Python's DiagnosticCode, with every code, before ruff format."""
+    """Python's DiagnosticCode, with every code, before the comment wrapper and ruff format."""
     own = diagnostic_codes(dict(layer.customLayerData))
     # Each node type's code, by its meaning: one meaning several types give a code is written once, naming them all.
     meanings: dict[str, dict[str, list[str]]] = {}
