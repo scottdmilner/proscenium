@@ -1,8 +1,9 @@
 """tools/node_attributes.py, the cook's generated node-type interface (docs/plans/cook-module.md "Node types in C++").
 
-Each socket kind and value-type family becomes its C++ field, in the input struct or the output struct; each role
-and hook its function; each diagnostic code its constant, in C++ and Python; the registry lists every type; the headers
-compile with the cook's flags, and check catches a stale file.
+Each socket kind and value-type family becomes its C++ field, in the input struct or the output struct; each role and
+hook its function; each diagnostic code its constant, in C++ and Python; the registry lists every type; the headers
+compile with the cook's flags, and check catches a stale file. The format hooks, Claude Code's and pre-commit's, leave
+each generated file as written, tracked or not.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -22,6 +24,7 @@ import native_build
 import node_attributes
 from blender_deps import current_platform
 from fixtures.scenes import Scene, copy_scene
+from wrap_comments.cli import main as wrap_comments
 
 # Each input's field, from the plan's rules: a socket kind's own type, a value's C++ type (USD's, as Sdf names it,
 # with a role sharing its stored type), AuthoredField for an optional field, and VtValue for a dynamic type.
@@ -248,6 +251,72 @@ def test_check_finds_missing_stale_and_orphaned_files(definitions: Path, tmp_pat
     node_attributes.write_files(definitions, paths)
     expected = [*EXPECTED_INPUTS, node_attributes.NODE_LIST, "test_sockets.cpp"]
     assert sorted(p.name for p in headers.iterdir()) == sorted(expected)
+
+
+def _run_git(directory: Path, *arguments: str) -> None:
+    """Run a Git command in directory, as a committer with no global config."""
+    subprocess.run(
+        ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", *arguments],
+        cwd=directory,
+        check=True,
+        capture_output=True,
+    )
+
+
+def _hooked_paths(tmp_path: Path) -> node_attributes.GeneratedPaths:
+    """Generated paths in a Git repository of their own, which the format hooks treat as they do the shipped files.
+
+    It holds copies of the cook's .clang-format and the repository's pyproject.toml, which hold their settings.
+    """
+    shutil.copyfile(node_attributes.CLANG_FORMAT_STYLE, tmp_path / ".clang-format")
+    shutil.copyfile(node_attributes.ROOT / "pyproject.toml", tmp_path / "pyproject.toml")
+    _run_git(tmp_path, "init", "--quiet")
+    return _paths(tmp_path)
+
+
+def _generated(paths: node_attributes.GeneratedPaths) -> dict[Path, bytes]:
+    files = [*paths.headers.iterdir(), paths.cook_codes, paths.python_codes]
+    return {path: path.read_bytes() for path in sorted(files)}
+
+
+def _run_format_hooks(paths: node_attributes.GeneratedPaths) -> None:
+    """The commands .claude/hooks/format_edited_file.sh runs on each generated file, then pre-commit's."""
+    files = [str(path) for path in _generated(paths)]
+    cpp = [file for file in files if not file.endswith(".py")]
+    for flags in (["--changed"], []):  # the hook's wrapper, then pre-commit's
+        wrap_comments([*flags, *files])
+        subprocess.run([native_build.tool("clang-format"), "-i", *cpp], check=True)
+        subprocess.run([sys.executable, "-m", "ruff", "format", "--quiet", str(paths.python_codes)], check=True)
+
+
+def test_untracked_files_survive_the_format_hooks(definitions: Path, tmp_path: Path) -> None:
+    # Untracked, a file has no HEAD, so the hook's --changed refills its every comment paragraph.
+    paths = _hooked_paths(tmp_path)
+    node_attributes.write_files(definitions, paths)
+    written = _generated(paths)
+    _run_format_hooks(paths)
+    assert _generated(paths) == written
+    assert node_attributes.stale_files(definitions, paths) == []
+
+
+def test_tracked_files_survive_the_format_hooks_after_a_change(definitions: Path, tmp_path: Path) -> None:
+    # Tracked, the hook refills only the paragraphs a render changed: here each file's opening comment, which names the
+    # definitions file, and a code's meaning, long enough to wrap.
+    paths = _hooked_paths(tmp_path)
+    node_attributes.write_files(definitions, paths)
+    _run_git(tmp_path, "add", "--all")
+    _run_git(tmp_path, "commit", "--quiet", "-m", "generated")
+    renamed = definitions.rename(definitions.with_name("renamed_node_definitions.usda"))
+    meaning = " ".join(["a problem with a test socket, described at length enough to wrap onto a second line"] * 2)
+    _set_codes(renamed, {"TestSockets": {"test-socket-problem": meaning}})
+    node_attributes.write_files(renamed, paths)
+    written = _generated(paths)
+    header = written[paths.headers / "test_sockets_attributes.h"].decode()
+    assert "renamed_node_definitions.usda" in header
+    assert "described at length" in header
+    _run_format_hooks(paths)
+    assert _generated(paths) == written
+    assert node_attributes.stale_files(renamed, paths) == []
 
 
 def test_shipped_files_are_current() -> None:
