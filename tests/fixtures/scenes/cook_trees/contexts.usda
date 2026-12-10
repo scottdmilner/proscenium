@@ -1,0 +1,240 @@
+#usda 1.0
+# Zones' contexts (docs/phase3/node-tree.md "The zone's stage", "Viewer"). Dept's Context Hint is departments/set.usda:
+# SetRadius reads Ball's radius from it, a schema's double, and MakeComponents matches World's children there, so each
+# authors an over in Dept's layer, which never holds the context itself. Alone has no context, so SetAloneRadius matches
+# nothing. Missing's Context Hint reads a file that doesn't exist, which stops the zone. Dressing's context is the zone
+# Base's layer, whose Chair DressChair edits. Animated's Template is departments/timed.usda, at 48 time codes per
+# second, over set.usda at 24. Each cook names one Viewer as active: View, on Dept's end, and ViewPartway, after
+# SetRadius, with Context on; ViewAlone with it off; ViewAnimated on Animated's end; and ViewFile, on a Layer from
+# File's layer, which has no context.
+
+def NodeTree "Tree"
+{
+    int tree:format = 1
+
+    def LayerFromFile "ReadSet"
+    {
+        int node:version = 1
+        string props:path = "//departments/set.usda"
+        opaque outputs:layer
+    }
+
+    def LayerFromFile "ReadTimed"
+    {
+        int node:version = 1
+        string props:path = "//departments/timed.usda"
+        opaque outputs:layer
+    }
+
+    def LayerFromFile "Absent"
+    {
+        int node:version = 1
+        string props:path = "//departments/absent.usda"
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Dept"
+    {
+        int node:version = 1
+        string inputs:file = "//dept.usda"
+        opaque inputs:contextHint.connect = </Tree/ReadSet.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/DeptEnd>
+    }
+
+    def SetAttribute "SetRadius"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Dept.outputs:layer>
+        string inputs:prims = "/World/Ball"
+        double inputs:value = 3
+        string props:name = "radius"
+        token props:type = "double"
+        opaque outputs:editableLayer
+    }
+
+    def EditPrim "MakeComponents"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetRadius.outputs:editableLayer>
+        string inputs:prims = "/World/*"
+        token props:kind = "component"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "DeptEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/MakeComponents.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "DeptOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/DeptEnd.outputs:layer>
+    }
+
+    def NewLayerZoneBegin "Alone"
+    {
+        int node:version = 1
+        string inputs:file = "//alone.usda"
+        opaque outputs:layer
+        rel zone:end = </Tree/AloneEnd>
+    }
+
+    def SetAttribute "SetAloneRadius"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Alone.outputs:layer>
+        string inputs:prims = "/World/Ball"
+        double inputs:value = 3
+        string props:name = "radius"
+        token props:type = "double"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "AloneEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/SetAloneRadius.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Missing"
+    {
+        int node:version = 1
+        string inputs:file = "//missing.usda"
+        opaque inputs:contextHint.connect = </Tree/Absent.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/MissingEnd>
+    }
+
+    def NewLayerZoneEnd "MissingEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Missing.outputs:layer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Base"
+    {
+        int node:version = 1
+        string inputs:file = "//base_zone.usda"
+        opaque outputs:layer
+        rel zone:end = </Tree/BaseEnd>
+    }
+
+    def CreatePrim "CreateWorld"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Base.outputs:layer>
+        string inputs:name = "World"
+        token props:type = "Xform"
+        opaque outputs:editableLayer
+        string outputs:prim
+    }
+
+    def CreatePrim "CreateChair"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/CreateWorld.outputs:editableLayer>
+        string inputs:parent.connect = </Tree/CreateWorld.outputs:prim>
+        string inputs:name = "Chair"
+        token props:type = "Xform"
+        opaque outputs:editableLayer
+        string outputs:prim
+    }
+
+    def NewLayerZoneEnd "BaseEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/CreateChair.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Dressing"
+    {
+        int node:version = 1
+        string inputs:file = "//dressing.usda"
+        opaque inputs:contextHint.connect = </Tree/BaseEnd.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/DressingEnd>
+    }
+
+    def EditPrim "DressChair"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Dressing.outputs:layer>
+        string inputs:prims = "/World/Chair"
+        token props:kind = "component"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "DressingEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/DressChair.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "DressingOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/DressingEnd.outputs:layer>
+    }
+
+    def NewLayerZoneBegin "Animated"
+    {
+        int node:version = 1
+        string inputs:file = "//animated.usda"
+        opaque inputs:template.connect = </Tree/ReadTimed.outputs:layer>
+        opaque inputs:contextHint.connect = </Tree/ReadSet.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/AnimatedEnd>
+    }
+
+    def NewLayerZoneEnd "AnimatedEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Animated.outputs:layer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "AnimatedOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/AnimatedEnd.outputs:layer>
+    }
+
+    def Viewer "View"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/DeptEnd.outputs:layer>
+    }
+
+    def Viewer "ViewPartway"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/SetRadius.outputs:editableLayer>
+    }
+
+    def Viewer "ViewAlone"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/DeptEnd.outputs:layer>
+        bool props:context = 0
+    }
+
+    def Viewer "ViewAnimated"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/AnimatedEnd.outputs:layer>
+    }
+
+    def Viewer "ViewFile"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/ReadSet.outputs:layer>
+    }
+}

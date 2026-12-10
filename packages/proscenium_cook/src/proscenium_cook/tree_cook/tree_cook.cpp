@@ -134,7 +134,7 @@ class CookPass {
     if (node.typeName == kViewerType && index != activeViewer_) return;
     runner_.Run(index, [&](const TreeInputReader& inputs) {
       TaskContext context(node, inputs, runner_.CacheOf(index), diagnostics_, baseDirectory_, runner_.OutputsOf(index),
-                          result_.stageOutputs, result_.viewerStage);
+                          result_.stageOutputs, result_.viewerStage, zoneCook_.Layers());
       std::get<TaskRole>(node.registration->behavior).run(context);
     });
   }

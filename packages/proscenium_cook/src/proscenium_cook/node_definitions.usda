@@ -41,7 +41,8 @@
       functions: Compute<Type>Outputs for a value node; Author<Type> for an authoring node, and Compute<Type>Outputs
       for one with value outputs; Run<Type> for a task.
     - hooks: a zone's, task's, or authoring node's optional functions, among "file" (<Type>File), "startsFrom"
-      (<Type>StartsFrom), "finish" (Finish<Type>), and "outputs" (Compute<Type>Outputs); a task takes only "file",
+      (<Type>StartsFrom), "contextLayer" (<Type>ContextLayer), "finish" (Finish<Type>), and "outputs"
+      (Compute<Type>Outputs); a task takes only "file",
       and an authoring node only "check" (Check<Type>), which checks its inputs and properties with no stage, before
       any task runs, against USD API its author function can't call inside its zone's SdfChangeBlock.
     - diagnostics: the codes the node type's own diagnostics report, each mapped to what it means, which the
@@ -165,7 +166,7 @@ class "Viewer" (
 
 class "NewLayerZoneBegin" (
     customData = {
-        string[] hooks = ["file", "startsFrom"]
+        string[] hooks = ["file", "startsFrom", "contextLayer"]
         string role = "zone"
         string zone = "begin"
         string zonePartner = "NewLayerZoneEnd"
@@ -187,6 +188,13 @@ class "NewLayerZoneBegin" (
         }
         doc = """The layer the zone starts from, read live and never written: its prims and layer metadata, with its
         relative asset paths anchored to its file. Unlinked, the zone starts empty."""
+    )
+    opaque inputs:contextHint (
+        customData = {
+            string socket = "Layer"
+        }
+        doc = """The zone's context: the layer its nodes check and search against, under the zone's layer, which is
+        never composed into the zone's layer or written. Unlinked, the zone's stage holds its layer alone."""
     )
     opaque outputs:layer (
         customData = {

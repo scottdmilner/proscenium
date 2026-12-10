@@ -1,7 +1,8 @@
 // New Layer Zone's begin and end, in one file since each is half of one zone (docs/phase3/node-tree.md "New Layer
-// Zone"). The begin names the file Write saves the zone's layer to and the Template the zone starts from, and the end
-// authors its Default Prim and gives the finished layer out. The zone's chain, its task, its layer, and the Template's
-// copy are the machinery's (zone_chains.h, zone_cook.cpp, layer_copies.h).
+// Zone"). The begin names the file Write saves the zone's layer to, the Template the zone starts from, and the context
+// its Context Hint gives, and the end authors its Default Prim and gives the finished layer out. The zone's chain, its
+// task, its layer, the Template's copy, and its stage over its context are the machinery's (zone_chains.h,
+// zone_cook.cpp, layer_copies.h, zone_stage.h).
 #include <pxr/base/tf/token.h>
 #include <pxr/usd/ar/resolver.h>
 #include <pxr/usd/sdf/layer.h>
@@ -37,6 +38,11 @@ std::optional<SdfLayerHandle> NewLayerZoneBeginStartsFrom(const NodeContext& con
   // Unlinked, the zone starts empty; linked, from the Template's layer, null when the link brings nothing.
   if (!context.IsLinked(TfToken(NewLayerZoneBeginInputs::kTemplate))) return std::nullopt;
   return ReadNewLayerZoneBeginInputs(context.Inputs()).template_.layer;
+}
+
+SdfLayerHandle NewLayerZoneBeginContextLayer(const NodeContext& context) {
+  // Unlinked, the zone has no context; linked, it's the layer the link brings.
+  return ReadNewLayerZoneBeginInputs(context.Inputs()).contextHint.layer;
 }
 
 void FinishNewLayerZoneEnd(AuthoringContext& context) {

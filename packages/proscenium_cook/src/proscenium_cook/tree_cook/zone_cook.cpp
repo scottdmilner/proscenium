@@ -46,12 +46,16 @@ void ZoneCook::MakeZoneLayers() {
 // The active Viewer's copy of the scratch layer as the chain has left it at the node, which commits it as its
 // Editable Layer output's value (docs/phase3/node-tree.md "Viewer"). The copy is kept in the node's cache, so the
 // Viewer's stage keeps composing it across cooks; it's at most one TransferContent per cook of the zone.
-void ZoneCook::CopyForViewers(std::size_t index, const SdfLayerHandle& scratch) {
+void ZoneCook::CopyForViewers(std::size_t index, ZoneState& zone, const SdfLayerHandle& scratch, const ZoneWork& work,
+                              const SdfLayerHandle& context) {
   if (!viewed_[index]) return;
   const TreeNode& node = tree_.nodes[index];
   auto& copy = runner_.CacheOf(index).Get<SdfLayerRefPtr>("viewerCopy");
   if (!copy) copy = SdfLayer::CreateAnonymous(PrimNameFromNodeId(node.id) + "_viewed");
   copy->TransferContent(scratch);
+  // Its edit table as the chain has left it here, which maps the copy's composition errors to nodes.
+  zone.viewerCopies[copy->GetIdentifier()] = ViewerCopy{work.layer.Edits(), context};
+  layers_.AddViewerCopy(zone, copy->GetIdentifier());
   runner_.OutputsOf(index)[node.definition->EditableLayer(AttributeRole::kOutput)->attributeName] =
       VtValue(SdfLayerHandle(copy));
 }
@@ -86,13 +90,18 @@ void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary
   ZoneStage stage(scratch);  // opens the zone's change block
   ZoneScratchLayer scratchLayer(scratch, stage, zoneFiles_[zoneIndex], diagnostics_);
   ZoneWork work{stage, scratchLayer, nodeReportData, layers_};
+  state.viewerCopies.clear();  // this task makes again each copy a Viewer still needs
 
-  // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the
-  // begin.
+  // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the begin,
+  // and gives the zone its context, which its stage composes under the scratch layer, and a Viewer under the zone's
+  // layer or a copy of it.
   std::optional<std::size_t> stoppedAt;
+  SdfLayerHandle zoneContext;
   if (std::optional<WriteTable> started = Begin(zone.begin, scratch)) {
     scratchLayer.RecordTemplate(std::move(*started), begin.id);
-    CopyForViewers(zone.begin, scratch);
+    zoneContext = ContextOf(zone.begin);
+    stage.SetContext(zoneContext);
+    CopyForViewers(zone.begin, state, scratch, work, zoneContext);
   } else {
     stoppedAt = zone.begin;
   }
@@ -108,7 +117,7 @@ void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary
       stoppedAt = index;
       break;
     }
-    CopyForViewers(index, scratch);
+    CopyForViewers(index, state, scratch, work, zoneContext);
   }
 
   // 3. The end, when the chain reaches it: it warns naming the node that stopped the chain, or finishes the layer,
@@ -138,8 +147,9 @@ void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary
     if (role.outputs != nullptr) runner_.OutputsOf(endIndex) = role.outputs(layer);
   });
 
-  // 4. The tables describe the layer as it was last committed, so they're kept beside it in the zone's state, and the
-  // begin reports them (zone_tables.h).
+  // 4. The context and tables describe the layer as it was last committed, so they're kept beside it in the zone's
+  // state, and the begin reports the tables (zone_tables.h).
+  state.context = zoneContext;
   state.writes = scratchLayer.Writes();
   state.edits = scratchLayer.Edits();
   state.reads = stage.Reads();
@@ -180,6 +190,19 @@ bool ZoneCook::Author(std::size_t index, ZoneWork& work) {
     role->author(context);
   });
   return !diagnostics_.HasError(node.id);
+}
+
+// The layer a zone's begin gives as its context, from its Context Hint; null for none. The begin's links have each
+// brought their layer, or it has stopped the zone.
+SdfLayerHandle ZoneCook::ContextOf(std::size_t beginIndex) {
+  const TreeNode& begin = tree_.nodes[beginIndex];
+  const auto& role = std::get<ZoneRole>(begin.registration->behavior);
+  if (role.contextLayer == nullptr) return {};
+  SdfLayerHandle context;
+  runner_.Call(beginIndex, [&](const TreeInputReader& inputs) {
+    context = role.contextLayer(NodeContext(begin, inputs, runner_.CacheOf(beginIndex), diagnostics_, baseDirectory_));
+  });
+  return context;
 }
 
 // Fills a zone's empty scratch layer, before its chain runs, with a copy of the layer its begin starts from (a New

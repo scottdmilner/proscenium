@@ -11,6 +11,8 @@
 
 #include <utility>
 
+#include "context_stacks.h"
+
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace proscenium {
@@ -29,10 +31,16 @@ void ZoneStage::OpenChangeBlock() {
 void ZoneStage::CloseChangeBlock() { changeBlock_.reset(); }
 
 const UsdStageRefPtr& ZoneStage::Composed() {
-  // The zone's layer is the stage's root, with no session layer, so the stage holds the layer's opinions alone, until
-  // zones have a context (docs/plans/cook-module.md step 12). Nodes read the zone's layer metadata from the layer, not
-  // from the stage's root layer. Every payload is loaded, as a Stage Output's are.
-  if (!stage_) stage_ = UsdStage::Open(layer_, SdfLayerHandle(), UsdStage::LoadAll);
+  // With no context, the zone's layer is the stage's root, so the stage holds the layer's opinions alone. With one, the
+  // root is an anonymous layer that sublayers the zone's layer and then the context, so the context is never authored
+  // into the zone's layer, and it takes the zone's layer's time rates, which a later node may author, so each read
+  // brings them up to date. Nodes read the zone's layer metadata from the layer, never from the stage's root layer.
+  // There's no session layer, and every payload is loaded, as a Stage Output's are.
+  if (context_) {
+    if (!root_) root_ = SdfLayer::CreateAnonymous("zone_stage");
+    StackOverContext(root_, layer_, context_);
+  }
+  if (!stage_) stage_ = UsdStage::Open(context_ ? SdfLayerHandle(root_) : layer_, SdfLayerHandle(), UsdStage::LoadAll);
   return stage_;
 }
 

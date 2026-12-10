@@ -24,7 +24,11 @@ NODE_LIST = "node_list.cpp"  # beside the headers
 OUTPUT_NAMESPACE = "outputs:"
 ROLES = ("value", "authoring", "zone", "task")
 LINE_LENGTH = 120  # ruff's and clang-format's
-HOOKS = {"authoring": ("check",), "zone": ("file", "startsFrom", "finish", "outputs"), "task": ("file",)}
+HOOKS = {
+    "authoring": ("check",),
+    "zone": ("file", "startsFrom", "contextLayer", "finish", "outputs"),
+    "task": ("file",),
+}
 # The generated files' templates, one per kind of file. A block tag's line leaves no blank line of its own, and an
 # undefined name is an error rather than empty text.
 TEMPLATES = jinja2.Environment(
@@ -51,7 +55,9 @@ def header_name(type_name: str) -> str:
 class NodeFunction:
     """One of a node type's functions, in its role's signature, which the type's .cpp defines."""
 
-    hook: str  # its place in the role's registration: compute, author, outputs, check, run, file, startsFrom, or finish
+    # Its place in the role's registration: compute, author, outputs, check, run, file, startsFrom, contextLayer, or
+    # finish.
+    hook: str
     name: str  # such as AuthorCreatePrim
     declaration: str
 
@@ -92,6 +98,11 @@ def node_functions(prim: Sdf.PrimSpec) -> list[NodeFunction]:
             "startsFrom",
             f"{type_name}StartsFrom",
             f"std::optional<PXR_NS::SdfLayerHandle> {type_name}StartsFrom(const NodeContext& context);",
+        ),
+        "contextLayer": NodeFunction(
+            "contextLayer",
+            f"{type_name}ContextLayer",
+            f"PXR_NS::SdfLayerHandle {type_name}ContextLayer(const NodeContext& context);",
         ),
         "finish": NodeFunction("finish", f"Finish{type_name}", f"void Finish{type_name}(AuthoringContext& context);"),
         "outputs": NodeFunction(

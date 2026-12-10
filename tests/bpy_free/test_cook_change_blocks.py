@@ -1,12 +1,12 @@
 """No code that runs inside a zone's SdfChangeBlock calls API downstream of Sdf's notices (docs/plans/cook-module.md).
 
-SdfChangeBlock delays Sdf's notices until it closes, so a UsdStage, Pcp, or Hydra sees stale layers while it's open,
-and may hold expired handles: "It is not safe to use Usd or other downstream API while a changeblock is open"
+SdfChangeBlock delays Sdf's notices until it closes, so a UsdStage, Pcp, or Hydra sees stale layers while it's open, and
+may hold expired handles: "It is not safe to use Usd or other downstream API while a changeblock is open"
 (https://openusd.org/release/api/class_sdf_change_block.html). A zone's task cooks inside one (zone_cook.cpp's
 CookZone), and so does every function it reaches: its begin's Template hook, its chain nodes' author functions, its
-end's finish, the authoring context, and the layer copy. This reads the cook's C++ sources, follows every call from
-those entry points to the functions the sources define, and checks that none of them names a Usd, Pcp, or Hd
-identifier, other than UsdUtils' layer-level path pass, which works on Sdf layers only.
+end's finish, its begin's context hook, the authoring context, and the layer copy. This reads the cook's C++ sources,
+follows every call from those entry points to the functions the sources define, and checks that none of them names a
+Usd, Pcp, or Hd identifier, other than UsdUtils' layer-level path pass, which works on Sdf layers only.
 
 A chain node reads the zone's stage through the recording reader (zone_stage.cpp), whose every read closes the block
 before it reads, so the block covers each run of authoring between reads. The calls aren't followed into a read that
@@ -69,12 +69,12 @@ def _definitions() -> dict[str, list[str]]:
 def _registered_hooks() -> set[str]:
     """The functions the node registry lists (nodes/node_list.cpp) that run inside a zone's block.
 
-    Each authoring node's author, and each zone node's startsFrom and finish, the second and third of its ZoneRole's
-    four hooks.
+    Each authoring node's author, and each zone node's startsFrom, contextLayer, and finish, the second to fourth of its
+    ZoneRole's five hooks.
     """
     registry = _strip((SOURCES / "nodes" / "node_list.cpp").read_text(encoding="utf-8"))
     hooks = {match.group(1) for match in re.finditer(r"AuthoringRole\{\s*(\w+)", registry)}
-    for match in re.finditer(r"ZoneRole\{\s*\w+\s*,\s*(\w+)\s*,\s*(\w+)", registry):
+    for match in re.finditer(r"ZoneRole\{\s*\w+\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)", registry):
         hooks |= {name for name in match.groups() if name != "nullptr"}
     return hooks
 
@@ -135,6 +135,7 @@ def test_in_block_entry_points_are_found() -> None:
         "AuthorEditPrim",
         "AuthorSetAttribute",
         "NewLayerZoneBeginStartsFrom",
+        "NewLayerZoneBeginContextLayer",
         "FinishNewLayerZoneEnd",
         "AuthorSublayer",
     } <= hooks

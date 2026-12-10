@@ -1,0 +1,18 @@
+#usda 1.0
+# A Template at 48 time codes per second, with a time-sampled attribute on set.usda's Ball. Over a context at USD's
+# default 24, a stage reads its samples at the times this layer authors only if its root has this layer's rate too.
+(
+    timeCodesPerSecond = 48
+)
+
+over "World"
+{
+    over "Ball"
+    {
+        custom double userProperties:spin
+        double userProperties:spin.timeSamples = {
+            48: 1,
+            96: 2,
+        }
+    }
+}

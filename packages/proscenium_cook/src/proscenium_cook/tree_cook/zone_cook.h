@@ -42,12 +42,18 @@ class ZoneCook {
   // of its nodes' report data.
   void CookZone(std::size_t zoneIndex);
 
+  // Each layer this cook's zones give out, mapped back to its zone (zone_state.h), filled as MakeZoneLayers and each
+  // zone's task run.
+  [[nodiscard]] const LayerRegistry& Layers() const { return layers_; }
+
  private:
   void RunZone(std::size_t zoneIndex, std::map<std::string, PXR_NS::VtDictionary>& nodeReportData);
   std::optional<WriteTable> Begin(std::size_t beginIndex, const PXR_NS::SdfLayerHandle& scratch);
   bool Author(std::size_t index, ZoneWork& work);
   std::optional<WriteTable> StartZone(std::size_t beginIndex, const PXR_NS::SdfLayerHandle& scratch);
-  void CopyForViewers(std::size_t index, const PXR_NS::SdfLayerHandle& scratch);
+  void CopyForViewers(std::size_t index, ZoneState& zone, const PXR_NS::SdfLayerHandle& scratch, const ZoneWork& work,
+                      const PXR_NS::SdfLayerHandle& context);
+  PXR_NS::SdfLayerHandle ContextOf(std::size_t beginIndex);
 
   NodeRunner& runner_;
   const TreeNodes& tree_;
@@ -59,7 +65,7 @@ class ZoneCook {
   CookResult& result_;
   std::vector<ZoneState*> zoneStates_;  // by zone index, each in its begin's cache, from MakeZoneLayers
   std::vector<std::string> zoneFiles_;  // by zone index: the file it saves to, or empty
-  LayerRegistry layers_;                // each zone's layer, mapped back to its zone (zone_state.h)
+  LayerRegistry layers_;                // each layer a zone gives out, mapped back to its zone (zone_state.h)
 };
 
 }  // namespace proscenium

@@ -149,6 +149,7 @@ The tree derives a context from nothing else, such as where the zone's output is
 - The zone's End output carries only the zone's own layer. The context is never written or composed into it, as with Solaris's Layer Break.
 - A zone sees only the context it's given. Opinions stronger than the zone in the final stage aren't visible to its checks, as in Solaris, where a LOP sees only what's upstream.
 - A Context Hint link is an edge in the tree, so the tree's acyclicity rules out a zone's own output coming back as its context.
+- With a context, the stage's root is an anonymous layer that sublayers the zone's layer and then the context, so the context is never authored into the zone's layer. The root takes the zone's layer's `timeCodesPerSecond` and `framesPerSecond`, since Pcp scales a sublayer's time samples when its rate differs from the root's. A Viewer with Context on composes the same way.
 - Inside a Variant Zone, the stage has that variant selected.
 
 A Context Hint link looks different from a link that composes, since it's only read for checks, and it's the exception: a File from an item needs no link. Two ways to draw it:

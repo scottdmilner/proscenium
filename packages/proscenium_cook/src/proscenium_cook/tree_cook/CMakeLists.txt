@@ -75,6 +75,7 @@ file(GLOB node_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/nodes/*.cp
 Python_add_library(_cook MODULE WITH_SOABI
   ${node_sources}
   authoring_context.cpp
+  context_stacks.cpp
   cook_diagnostics.cpp
   layer_copies.cpp
   list_op_values.cpp
