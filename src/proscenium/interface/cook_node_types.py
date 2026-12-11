@@ -4,8 +4,9 @@ The node types are built when the extension registers, from the definitions file
 (proscenium_cook.NODE_DEFINITIONS_PATH), so they follow it without code of their own (docs/phase3/node-tree.md "Node
 definitions"). Each node's inputs and outputs are sockets, identified by their attribute's name without its namespace,
 and its properties are node properties named `prop_<name>`. A value's socket is Blender's own, and a dynamically typed
-value's follows its node's Type (cook_value_sockets). A zone's begin names its end with `zone_end`, the end
-node's name. Behavior stays in the cook; these types only hold what the tree layer authors (cook_tree_layer).
+value's follows its node's Type (cook_value_sockets). A zone's begin names its end with `zone_end`, the end node's name,
+looked up from the uid it stores, so a rename, a copy, or a deletion keeps the pair (zone_pairs).
+Behavior stays in the cook; these types only hold what the tree layer authors (cook_tree_layer).
 
 A Stage Output also holds front-end state that the tree layer doesn't write, so the cook never sees it: `scene`, the
 scene its binding displays in, which a new node takes from the context; and `binding_id`, hidden, its binding's
@@ -32,13 +33,13 @@ from pxr import Sdf
 
 import proscenium_cook
 
-from . import cook_value_sockets
+from . import cook_value_sockets, zone_pairs
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 TREE_IDNAME = "ProsceniumCookTree"
-ZONE_END_PROPERTY = "zone_end"
+ZONE_END_PROPERTY = zone_pairs.END_NAME_PROPERTY
 PRINT_TREE_LAYER_PROPERTY = "print_tree_layer"
 VIEWER_PROPERTY = "viewer"
 STAGE_OUTPUT_TYPE = "StageOutput"
@@ -134,16 +135,22 @@ class CookNode:
                 node.outputs.new(socket_idname(attribute), attribute.label, identifier=attribute.base_name)
         if self.cook_definition.type_name == "Viewer" and viewer_names(node.id_data) == [node.name]:
             setattr(node.id_data, VIEWER_PROPERTY, node.name)  # a tree with one Viewer cooks it without a choice
+        if self.cook_definition.zone_role is not None:
+            zone_pairs.give_uid(node)
         if self.cook_definition.type_name == STAGE_OUTPUT_TYPE:
             # A script's nodes.new passes no context.
             setattr(node, SCENE_PROPERTY, (context if context is not None else bpy.context).scene)
 
     def copy(self, node: Any) -> None:
-        """A copied Stage Output names no binding, so it makes its own on its next cook.
+        """A copied begin or end gets a uid of its own; a copied Stage Output names no binding.
 
-        In a copied tree, whose record Blender copies whole, the original's binding also leaves the copy's record, so
-        the copy never removes it. The original isn't among the copy's nodes then, as it is for a duplicate in one tree.
+        The tree's next update pairs a copied begin with its end's copy (zone_pairs). A Stage Output's copy makes a
+        binding of its own on its next cook. In a copied tree, whose record Blender copies whole, the original's binding
+        also leaves the copy's record, so the copy never removes it. The original isn't among the copy's nodes then, as
+        it is for a duplicate in one tree.
         """
+        if self.cook_definition.zone_role is not None:
+            zone_pairs.record_copy(self, node)
         if self.cook_definition.type_name != STAGE_OUTPUT_TYPE:
             return
         copied: Any = self
@@ -155,12 +162,15 @@ class CookNode:
                 record.remove(index)
         setattr(self, BINDING_ID_PROPERTY, "")
 
+    def free(self) -> None:
+        """A freed begin or end is recorded, so the tree's next update deletes its partner."""
+        if self.cook_definition.zone_role is not None:
+            zone_pairs.record_free(self)
+
     def draw_buttons(self, context: Any, layout: Any) -> None:
-        """Draw the node's properties, a begin's end, and a Stage Output's scene, or why it has no binding."""
+        """Draw the node's properties, and a Stage Output's scene, or why it has no binding."""
         del context
         node: Any = self
-        if self.cook_definition.zone_role == "begin":
-            layout.prop_search(node, ZONE_END_PROPERTY, node.id_data, "nodes", text="End")
         if self.cook_definition.type_name == STAGE_OUTPUT_TYPE:
             layout.prop(node, SCENE_PROPERTY)
             if getattr(node, SCENE_PROPERTY) is None:
@@ -173,6 +183,19 @@ class CookNode:
                 layout.prop(node, property_name, text=attribute.label)
             else:
                 layout.label(text=f"{attribute.label}: {attribute.type_name} isn't editable here", icon="ERROR")
+
+    def draw_buttons_ext(self, context: Any, layout: Any) -> None:
+        """Draw the sidebar's Node tab: a begin's end, then what the node draws.
+
+        Pairing keeps a begin's end, so it's left off the node, as Geometry Nodes leaves its zones' pairs; here it pairs
+        a begin that a copy left unpaired, with a warning while it is.
+        """
+        node: Any = self
+        if self.cook_definition.zone_role == "begin":
+            layout.prop_search(node, ZONE_END_PROPERTY, node.id_data, "nodes", text="End")
+            if not getattr(node, ZONE_END_PROPERTY):
+                layout.label(text="Not paired with an end", icon="ERROR")
+        self.draw_buttons(context, layout)
 
 
 def viewer_names(tree: Any) -> list[str]:
@@ -202,7 +225,7 @@ class PROSCENIUM_NT_cook_tree(bpy.types.NodeTree):  # noqa: N801 - Blender's cla
     print_tree_layer: bpy.props.BoolProperty(  # ty: ignore[invalid-type-form]
         name="Print Tree Layer", description="Also print the tree's layer, as the cook reads it", default=False
     )
-    # The Viewer the cook runs, by its node's name, which a rename doesn't follow, as a begin's end doesn't.
+    # The Viewer the cook runs, by its node's name, which a rename doesn't follow.
     viewer: bpy.props.StringProperty(  # ty: ignore[invalid-type-form]
         name="Viewer", description="The Viewer node the cook runs and prints", search=_search_viewers
     )
@@ -210,10 +233,13 @@ class PROSCENIUM_NT_cook_tree(bpy.types.NodeTree):  # noqa: N801 - Blender's cla
     made_bindings: bpy.props.CollectionProperty(  # ty: ignore[invalid-type-form]
         type=PROSCENIUM_PG_made_binding, name="Made Bindings", options={"HIDDEN"}
     )
+    # The counter that hands each begin and end its uid (zone_pairs).
+    next_zone_uid: zone_pairs.tree_property()  # ty: ignore[invalid-type-form]
 
     @override
     def update(self) -> None:
-        """Mark the links the cook would reject, once Blender has validated the edited tree's links."""
+        """Repair the zones' pairs, and mark the links the cook would reject once Blender has validated the links."""
+        zone_pairs.repair(self)
         schedule_link_marking(self)
 
 
@@ -480,10 +506,8 @@ def _read_attribute(attribute: Sdf.AttributeSpec) -> CookAttribute:
 
 def _node_type(definition: CookNodeDefinition) -> Any:
     annotations: dict[str, Any] = {}
-    if definition.zone_role == "begin":
-        annotations[ZONE_END_PROPERTY] = bpy.props.StringProperty(
-            name="Zone End", description=f"The {_label(definition.zone_partner or '')} node that ends this zone"
-        )
+    if definition.zone_role is not None:
+        annotations |= zone_pairs.node_properties(definition.zone_role, _label(definition.zone_partner or ""))
     if definition.type_name == STAGE_OUTPUT_TYPE:
         annotations |= _binding_properties()
     type_properties = {attribute.type_property for attribute in definition.attributes if attribute.type_property}
@@ -619,6 +643,15 @@ def _draw_add_menu(menu: Any, context: Any) -> None:
     layout = menu.layout
     layout.separator()
     for node_type in _node_types:
+        definition: CookNodeDefinition = node_type.cook_definition
+        if definition.zone_role == "end":
+            continue  # added with its begin
+        if definition.zone_role == "begin":
+            # A zone is added whole, as Blender adds its own: the begin and its end, paired and linked.
+            label = _label(definition.type_name.removesuffix("Begin"))
+            zone: Any = layout.operator(zone_pairs.ADD_ZONE_OPERATOR, text=label)
+            zone.begin_type = definition.type_name
+            continue
         operator: Any = layout.operator("node.add_node", text=node_type.bl_label)
         operator.type = node_type.bl_idname
         operator.use_transform = True

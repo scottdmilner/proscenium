@@ -47,6 +47,9 @@ class RecordingLayout:
     def prop(self, _data: object, name: str, **_kwargs: object) -> None:
         self._shared().props.append(name)
 
+    def prop_search(self, _data: object, name: str, _search_data: object, _search_name: str, **_kwargs: object) -> None:
+        self._shared().props.append(name)
+
     def label(self, *, text: str, icon: str = "NONE") -> None:
         self._shared().labels.append((text, icon, self.enabled))
 
