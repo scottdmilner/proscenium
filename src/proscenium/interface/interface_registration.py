@@ -26,6 +26,7 @@ from . import (
     source_inspector,
     source_select_tool,
     workspace_access,
+    zone_drawing,
     zone_operators,
     zone_pairs,
 )
@@ -55,6 +56,7 @@ def _file_loaded(*_args: object) -> None:
     cook_panel.forget_cooks()  # the loaded file's trees are others, though a session UID may repeat
     cook_node_types.schedule_all_link_marking()  # a loaded tree's links load valid
     zone_pairs.forget_freed()  # loading frees the old file's nodes, deleting none of the new file's
+    zone_drawing.forget_drawings(sizes=True)
     source_select_tool.subscribe_to_tools()
     source_select_tool.update_selectability()
 
@@ -64,6 +66,7 @@ def _undone_or_redone(*_args: object) -> None:
     source_select_tool.update_selectability()  # an undo step may hold selectability from before the tool's activation
     cook_node_types.schedule_all_link_marking()  # an undo step's trees load with their links valid
     zone_pairs.forget_freed()  # an undo step frees and rebuilds nodes, deleting none
+    zone_drawing.forget_drawings()  # an undo step replaces a tree without its update; node names keep their sizes
     if bpy.context.scene is not None:
         source_inspector.source_selection_changed(bpy.context.scene)  # undo restores the selection, not the tree
 
@@ -75,6 +78,7 @@ def register() -> None:
     setattr(scene_type, source_select_tool.LEVEL_PROPERTY, bpy.props.EnumProperty(items=source_select_tool.levels()))
     cook_node_types.register()
     zone_operators.register()
+    zone_drawing.register()
     for cls in CLASSES:
         bpy.utils.register_class(cls)
     bpy.utils.register_tool(source_select_tool.PROSCENIUM_TT_source_select, separator=True)
@@ -111,6 +115,7 @@ def unregister() -> None:
     bpy.utils.unregister_tool(source_select_tool.PROSCENIUM_TT_source_select)
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)
+    zone_drawing.unregister()
     zone_operators.unregister()
     cook_node_types.unregister()
     zone_pairs.forget_freed()

@@ -36,7 +36,7 @@ import proscenium_cook
 from . import cook_value_sockets, zone_pairs
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
 TREE_IDNAME = "ProsceniumCookTree"
 ZONE_END_PROPERTY = zone_pairs.END_NAME_PROPERTY
@@ -56,6 +56,8 @@ _KIND_COLORS = {
     "Prims": (0.2, 0.6, 0.35, 1.0),
 }
 _UNSUPPORTED_COLOR = (1.0, 0.0, 0.0, 1.0)
+# Each zone kind's color, by its begin's definition: its begin and end start with it, and its outline takes it.
+ZONE_COLORS = {"NewLayerZoneBegin": (0.33, 0.25, 0.55)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +99,7 @@ class CookNodeDefinition:
     type_name: str  # the definition's prim name, which is the type name of the node's prim in a tree
     node_version: int
     doc: str
+    role: str  # value, authoring, zone, or task (tree_cook/node_roles.h)
     zone_role: str | None  # "begin", "end", or None outside a zone
     zone_partner: str | None  # the other half's type name
     attributes: tuple[CookAttribute, ...]
@@ -137,6 +140,9 @@ class CookNode:
             setattr(node.id_data, VIEWER_PROPERTY, node.name)  # a tree with one Viewer cooks it without a choice
         if self.cook_definition.zone_role is not None:
             zone_pairs.give_uid(node)
+            color = ZONE_COLORS.get(_zone_begin_type(self.cook_definition))
+            if color is not None:
+                node.use_custom_color, node.color = True, color
         if self.cook_definition.type_name == STAGE_OUTPUT_TYPE:
             # A script's nodes.new passes no context.
             setattr(node, SCENE_PROPERTY, (context if context is not None else bpy.context).scene)
@@ -198,6 +204,11 @@ class CookNode:
         self.draw_buttons(context, layout)
 
 
+def _zone_begin_type(definition: CookNodeDefinition) -> str:
+    """The definition's begin's type: its own for a begin, its partner's for an end."""
+    return definition.type_name if definition.zone_role == "begin" else definition.zone_partner or ""
+
+
 def viewer_names(tree: Any) -> list[str]:
     """The names of the tree's Viewer nodes, which the tree's Viewer dropdown offers."""
     return [
@@ -240,6 +251,8 @@ class PROSCENIUM_NT_cook_tree(bpy.types.NodeTree):  # noqa: N801 - Blender's cla
     def update(self) -> None:
         """Repair the zones' pairs, and mark the links the cook would reject once Blender has validated the links."""
         zone_pairs.repair(self)
+        for callback in _tree_update_callbacks:
+            callback(self)
         schedule_link_marking(self)
 
 
@@ -327,6 +340,18 @@ _node_types: list[Any] = []
 # Session UIDs of the trees whose links the timer marks, so the timer holds no datablock.
 _trees_to_mark: set[int] = set()
 _enum_items: list[list[tuple[str, str, str]]] = []
+# Called with each tree after its update repairs its pairs, such as the outlines' check of what they were drawn from.
+_tree_update_callbacks: list[Callable[[Any], None]] = []
+
+
+def add_tree_update_callback(callback: Callable[[Any], None]) -> None:
+    """Call callback with each cook tree its update runs on, until remove_tree_update_callback."""
+    _tree_update_callbacks.append(callback)
+
+
+def remove_tree_update_callback(callback: Callable[[Any], None]) -> None:
+    """Stop calling callback from the trees' updates."""
+    _tree_update_callbacks.remove(callback)
 
 
 def socket_idname(attribute: CookAttribute, type_name: str | None = None) -> str:
@@ -448,6 +473,7 @@ def read_definitions(path: str) -> tuple[CookNodeDefinition, ...]:
                 type_name=prim.name,
                 node_version=int(version.default) if version is not None else 1,
                 doc=prim.documentation,
+                role=str(custom.get("role", "")),
                 zone_role=custom.get("zone"),
                 zone_partner=custom.get("zonePartner"),
                 attributes=attributes,
