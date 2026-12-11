@@ -29,6 +29,8 @@ class DiagnosticCode {
   static const DiagnosticCode kCompositionInTree;
   // a node on a cycle of links
   static const DiagnosticCode kCycle;
+  // an edit a stronger opinion hides in a Stage Output's stage
+  static const DiagnosticCode kHiddenEdit;
   // a link between incompatible socket kinds or value types
   static const DiagnosticCode kIncompatibleLink;
   // an edit inside an instance, whose prototype the stage composes in its place
@@ -47,6 +49,8 @@ class DiagnosticCode {
   static const DiagnosticCode kMissingBaseDirectory;
   // no node:version authored
   static const DiagnosticCode kMissingNodeVersion;
+  // a sublayer a zone's layer lists that doesn't load
+  static const DiagnosticCode kMissingSublayer;
   // the tree's layer has no /Tree prim
   static const DiagnosticCode kMissingTree;
   // a node:version newer than the cook's definition
@@ -105,6 +109,7 @@ inline constexpr DiagnosticCode DiagnosticCode::kBrokenChain{"broken-chain"};
 inline constexpr DiagnosticCode DiagnosticCode::kChainBranch{"chain-branch"};
 inline constexpr DiagnosticCode DiagnosticCode::kCompositionInTree{"composition-in-tree"};
 inline constexpr DiagnosticCode DiagnosticCode::kCycle{"cycle"};
+inline constexpr DiagnosticCode DiagnosticCode::kHiddenEdit{"hidden-edit"};
 inline constexpr DiagnosticCode DiagnosticCode::kIncompatibleLink{"incompatible-link"};
 inline constexpr DiagnosticCode DiagnosticCode::kInsideInstance{"inside-instance"};
 inline constexpr DiagnosticCode DiagnosticCode::kInvalidNodeName{"invalid-node-name"};
@@ -114,6 +119,7 @@ inline constexpr DiagnosticCode DiagnosticCode::kInvalidToken{"invalid-token"};
 inline constexpr DiagnosticCode DiagnosticCode::kMismatchedZone{"mismatched-zone"};
 inline constexpr DiagnosticCode DiagnosticCode::kMissingBaseDirectory{"missing-base-directory"};
 inline constexpr DiagnosticCode DiagnosticCode::kMissingNodeVersion{"missing-node-version"};
+inline constexpr DiagnosticCode DiagnosticCode::kMissingSublayer{"missing-sublayer"};
 inline constexpr DiagnosticCode DiagnosticCode::kMissingTree{"missing-tree"};
 inline constexpr DiagnosticCode DiagnosticCode::kNewerNodeVersion{"newer-node-version"};
 inline constexpr DiagnosticCode DiagnosticCode::kNoChain{"no-chain"};
@@ -141,6 +147,7 @@ inline constexpr std::array kCookDiagnosticCodes{
     DiagnosticCode::kChainBranch,
     DiagnosticCode::kCompositionInTree,
     DiagnosticCode::kCycle,
+    DiagnosticCode::kHiddenEdit,
     DiagnosticCode::kIncompatibleLink,
     DiagnosticCode::kInsideInstance,
     DiagnosticCode::kInvalidNodeName,
@@ -150,6 +157,7 @@ inline constexpr std::array kCookDiagnosticCodes{
     DiagnosticCode::kMismatchedZone,
     DiagnosticCode::kMissingBaseDirectory,
     DiagnosticCode::kMissingNodeVersion,
+    DiagnosticCode::kMissingSublayer,
     DiagnosticCode::kMissingTree,
     DiagnosticCode::kNewerNodeVersion,
     DiagnosticCode::kNoChain,

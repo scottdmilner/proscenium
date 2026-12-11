@@ -149,14 +149,16 @@ The tree derives a context from nothing else, such as where the zone's output is
 - The zone's End output carries only the zone's own layer. The context is never written or composed into it, as with Solaris's Layer Break.
 - A zone sees only the context it's given. Opinions stronger than the zone in the final stage aren't visible to its checks, as in Solaris, where a LOP sees only what's upstream.
 - A Context Hint link is an edge in the tree, so the tree's acyclicity rules out a zone's own output coming back as its context.
+- With a context, the stage's root is an anonymous layer that sublayers the zone's layer and then the context, so the context is never authored into the zone's layer. The root takes the zone's layer's `timeCodesPerSecond` and `framesPerSecond`, since Pcp scales a sublayer's time samples when its rate differs from the root's. A Viewer with Context on composes the same way.
 - Inside a Variant Zone, the stage has that variant selected.
 
 A Context Hint link looks different from a link that composes, since it's only read for checks, and it's the exception: a File from an item needs no link. Two ways to draw it:
 - **A dashed or dotted link.** Blender's `NodeLink` has no style property (**Checked:** its RNA properties are `is_valid`, `is_muted`, `from_node`, `to_node`, `from_socket`, `to_socket`, `is_hidden`, `multi_input_sort_id`), so a Python tree would draw its own overlay with the `gpu` module, as [Node Zones](node-zones.md) does for zone outlines.
 - **A hollow socket shape** that stays hollow when linked. `NodeSocket.display_shape` offers `CIRCLE_DOT`, `SQUARE_DOT`, and `DIAMOND_DOT` beside the solid shapes (**Checked**, by listing the enum). **Not checked:** how a `_DOT` shape looks once linked. The socket shape is the cheaper option, since Blender draws it.
 
-**Verification.** After the tree cooks, each zone's edits are also looked up in every Stage Output's stage that composes the zone, the full composition a binding displays, which includes layers stronger than the zone. When a stronger opinion there hides an edit, such as a Set Attribute value a stronger layer overrides, the node that made the edit warns, naming the Stage Output. The lookup only produces warnings: types, paths, and what a zone authors always come from the zone's own stage, so a zone's result never depends on where it ends up in the final composition. A zone no Stage Output's stage composes gets no verification warnings.
-- **It looks up only the zone's own edits,** from the edit table ([Provenance](#provenance)), never the whole stage: for each property entry, whether the first spec in the output stage's `GetPropertyStack` is in the zone's layer, and for prim metadata, the first spec in the prim stack holding the field. **Checked:** a value authored inside a variant had its strongest spec in the zone, at `/S{v=a}B.userProperties:x`; a value a stronger layer overrode had its strongest spec in that layer; a zone's `kind` had its strongest spec holding `kind` in the zone.
+**Verification.** After every cook, each zone's edits are also looked up in every Stage Output's stage that composes the zone, the full composition a binding displays, which includes layers stronger than the zone. When a stronger opinion there hides an edit, such as a Set Attribute value a stronger layer overrides, the node that made the edit warns, naming the Stage Output. The lookup only produces warnings: types, paths, and what a zone authors always come from the zone's own stage, so a zone's result never depends on where it ends up in the final composition. A zone no Stage Output's stage composes gets no verification warnings.
+- **It looks up only the zone's own edits,** from the edit table ([Provenance](#provenance)), never the whole stage: for an attribute's default opinion, whether the first spec in the output stage's `GetPropertyStack` that holds a value, a default or time samples, is in the zone's layer, since a stronger layer's time samples hide a default at every numeric time; for prim metadata, the first spec in the prim stack holding the field; and for an `apiSchemas` item, whether the composed prim's applied schemas still hold an item the zone applies, or lack one it removes. **Checked:** a value authored inside a variant had its strongest spec in the zone, at `/S{v=a}B.userProperties:x`; a value a stronger layer overrode had its strongest spec in that layer; a zone's `kind` had its strongest spec holding `kind` in the zone.
+- **One warning per node and Stage Output,** naming its first hidden edit in the edit table's order and counting the rest, so a node whose edits a stronger layer hides across a whole scene warns once. A stronger opinion may be the stage's session layer, where a binding's tools author. The Template's content isn't looked up, since the zone only starts from it, and neither is an `over` no node chose, a specifier, which an `over` never overrides, or layer metadata, which only a stage's root layer gives.
 
 ### Editing a layer in a composition the tree reads
 
@@ -190,7 +192,7 @@ A zone's layer starts empty or as a copy of the zone's Template ([Templates](#ne
 A zone no Stage Output composes ([Writing](#writing)) still cooks, so its nodes report errors and inspection shows its layer.
 
 **The tree cooks as a DAG of tasks,** doing only the work a change requires. A New Layer Zone is one task, since its chain runs in order and each node sees the stage as the nodes before it left it. Layer from File is a task of its own, and so are a Substitution Zone's begin and its end, with the zones it holds between them. Value nodes (Prim, Match Prims, Value, Convert) carry no stage and are computed as inputs to the tasks that use them. A zone depends on other tasks three ways, each with its own rule:
-1. **Its own content:** its nodes, and the value inputs into them, such as another zone's Create Prim's Prim output. The tree's change notices mark it ([The Tree as Plain Data](#the-tree-as-plain-data)), and the zone recooks.
+1. **Its own content:** its nodes, and the value inputs into them, such as another zone's Create Prim's Prim output. The zone records the tree's prims it read, and recooks when the tree's change notices reach one ([The Tree as Plain Data](#the-tree-as-plain-data)).
 2. **Its Template's content,** which is copied into the zone: any change to the Template's layer recooks it.
 3. **What it reads:** its context, including the zones substituted into it, and the layers its chain's composition nodes name (Sublayer, Reference, Payload), whether another zone's output or a Substitution Zone's. A zone that references another authors only that zone's identifier, which stays stable since its layer is kept, so the other zone's content matters only through what this one read from it, such as a target prim's existence. It recooks only when a change reaches a recorded read.
 
@@ -248,7 +250,7 @@ So an attribute's type change is changed info, not a resync, and a change to a l
 
 Each node reports its own errors and warnings on itself.
 - An error in a chain stops it: the zone gives no layer out, the nodes after the one with the error don't run, and the zone's end warns, naming it. A layer with an edit missing never reaches a stage as if it were whole. A muted node isn't an error: it stays on its chain and passes its Editable Layer through.
-- Composition errors (`UsdStage::GetCompositionErrors`), such as an unresolved asset path or a relocate USD rejects, are reported on the node that authored the arc ([Provenance](#provenance)). An arc in a file the tree reads reports on the Layer from File node or Substitution Zone begin that reads it.
+- Composition errors (`UsdStage::GetCompositionErrors`), such as an unresolved asset path or a relocate USD rejects, are reported on the node that authored the arc ([Provenance](#provenance)), as warnings: they're read once the zone has given its layer out, so they stop no chain, and the stage composes the rest. They're read from the stages the cook composes anyway, each Stage Output's, the active Viewer's, and a zone's stage a node read, so a zone that nothing composes or reads reports none, and each error is reported once however many stages show it. An arc in a file the tree reads reports on the Layer from File node or Substitution Zone begin that reads it.
 - Verification warnings from a Stage Output's stage are reported on the node whose edit is hidden ([The Zone's Stage](#the-zones-stage)).
 - A warning one node's edit causes about another node's edit is reported on the node whose edit it concerns, not on the node that ran: a default opinion a later node of its chain replaces warns on the node that authored it (`replaced-edit`, [Provenance](#provenance)). Both nodes are on one zone's chain, which cooks as one, so the warning is made and dropped with the zone's cook.
 - Write refuses while any node that some Stage Output depends on has an error, so a file never holds a result with an edit missing. Errors on nodes with no path of links to a Stage Output don't block Write.
@@ -583,7 +585,7 @@ Adds layers to the Editable Layer's sublayers.
 - **Inputs:** Editable Layer; Layers (Layer, multi-input).
 - **Outputs:** Editable Layer.
 - **Authors:** each layer's path, appended to `subLayers` in the multi-input's order, strongest first, after the layers earlier Sublayer nodes appended.
-- **Reports:** a layer listed twice.
+- **Reports:** a layer listed twice, as a warning naming the node or Template that listed it first: Sdf lists a layer once, so it keeps its first place.
 
 The Editable Layer's own opinions stay stronger than every sublayer's ([Order of Authoring and Strength of Opinions](#order-of-authoring-and-strength-of-opinions)).
 
@@ -731,7 +733,7 @@ def NodeTree "Tree"
 | One new link | the input it enters, only |
 | A node renamed | the old and new prims, resynced, and the input linked to it |
 
-- USD gives what changed, not what depends on it. Sdf reads links forward (**Checked:** a connection list came back in the order authored), but has no index of a node's downstream nodes, and links aren't composition arcs, so Pcp's dependency tracking doesn't apply. The cook makes that index once per tree load and marks the changed nodes' tasks dirty ([Cooking the Layers](#cooking-the-layers)).
+- USD gives what changed, not what depends on it. Sdf reads links forward (**Checked:** a connection list came back in the order authored), but has no index of a node's downstream nodes, and links aren't composition arcs, so Pcp's dependency tracking doesn't apply. So each zone records the tree's prims it read, its own nodes' and every node its links trace back to, as it records its reads of its stage, and the tree's notices are matched against them ([Cooking the Layers](#cooking-the-layers)): a zone holds what it depends on, and no index of downstream nodes is needed.
 - Python's `Sdf.Notice.LayersDidChange` doesn't expose the changed paths; the C++ notice carries a change list per layer, so the cook could work from the tree's layer without a stage (**Not checked**, from USD's API).
 
 ### Measurements
@@ -843,6 +845,5 @@ Following "Phase 3 ordering", the cook can be written and tested without `bpy` a
 
 - **Names.** Is "New Layer Zone" the zone's name; "Layer", "Editable Layer", and "File" the sockets'; "Substitution Zone" the zone that reads a root and substitutes into it, and "item" each file it substitutes; and "Context Hint" the input's?
 - **Drawing a Context Hint link:** a dashed link drawn by the editor, or a hollow socket shape ([The Zone's Stage](#the-zones-stage))?
-- **Verification:** whether it runs on every cook or only on request. It looks up only the zone's own edits ([Provenance](#provenance)), but each output stage it looks them up in composes the whole stage.
 - **Coordinate conversion:** whether the editor's Stage Outputs request the binding's conversion on. The spec's default is off, and the editor's choice as a caller changes nothing in the spec.
 - **Rereading layers the tree doesn't own:** when another department updates `anim.usda`, the user rereads it on request ([Layer State and Reloading](../spec/source-access.md#layer-state-and-reloading)). Does the request live on the Layer from File node, for every layer its stage composes, or on each layer?

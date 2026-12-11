@@ -45,14 +45,17 @@ def _prim_specs(result: proscenium_cook.CookResult, begin: str) -> dict[str, str
     return dict(result.node_reports[begin].report_data["editedSpecs"])
 
 
-def _layer_metadata(result: proscenium_cook.CookResult, begin: str) -> dict[str, str]:
+def _layer_metadata(result: proscenium_cook.CookResult, begin: str) -> dict[str, object]:
     return dict(result.node_reports[begin].report_data["editedFields"]["/"])
 
 
-def _template_fields(tmp_path: Path) -> list[str]:
-    # The Template's own layer metadata fields, as Sdf lists them.
+def _template_fields(tmp_path: Path, node_id: str) -> dict[str, object]:
+    # The Template's own layer metadata fields, as Sdf lists them, each the node's, and its subLayers item by item, as
+    # the copy holds each, anchored to the Template's file.
     layer = Sdf.Layer.FindOrOpen(str(tmp_path / "templates" / "template.usda"))  # held while its spec is read
-    return list(layer.pseudoRoot.ListInfoKeys())
+    fields: dict[str, object] = dict.fromkeys(layer.pseudoRoot.ListInfoKeys(), node_id)
+    fields["subLayers"] = {Sdf.ComputeAssetPathRelativeToLayer(layer, path): node_id for path in layer.subLayerPaths}
+    return fields
 
 
 def _template_prim_paths(tmp_path: Path) -> list[str]:
@@ -140,10 +143,12 @@ def test_template_content_is_the_begins_in_the_edit_table(tmp_path: Path) -> Non
     assert "/World/Looks{look=red}Inner" in paths
     assert _prim_specs(result, "Kept") == dict.fromkeys(paths, "Kept")
     assert _prim_specs(result, "Replaced") == {**dict.fromkeys(paths, "Replaced"), "/Stage": "Stage"}
-    fields = _template_fields(tmp_path)
-    assert "defaultPrim" in fields
-    assert _layer_metadata(result, "Kept") == dict.fromkeys(fields, "Kept")
-    assert _layer_metadata(result, "Replaced") == {**dict.fromkeys(fields, "Replaced"), "defaultPrim": "ReplacedEnd"}
+    assert "defaultPrim" in _template_fields(tmp_path, "Kept")
+    assert _layer_metadata(result, "Kept") == _template_fields(tmp_path, "Kept")
+    assert _layer_metadata(result, "Replaced") == {
+        **_template_fields(tmp_path, "Replaced"),
+        "defaultPrim": "ReplacedEnd",
+    }
 
 
 def test_default_prim_keeps_the_templates_or_replaces_it(tmp_path: Path) -> None:

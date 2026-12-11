@@ -59,6 +59,10 @@ struct ZoneRole {
   // A begin's: the layer its zone starts as a copy of, or none for an empty start. A null layer is a start whose link
   // brings nothing, which stops the zone. The machinery makes the copy (layer_copies.h).
   std::optional<PXR_NS::SdfLayerHandle> (*startsFrom)(const NodeContext& context) = nullptr;
+  // A begin's: the layer its zone's context is, which the zone's stage composes under the zone's layer, so its nodes
+  // check and search against it, and which is never authored into the zone's layer (docs/phase3/node-tree.md "The
+  // zone's stage"); null for none. A link that brings nothing has stopped the zone before this is called.
+  PXR_NS::SdfLayerHandle (*contextLayer)(const NodeContext& context) = nullptr;
   // An end's: what it authors once its zone's chain has run, such as a New Layer Zone's defaultPrim, before the
   // scratch layer moves into the zone's layer. An error it reports stops the zone.
   void (*finish)(AuthoringContext& context) = nullptr;

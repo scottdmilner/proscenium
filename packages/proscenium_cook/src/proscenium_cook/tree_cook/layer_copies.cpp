@@ -19,7 +19,7 @@ WriteTable CopyLayer(const SdfLayerHandle& source, const SdfLayerHandle& destina
         // The resolver's own anchoring, as composition anchors the path to source: a bare path stays as authored when
         // no file beside source has its name, and an anonymous identifier or another resolver's stays as authored.
         std::string path = SdfComputeAssetPathRelativeToLayer(source, authored);
-        if (path != authored) anchored.emplace(path, authored);
+        if (path != authored) anchored.emplace(path, WrittenPath{PathOrigin::kTemplate, authored});
         return path;
       },
       /*keepEmptyPathsInArrays=*/true);

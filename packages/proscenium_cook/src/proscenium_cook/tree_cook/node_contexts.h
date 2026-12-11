@@ -27,6 +27,7 @@
 #include "node_input_reader.h"
 #include "node_roles.h"
 #include "tree_reading.h"
+#include "zone_state.h"
 
 namespace proscenium {
 
@@ -42,8 +43,12 @@ class NodeCache {
     return std::any_cast<T&>(entry);
   }
 
-  // Drops the entry at key, if any, and what it holds.
-  void Erase(const std::string& key) { entries_.erase(key); }
+  // The entry at key, if it holds a T; null otherwise, without making one.
+  template <class T>
+  T* Find(const std::string& key) {
+    const auto found = entries_.find(key);
+    return found != entries_.end() ? std::any_cast<T>(&found->second) : nullptr;
+  }
 
  private:
   std::unordered_map<std::string, std::any> entries_;
@@ -137,13 +142,15 @@ using StagesByNode = std::map<std::string, PXR_NS::UsdStageRefPtr>;
 // its stage.
 class TaskContext final : public NodeContext {
  public:
+  // layers maps each layer this cook's zones give out back to its zone.
   TaskContext(const TreeNode& node, const NodeInputReader& inputs, NodeCache& cache, CookDiagnostics& diagnostics,
               const std::string& baseDirectory, NodeOutputs& outputs, StagesByNode& stageOutputs,
-              PXR_NS::UsdStageRefPtr& viewerStage)
+              PXR_NS::UsdStageRefPtr& viewerStage, const LayerRegistry& layers)
       : NodeContext(node, inputs, cache, diagnostics, baseDirectory),
         outputs_(outputs),
         stageOutputs_(stageOutputs),
-        viewerStage_(viewerStage) {}
+        viewerStage_(viewerStage),
+        layers_(layers) {}
 
   // Commits the node's outputs, as its generated Write<Type>Outputs gives them.
   void SetOutputs(NodeOutputs outputs) const { outputs_ = std::move(outputs); }
@@ -154,10 +161,17 @@ class TaskContext final : public NodeContext {
   // Returns stage as the cook's Viewer stage; only the active Viewer runs.
   void SetViewerStage(PXR_NS::UsdStageRefPtr stage) const { viewerStage_ = std::move(stage); }
 
+  // The zone that gives layer out, as its layer or a Viewer's copy of it, with the context its nodes saw it over;
+  // nothing for any other layer, such as a Layer from File's.
+  [[nodiscard]] std::optional<ZoneLayer> ZoneLayerOf(const PXR_NS::SdfLayerHandle& layer) const {
+    return layers_.Find(layer);
+  }
+
  private:
   NodeOutputs& outputs_;
   StagesByNode& stageOutputs_;
   PXR_NS::UsdStageRefPtr& viewerStage_;
+  const LayerRegistry& layers_;
 };
 
 }  // namespace proscenium

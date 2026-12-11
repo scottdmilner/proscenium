@@ -75,6 +75,8 @@ file(GLOB node_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/nodes/*.cp
 Python_add_library(_cook MODULE WITH_SOABI
   ${node_sources}
   authoring_context.cpp
+  context_stacks.cpp
+  composition_errors.cpp
   cook_diagnostics.cpp
   layer_copies.cpp
   list_op_values.cpp
@@ -87,14 +89,17 @@ Python_add_library(_cook MODULE WITH_SOABI
   python_bindings.cpp
   python_error_translation.cpp
   shared_files.cpp
+  stage_checks.cpp
   task_graph.cpp
   tree_cook.cpp
   tree_reading.cpp
   value_types.cpp
+  verification.cpp
   zone_chains.cpp
   zone_cook.cpp
   zone_scratch_layer.cpp
   zone_stage.cpp
+  zone_state.cpp
   zone_tables.cpp
 )
 proscenium_compile_settings(_cook)

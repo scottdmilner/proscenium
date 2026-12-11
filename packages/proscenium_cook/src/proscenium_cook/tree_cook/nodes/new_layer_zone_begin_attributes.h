@@ -16,15 +16,18 @@ namespace proscenium {
 struct NewLayerZoneBeginInputs {
   static constexpr const char* kFile = "inputs:file";
   static constexpr const char* kTemplate = "inputs:template";
+  static constexpr const char* kContextHint = "inputs:contextHint";
 
   FileInput file{};
   LayerInput template_{};
+  LayerInput contextHint{};
 };
 
 inline NewLayerZoneBeginInputs ReadNewLayerZoneBeginInputs(const NodeInputReader& reader) {
   NewLayerZoneBeginInputs inputs;
   inputs.file = reader.File("inputs:file");
   inputs.template_ = reader.Layer("inputs:template");
+  inputs.contextHint = reader.Layer("inputs:contextHint");
   return inputs;
 }
 
@@ -40,5 +43,6 @@ inline NodeOutputs WriteNewLayerZoneBeginOutputs(const NewLayerZoneBeginOutputs&
 // NewLayerZoneBegin's functions, in its role's signatures (node_roles.h), which nodes/node_list.cpp registers.
 NodeFile NewLayerZoneBeginFile(const NodeContext& context);
 std::optional<PXR_NS::SdfLayerHandle> NewLayerZoneBeginStartsFrom(const NodeContext& context);
+PXR_NS::SdfLayerHandle NewLayerZoneBeginContextLayer(const NodeContext& context);
 
 }  // namespace proscenium

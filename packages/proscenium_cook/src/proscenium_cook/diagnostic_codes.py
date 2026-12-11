@@ -17,6 +17,7 @@ class DiagnosticCode(StrEnum):
     CHAIN_BRANCH = "chain-branch"  # an Editable Layer output linked to more than one input
     COMPOSITION_IN_TREE = "composition-in-tree"  # a sublayer or composition arc in the tree's layer
     CYCLE = "cycle"  # a node on a cycle of links
+    HIDDEN_EDIT = "hidden-edit"  # an edit a stronger opinion hides in a Stage Output's stage
     INCOMPATIBLE_LINK = "incompatible-link"  # a link between incompatible socket kinds or value types
     INSIDE_INSTANCE = "inside-instance"  # an edit inside an instance, whose prototype the stage composes in its place
     INVALID_NODE_NAME = "invalid-node-name"  # a node prim's name doesn't decode to a node ID
@@ -26,6 +27,7 @@ class DiagnosticCode(StrEnum):
     MISMATCHED_ZONE = "mismatched-zone"  # an end another begin's chain reaches
     MISSING_BASE_DIRECTORY = "missing-base-directory"  # a // path with no base directory: the .blend isn't saved
     MISSING_NODE_VERSION = "missing-node-version"  # no node:version authored
+    MISSING_SUBLAYER = "missing-sublayer"  # a sublayer a zone's layer lists that doesn't load
     MISSING_TREE = "missing-tree"  # the tree's layer has no /Tree prim
     NEWER_NODE_VERSION = "newer-node-version"  # a node:version newer than the cook's definition
     NO_CHAIN = "no-chain"  # an authoring node whose Editable Layer doesn't trace back to a begin
@@ -59,6 +61,8 @@ class DiagnosticCode(StrEnum):
     # than Type's
     ATTRIBUTE_TYPE_MISMATCH = "attribute-type-mismatch"
     DEFAULT_PRIM_NOT_DEF = "default-prim-not-def"  # NewLayerZoneEnd: a Default Prim whose spec is an over or a class
+    # Sublayer: a layer the zone's layer sublayers already, which Sdf doesn't list twice
+    DUPLICATE_SUBLAYER = "duplicate-sublayer"
     EXISTING_PRIM_SPEC = "existing-prim-spec"  # CreatePrim: a prim the layer already has a spec for
     FILE_NOT_FOUND = "file-not-found"  # LayerFromFile: no file at Path
     # EditPrim: an API Schema that isn't a schema's name, such as one with an instance name after a colon

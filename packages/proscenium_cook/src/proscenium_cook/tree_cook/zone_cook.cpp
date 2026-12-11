@@ -6,7 +6,6 @@
 #include <utility>
 #include <variant>
 
-#include "edit_table.h"
 #include "node_ids.h"
 #include "node_roles.h"
 #include "nodes/node_registry.h"
@@ -19,7 +18,7 @@ PXR_NAMESPACE_USING_DIRECTIVE
 namespace proscenium {
 
 ZoneCook::ZoneCook(NodeRunner& runner, const std::vector<Zone>& zones, const CookDiagnostics& held,
-                   const std::vector<bool>& viewed, CookResult& result)
+                   const std::vector<bool>& viewed, CookResult& result, CompositionErrorReports& compositionErrors)
     : runner_(runner),
       tree_(runner.Tree()),
       diagnostics_(runner.Diagnostics()),
@@ -28,31 +27,39 @@ ZoneCook::ZoneCook(NodeRunner& runner, const std::vector<Zone>& zones, const Coo
       held_(held),
       viewed_(viewed),
       result_(result),
+      compositionErrors_(compositionErrors),
       zoneFiles_(zones.size()) {}
 
-// Each zone's layer, made before any task runs and kept in its begin's cache, so it lasts while the begin keeps its
-// ID and type, and a stage composing it keeps composing it across cooks.
+// Each zone's state, kept in its begin's cache, so it lasts while the begin keeps its ID and type, whether or not a
+// cook runs the zone's task, and a stage composing its layer keeps composing it across cooks.
 void ZoneCook::MakeZoneLayers() {
-  for (std::size_t index = 0; index < zones_.size(); ++index) {
-    const std::size_t begin = zones_[index].begin;
-    auto& layer = runner_.CacheOf(begin).Get<SdfLayerRefPtr>("layer");
-    if (!layer) layer = SdfLayer::CreateAnonymous(PrimNameFromNodeId(tree_.nodes[begin].id));
-    zoneLayers_.emplace_back(layer);
-    zoneOfLayer_.emplace(layer->GetIdentifier(), index);
+  for (const Zone& zone : zones_) {
+    const TreeNode& begin = tree_.nodes[zone.begin];
+    auto& state = runner_.CacheOf(zone.begin).Get<ZoneState>(kZoneStateKey);
+    if (!state.layer) state.layer = SdfLayer::CreateAnonymous(PrimNameFromNodeId(begin.id));
+    state.beginId = begin.id;
+    zoneStates_.push_back(&state);
+    layers_.AddZone(state);
   }
 }
 
-// The active Viewer's copy of the scratch layer as the chain has left it at the node, which commits it as its
-// Editable Layer output's value (docs/phase3/node-tree.md "Viewer"). The copy is kept in the node's cache, so the
-// Viewer's stage keeps composing it across cooks; it's at most one TransferContent per cook of the zone.
-void ZoneCook::CopyForViewers(std::size_t index, const SdfLayerHandle& scratch) {
+// The active Viewer's copy of the scratch layer as the chain has left it at the node, which commits it as its Editable
+// Layer output's value (docs/phase3/node-tree.md "Viewer"). The copy is kept in the zone's state, by the node's ID, so
+// the Viewer's stage keeps composing it across cooks; it's at most one TransferContent per cook of the zone.
+void ZoneCook::CopyForViewers(std::size_t index, ZoneState& zone, const SdfLayerHandle& scratch, const ZoneWork& work,
+                              const SdfLayerHandle& context) {
   if (!viewed_[index]) return;
   const TreeNode& node = tree_.nodes[index];
-  auto& copy = runner_.CacheOf(index).Get<SdfLayerRefPtr>("viewerCopy");
-  if (!copy) copy = SdfLayer::CreateAnonymous(PrimNameFromNodeId(node.id) + "_viewed");
-  copy->TransferContent(scratch);
+  ViewerCopy& copy = zone.viewerCopies[node.id];
+  if (!copy.layer) copy.layer = SdfLayer::CreateAnonymous(PrimNameFromNodeId(node.id) + "_viewed");
+  copy.layer->TransferContent(scratch);
+  copy.nodeType = node.typeName;
+  // Its edit table as the chain has left it here, which maps the copy's composition errors to nodes.
+  copy.edits = work.layer.Edits();
+  copy.context = context;
+  layers_.AddViewerCopy(zone, copy);
   runner_.OutputsOf(index)[node.definition->EditableLayer(AttributeRole::kOutput)->attributeName] =
-      VtValue(SdfLayerHandle(copy));
+      VtValue(SdfLayerHandle(copy.layer));
 }
 
 // Cooks a zone's chain into a scratch layer, from its begin, and moves the result into the zone's layer with
@@ -73,24 +80,38 @@ void ZoneCook::CookZone(std::size_t zoneIndex) {
   // The report data its chain nodes and end set, which the result gets whichever way the zone's task ends, so a
   // node that ran reports it even when a later node stops the chain.
   std::map<std::string, VtDictionary> nodeReportData;
-  RunZone(zoneIndex, nodeReportData);
-  for (auto& [nodeId, data] : nodeReportData) result_.nodeReports[nodeId].reportData = std::move(data);
-}
-
-void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary>& nodeReportData) {
-  const Zone& zone = zones_[zoneIndex];
-  const TreeNode& begin = tree_.nodes[zone.begin];
   const SdfLayerRefPtr scratch = SdfLayer::CreateAnonymous();
   ZoneStage stage(scratch);  // opens the zone's change block
   ZoneScratchLayer scratchLayer(scratch, stage, zoneFiles_[zoneIndex], diagnostics_);
-  ZoneWork work{stage, scratchLayer, nodeReportData};
+  ZoneWork work{stage, scratchLayer, nodeReportData, layers_};
+  RunZone(zoneIndex, scratch, work);
+  for (auto& [nodeId, data] : nodeReportData) result_.nodeReports[nodeId].reportData = std::move(data);
 
-  // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the
-  // begin.
+  // The composition errors of the zone's stage, if a node read it, the scratch layer's mapped through its table as the
+  // chain left it: reading them closes the change block, so the stage composes all the chain authored.
+  compositionErrors_.Report(
+      stage.CompositionErrors(),
+      [&](const SdfLayerHandle& layer) { return layer == scratch ? &scratchLayer.Edits() : layers_.EditsOf(layer); },
+      diagnostics_);
+}
+
+void ZoneCook::RunZone(std::size_t zoneIndex, const SdfLayerHandle& scratch, ZoneWork& work) {
+  const Zone& zone = zones_[zoneIndex];
+  const TreeNode& begin = tree_.nodes[zone.begin];
+  ZoneState& state = *zoneStates_[zoneIndex];
+  ZoneStage& stage = work.stage;
+  ZoneScratchLayer& scratchLayer = work.layer;
+
+  // 1. The begin starts the scratch layer as a copy of its Template, whose content the edit table gives to the begin,
+  // and gives the zone its context, which its stage composes under the scratch layer, and a Viewer under the zone's
+  // layer or a copy of it.
   std::optional<std::size_t> stoppedAt;
+  SdfLayerHandle zoneContext;
   if (std::optional<WriteTable> started = Begin(zone.begin, scratch)) {
     scratchLayer.RecordTemplate(std::move(*started), begin.id);
-    CopyForViewers(zone.begin, scratch);
+    zoneContext = ContextOf(zone.begin);
+    stage.SetContext(zoneContext);
+    CopyForViewers(zone.begin, state, scratch, work, zoneContext);
   } else {
     stoppedAt = zone.begin;
   }
@@ -106,7 +127,7 @@ void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary
       stoppedAt = index;
       break;
     }
-    CopyForViewers(index, scratch);
+    CopyForViewers(index, state, scratch, work, zoneContext);
   }
 
   // 3. The end, when the chain reaches it: it warns naming the node that stopped the chain, or finishes the layer,
@@ -130,21 +151,19 @@ void ZoneCook::RunZone(std::size_t zoneIndex, std::map<std::string, VtDictionary
     stage.OpenChangeBlock();  // a read may have closed it
     if (diagnostics_.HasError(end.id)) return;
   }
-  const SdfLayerHandle& layer = zoneLayers_[zoneIndex];
+  const SdfLayerHandle layer = state.layer;
   runner_.Call(endIndex, [&](const TreeInputReader&) {
     layer->TransferContent(scratch);
     if (role.outputs != nullptr) runner_.OutputsOf(endIndex) = role.outputs(layer);
   });
 
-  // 4. The tables describe the layer as it was last committed, so they're kept beside it, and the begin reports them
-  // (zone_tables.h).
-  auto& keptWrites = runner_.CacheOf(zone.begin).Get<WriteTable>("writeTable");
-  keptWrites = scratchLayer.Writes();
-  auto& keptEdits = runner_.CacheOf(zone.begin).Get<EditTable>("editTable");
-  keptEdits = scratchLayer.Edits();
-  auto& keptReads = runner_.CacheOf(zone.begin).Get<ReadTable>("readTable");
-  keptReads = stage.Reads();
-  VtDictionary reportData = ZoneReportData(keptWrites, keptEdits, keptReads);
+  // 4. The context and tables describe the layer as it was last committed, so they're kept beside it in the zone's
+  // state, and the begin reports the tables (zone_tables.h).
+  state.context = zoneContext;
+  state.writes = scratchLayer.Writes();
+  state.edits = scratchLayer.Edits();
+  state.reads = stage.Reads();
+  VtDictionary reportData = ZoneReportData(state.writes, state.edits, state.reads);
   if (!reportData.empty()) result_.nodeReports[begin.id].reportData = std::move(reportData);
 }
 
@@ -183,6 +202,19 @@ bool ZoneCook::Author(std::size_t index, ZoneWork& work) {
   return !diagnostics_.HasError(node.id);
 }
 
+// The layer a zone's begin gives as its context, from its Context Hint; null for none. The begin's links have each
+// brought their layer, or it has stopped the zone.
+SdfLayerHandle ZoneCook::ContextOf(std::size_t beginIndex) {
+  const TreeNode& begin = tree_.nodes[beginIndex];
+  const auto& role = std::get<ZoneRole>(begin.registration->behavior);
+  if (role.contextLayer == nullptr) return {};
+  SdfLayerHandle context;
+  runner_.Call(beginIndex, [&](const TreeInputReader& inputs) {
+    context = role.contextLayer(NodeContext(begin, inputs, runner_.CacheOf(beginIndex), diagnostics_, baseDirectory_));
+  });
+  return context;
+}
+
 // Fills a zone's empty scratch layer, before its chain runs, with a copy of the layer its begin starts from (a New
 // Layer Zone's Template), and returns the write table for the paths in that copy. A zone whose begin starts from
 // nothing stays empty, with an empty table. Returns nothing when the begin's start brings nothing, such as a
@@ -209,12 +241,10 @@ std::optional<WriteTable> ZoneCook::StartZone(std::size_t beginIndex, const SdfL
   runner_.Call(beginIndex, [&](const TreeInputReader&) { table = CopyLayer(source, scratch); });
 
   // 3. A source that is another zone's layer is anonymous, so the copy anchors nothing: that zone already anchored
-  // its paths when it copied its own Template, and recorded them in its write table, kept in its begin's cache since
-  // its task ran first. Those entries carry over, or Write would leave the copied paths absolute.
-  const auto zone = zoneOfLayer_.find(source->GetIdentifier());
-  if (zone != zoneOfLayer_.end()) {
-    const auto& sourceTable = runner_.CacheOf(zones_[zone->second].begin).Get<WriteTable>("writeTable");
-    table.insert(sourceTable.begin(), sourceTable.end());
+  // its paths when it copied its own Template, and recorded them in its write table, kept in its state since its task
+  // ran first. Those entries carry over, or Write would leave the copied paths absolute.
+  if (const std::optional<ZoneLayer> zone = layers_.Find(source); zone && zone->kind == ZoneLayerKind::kZoneLayer) {
+    table.insert(zone->zone.writes.begin(), zone->zone.writes.end());
   }
   return table;
 }

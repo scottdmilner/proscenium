@@ -1,0 +1,169 @@
+#usda 1.0
+# Sublayer (docs/phase3/node-tree.md "Sublayer"). Lighting's AddLamp creates a Lamp under the Chair that the zone Set's
+# SetChair creates, with overs for its missing ancestors, then AddSet sublayers Set's layer, then set.usda: Lighting's
+# nodes sort before Set's, but its task runs after Set's, which its Sublayer link waits for. AddSetAgain lists Set's
+# layer again, and muted Muted passes its Editable Layer through. Templated starts from templates/template.usda, which
+# sublayers templates/sub.usda: AddSub lists sub.usda again, then set.usda twice, through ReadSet and ReadSetAgain,
+# which read the process's one copy of it.
+
+def NodeTree "Tree"
+{
+    int tree:format = 1
+
+    def LayerFromFile "ReadSet"
+    {
+        int node:version = 1
+        string props:path = "//departments/set.usda"
+        opaque outputs:layer
+    }
+
+    def LayerFromFile "ReadSetAgain"
+    {
+        int node:version = 1
+        string props:path = "//departments/set.usda"
+        opaque outputs:layer
+    }
+
+    def LayerFromFile "ReadTemplate"
+    {
+        int node:version = 1
+        string props:path = "//templates/template.usda"
+        opaque outputs:layer
+    }
+
+    def LayerFromFile "ReadSub"
+    {
+        int node:version = 1
+        string props:path = "//templates/sub.usda"
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Lighting"
+    {
+        int node:version = 1
+        string inputs:file = "//lighting.usda"
+        opaque outputs:layer
+        rel zone:end = </Tree/LightingEnd>
+    }
+
+    def CreatePrim "AddLamp"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Lighting.outputs:layer>
+        string inputs:parent.connect = </Tree/SetChair.outputs:prim>
+        string inputs:name = "Lamp"
+        token props:type = "Xform"
+        opaque outputs:editableLayer
+        string outputs:prim
+    }
+
+    def Sublayer "AddSet"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/AddLamp.outputs:editableLayer>
+        opaque inputs:layers.connect = [</Tree/SetEnd.outputs:layer>, </Tree/ReadSet.outputs:layer>]
+        opaque outputs:editableLayer
+    }
+
+    def Sublayer "AddSetAgain"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/AddSet.outputs:editableLayer>
+        opaque inputs:layers.connect = </Tree/SetEnd.outputs:layer>
+        opaque outputs:editableLayer
+    }
+
+    def Sublayer "Muted"
+    {
+        int node:version = 1
+        bool node:mute = 1
+        opaque inputs:editableLayer.connect = </Tree/AddSetAgain.outputs:editableLayer>
+        opaque inputs:layers.connect = </Tree/ReadSub.outputs:layer>
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "LightingEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Muted.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "LightingOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/LightingEnd.outputs:layer>
+    }
+
+    def NewLayerZoneBegin "Set"
+    {
+        int node:version = 1
+        string inputs:file = "//set_zone.usda"
+        opaque outputs:layer
+        rel zone:end = </Tree/SetEnd>
+    }
+
+    def CreatePrim "SetWorld"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Set.outputs:layer>
+        string inputs:name = "World"
+        token props:type = "Xform"
+        opaque outputs:editableLayer
+        string outputs:prim
+    }
+
+    def CreatePrim "SetChair"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/SetWorld.outputs:editableLayer>
+        string inputs:parent.connect = </Tree/SetWorld.outputs:prim>
+        string inputs:name = "Chair"
+        token props:type = "Xform"
+        opaque outputs:editableLayer
+        string outputs:prim
+    }
+
+    def NewLayerZoneEnd "SetEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/SetChair.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "SetOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/SetEnd.outputs:layer>
+    }
+
+    def NewLayerZoneBegin "Templated"
+    {
+        int node:version = 1
+        string inputs:file = "//templated.usda"
+        opaque inputs:template.connect = </Tree/ReadTemplate.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/TemplatedEnd>
+    }
+
+    def Sublayer "AddSub"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Templated.outputs:layer>
+        opaque inputs:layers.connect = [</Tree/ReadSub.outputs:layer>, </Tree/ReadSet.outputs:layer>, </Tree/ReadSetAgain.outputs:layer>]
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "TemplatedEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/AddSub.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "TemplatedOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/TemplatedEnd.outputs:layer>
+    }
+}

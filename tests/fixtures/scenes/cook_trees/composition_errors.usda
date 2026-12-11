@@ -1,0 +1,95 @@
+#usda 1.0
+# Composition errors on the node that authored the arc (docs/phase3/node-tree.md "Diagnostics", "Provenance"): each
+# zone's Template, departments/broken.usda, sublayers a file that doesn't exist, which its copy keeps, anchored, so the
+# error is its begin's. They're read from the stages the cook composes: Shown's from its two Stage Outputs, which report
+# it once; Read's from its zone's stage, which SetNote reads; and Unread's from the Viewer ViewUnread's stage, only when
+# that Viewer is active, since no node reads Unread's stage and no Stage Output composes it.
+
+def NodeTree "Tree"
+{
+    int tree:format = 1
+
+    def LayerFromFile "ReadBroken"
+    {
+        int node:version = 1
+        string props:path = "//departments/broken.usda"
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Shown"
+    {
+        int node:version = 1
+        string inputs:file = "//shown.usda"
+        opaque inputs:template.connect = </Tree/ReadBroken.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/ShownEnd>
+    }
+
+    def NewLayerZoneEnd "ShownEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Shown.outputs:layer>
+        opaque outputs:layer
+    }
+
+    def StageOutput "ShownOut"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/ShownEnd.outputs:layer>
+    }
+
+    def StageOutput "ShownOutAgain"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/ShownEnd.outputs:layer>
+    }
+
+    def NewLayerZoneBegin "Read"
+    {
+        int node:version = 1
+        string inputs:file = "//read.usda"
+        opaque inputs:template.connect = </Tree/ReadBroken.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/ReadEnd>
+    }
+
+    def SetAttribute "SetNote"
+    {
+        int node:version = 1
+        opaque inputs:editableLayer.connect = </Tree/Read.outputs:layer>
+        string inputs:prims = "/Thing"
+        string inputs:value = "read"
+        string props:name = "userProperties:note"
+        token props:type = "string"
+        opaque outputs:editableLayer
+    }
+
+    def NewLayerZoneEnd "ReadEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/SetNote.outputs:editableLayer>
+        opaque outputs:layer
+    }
+
+    def NewLayerZoneBegin "Unread"
+    {
+        int node:version = 1
+        string inputs:file = "//unread.usda"
+        opaque inputs:template.connect = </Tree/ReadBroken.outputs:layer>
+        opaque outputs:layer
+        rel zone:end = </Tree/UnreadEnd>
+    }
+
+    def NewLayerZoneEnd "UnreadEnd"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/Unread.outputs:layer>
+        opaque outputs:layer
+    }
+
+    def Viewer "ViewUnread"
+    {
+        int node:version = 1
+        opaque inputs:layer.connect = </Tree/UnreadEnd.outputs:layer>
+    }
+}

@@ -13,6 +13,7 @@
 #include "nodes/prim_attributes.h"
 #include "nodes/set_attribute_attributes.h"
 #include "nodes/stage_output_attributes.h"
+#include "nodes/sublayer_attributes.h"
 #include "nodes/value_attributes.h"
 #include "nodes/viewer_attributes.h"
 
@@ -24,11 +25,13 @@ const std::vector<NodeRegistration>& NodeRegistry() {
       {"EditPrim", AuthoringRole{AuthorEditPrim, nullptr, CheckEditPrim}},
       {"LayerFromFile", TaskRole{RunLayerFromFile, LayerFromFileFile}},
       {"MatchPrims", ValueRole{ComputeMatchPrimsOutputs}},
-      {"NewLayerZoneBegin", ZoneRole{NewLayerZoneBeginFile, NewLayerZoneBeginStartsFrom, nullptr, nullptr}},
-      {"NewLayerZoneEnd", ZoneRole{nullptr, nullptr, FinishNewLayerZoneEnd, ComputeNewLayerZoneEndOutputs}},
+      {"NewLayerZoneBegin",
+       ZoneRole{NewLayerZoneBeginFile, NewLayerZoneBeginStartsFrom, NewLayerZoneBeginContextLayer, nullptr, nullptr}},
+      {"NewLayerZoneEnd", ZoneRole{nullptr, nullptr, nullptr, FinishNewLayerZoneEnd, ComputeNewLayerZoneEndOutputs}},
       {"Prim", ValueRole{ComputePrimOutputs}},
       {"SetAttribute", AuthoringRole{AuthorSetAttribute, nullptr, nullptr}},
       {"StageOutput", TaskRole{RunStageOutput, nullptr}},
+      {"Sublayer", AuthoringRole{AuthorSublayer, nullptr, nullptr}},
       {"Value", ValueRole{ComputeValueOutputs}},
       {"Viewer", TaskRole{RunViewer, nullptr}},
   };
@@ -51,7 +54,7 @@ const std::vector<DiagnosticCode>& NodeDiagnosticCodes() {
       SetAttributeDiagnostics::kAttributeRoleMismatch, SetAttributeDiagnostics::kAttributeTypeMismatch,
       SetAttributeDiagnostics::kInvalidAttributeName,  SetAttributeDiagnostics::kNotAnAttribute,
       SetAttributeDiagnostics::kNothingToBlock,        StageOutputDiagnostics::kMissingStageMetrics,
-      StageOutputDiagnostics::kUnlinkedInput,
+      StageOutputDiagnostics::kUnlinkedInput,          SublayerDiagnostics::kDuplicateSublayer,
   };
   return codes;
 }

@@ -1,0 +1,25 @@
+#usda 1.0
+# Opinions a shot sublayers above a department zone, which hide some of its edits in the shot's stage: Ball's radius
+# and kind, the MaterialBindingAPI its apiSchemas delete, and Lamp's intensity, with time samples only, and both
+# prims' userProperties:shade.
+
+over "World"
+{
+    over "Ball" (
+        delete apiSchemas = ["MaterialBindingAPI"]
+        kind = "subcomponent"
+    )
+    {
+        double radius = 5
+        custom string userProperties:shade = "strong"
+    }
+
+    over "Lamp"
+    {
+        custom double userProperties:intensity
+        double userProperties:intensity.timeSamples = {
+            1: 2,
+        }
+        custom string userProperties:shade = "strong"
+    }
+}

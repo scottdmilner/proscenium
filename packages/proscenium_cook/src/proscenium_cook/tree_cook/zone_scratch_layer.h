@@ -52,6 +52,9 @@ class ZoneScratchLayer {
   // What the layer's prim spec at path holds for field, a value USD made; empty when it's unauthored, or for no spec.
   [[nodiscard]] PXR_NS::VtValue PrimField(const PXR_NS::SdfPath& path, const PXR_NS::TfToken& field) const;
 
+  // Whether the layer's subLayers lists identifier.
+  [[nodiscard]] bool HasSublayer(const std::string& identifier) const;
+
   // Who last wrote the entry at key; null for none.
   [[nodiscard]] const EditAuthor* AuthorOf(const EditKey& key) const;
 
@@ -77,6 +80,10 @@ class ZoneScratchLayer {
   // to anchor to, and an absolute path or a resolver's identifier stays as typed. A bare path is anchored only when a
   // file beside the zone's has its name, as the resolver anchors a search path.
   std::string AnchoredAssetPath(const std::string& typed);
+
+  // Records how Write writes path, a string the layer holds that names a layer the zone links to, such as a zone's
+  // anonymous identifier; one the table has already keeps its first entry.
+  void RecordWrittenPath(const std::string& path, WrittenPath written) { writes_.emplace(path, std::move(written)); }
 
  private:
   // The spec that owns the item at path, which a write to the item is made on: the pseudo-root for /, the layer's own

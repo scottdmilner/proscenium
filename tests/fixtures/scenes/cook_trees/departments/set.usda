@@ -1,0 +1,19 @@
+#usda 1.0
+# A base layer that department zones check against, as their context, or sublayer: a Sphere, whose radius is its
+# schema's double, and a Lamp, under World.
+(
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    def Sphere "Ball"
+    {
+        double radius = 1
+    }
+
+    def Xform "Lamp"
+    {
+    }
+}

@@ -1,7 +1,7 @@
 // A zone's stage, which its chain's nodes check and search against, and the recording reader they read it through
 // (docs/phase3/node-tree.md "The zone's stage", "Cooking the layers"): the zone's layer as the chain has left it, over
-// the zone's context, which is empty until zones have one. Each read is recorded, by kind and path, so a zone's output
-// depends only on its content, its Template, and its recorded reads, and reuse can tell which changes reach it.
+// the zone's context, if it has one. Each read is recorded, by kind and path, so a zone's output depends only on its
+// content, its Template, and its recorded reads, and reuse can tell which changes reach it.
 //
 // It also holds the zone's SdfChangeBlock, which a read splits: a stage composing the layer can't be read while the
 // block is open, so each read closes it first, and the next write opens it again. Each run of authoring between reads
@@ -21,7 +21,10 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
+
+#include "composition_errors.h"
 
 namespace proscenium {
 
@@ -78,6 +81,9 @@ class ZoneStage {
   ZoneStage(ZoneStage&&) = delete;
   ZoneStage& operator=(ZoneStage&&) = delete;
 
+  // Gives the zone its context, the layer its stage composes under the zone's layer, before any read; null for none.
+  void SetContext(PXR_NS::SdfLayerHandle context) { context_ = std::move(context); }
+
   // Opens the change block, if a read closed it, before a write to the layer.
   void OpenChangeBlock();
 
@@ -99,6 +105,10 @@ class ZoneStage {
   // What the stage holds at a property's path, recorded as a property read.
   [[nodiscard]] PropertyFacts ReadProperty(const PXR_NS::SdfPath& propertyPath);
 
+  // The composition errors the stage reports, as the chain has left the layer, if a node has read it; none otherwise,
+  // since composing it only for this would cost each zone a composition no one else needs.
+  [[nodiscard]] std::vector<CompositionError> CompositionErrors();
+
   [[nodiscard]] const ReadTable& Reads() const { return reads_; }
 
  private:
@@ -115,6 +125,8 @@ class ZoneStage {
   const PXR_NS::UsdStageRefPtr& Composed();
 
   PXR_NS::SdfLayerHandle layer_;
+  PXR_NS::SdfLayerHandle context_;  // null for none
+  PXR_NS::SdfLayerRefPtr root_;     // the stage's root over a context (context_stacks.h); null for none
   std::optional<PXR_NS::SdfChangeBlock> changeBlock_;
   PXR_NS::UsdStageRefPtr stage_;  // null until the first read
   ReadTable reads_;
